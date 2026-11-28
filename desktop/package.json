@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "A modern desktop BitTorrent client with a Material Expressive interface, built-in engine and qBittorrent Web API support.",
   "license": "GPL-2.0-or-later",
-  "author": "Ding-Ding-Projects",
+  "author": { "name": "Ding-Ding-Projects", "email": "noreply@github.com" },
   "homepage": "https://github.com/Ding-Ding-Projects/material-qbitorrent-new",
   "main": "src/main/main.mjs",
   "type": "module",

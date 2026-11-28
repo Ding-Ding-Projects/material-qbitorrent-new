@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "One-click deployment of the Material qBittorrent web app with FTP harvest and optional NordVPN.",
   "license": "GPL-2.0-or-later",
-  "author": "Ding-Ding-Projects",
+  "author": { "name": "Ding-Ding-Projects", "email": "noreply@github.com" },
   "main": "src/main.mjs",
   "type": "module",
   "scripts": {
