@@ -1,0 +1,15 @@
+[Unit]
+Description=Material qBittorrent web app with FTP harvest
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/mqb-start
+ExecStop=/usr/bin/docker compose -f /opt/material-qbittorrent/compose.yaml -f /opt/material-qbittorrent/compose.vpn.yaml down
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

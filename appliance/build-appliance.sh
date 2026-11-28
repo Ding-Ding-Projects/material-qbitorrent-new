@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Builds the Material qBittorrent appliance image: a Debian 12 system that
+# boots straight into the web app (with FTP harvest) running in Docker, with
+# the NordVPN sidecar ready to switch on from the web UI. The console shows the
+# web and FTP addresses after boot.
+#
+# Needs: Linux, libguestfs-tools (virt-customize), qemu-utils, docker.
+# Usage: appliance/build-appliance.sh <web image ref> <vpn image ref> [out dir]
+set -euo pipefail
+WEB_IMAGE=${1:?web image, e.g. ghcr.io/ding-ding-projects/material-qbittorrent:0.1.0}
+VPN_IMAGE=${2:?vpn image, e.g. ghcr.io/ding-ding-projects/material-qbittorrent-nordvpn:0.1.0}
+OUT=${3:-dist-appliance}
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$HERE/.." && pwd)
+BASE_URL=https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2
+mkdir -p "$OUT"
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+
+echo "==> Base image"
+curl -fsSL -o "$WORK/base.qcow2" "$BASE_URL"
+curl -fsSL "${BASE_URL%/*}/SHA512SUMS" | grep " debian-12-genericcloud-amd64.qcow2$" | sed "s#debian-12-genericcloud-amd64.qcow2#$WORK/base.qcow2#" | sha512sum -c -
+qemu-img resize "$WORK/base.qcow2" 16G
+
+echo "==> Saving container images"
+docker pull "$WEB_IMAGE"
+docker pull "$VPN_IMAGE"
+docker save "$WEB_IMAGE" "$VPN_IMAGE" | gzip > "$WORK/images.tar.gz"
+
+echo "==> Compose files"
+mkdir -p "$WORK/mqb"
+sed "s#\${MQB_IMAGE:-[^}]*}#$WEB_IMAGE#" "$REPO/compose.yaml" > "$WORK/mqb/compose.yaml"
+sed -e "s#\${MQB_IMAGE:-[^}]*}#$WEB_IMAGE#" -e "s#\${MQB_VPN_IMAGE:-[^}]*}#$VPN_IMAGE#" "$REPO/compose.vpn.yaml" > "$WORK/mqb/compose.vpn.yaml"
+
+echo "==> Customising"
+virt-customize -a "$WORK/base.qcow2" \
+  --hostname material-qbittorrent \
+  --run-command 'growpart /dev/sda 1 || true; resize2fs /dev/sda1 || true' \
+  --install ca-certificates,curl,gnupg \
+  --run-command 'install -m 0755 -d /etc/apt/keyrings && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc && echo "deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list && apt-get update && apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin' \
+  --mkdir /opt/material-qbittorrent/downloads \
+  --copy-in "$WORK/mqb/compose.yaml:/opt/material-qbittorrent" \
+  --copy-in "$WORK/mqb/compose.vpn.yaml:/opt/material-qbittorrent" \
+  --copy-in "$WORK/images.tar.gz:/opt/material-qbittorrent" \
+  --copy-in "$HERE/files/material-qbittorrent.service:/etc/systemd/system" \
+  --copy-in "$HERE/files/mqb-start:/usr/local/bin" \
+  --copy-in "$HERE/files/mqb-banner:/usr/local/bin" \
+  --copy-in "$HERE/files/mqb-banner.service:/etc/systemd/system" \
+  --run-command 'chmod +x /usr/local/bin/mqb-start /usr/local/bin/mqb-banner' \
+  --run-command 'systemctl enable docker material-qbittorrent mqb-banner' \
+  --run-command 'echo "Material qBittorrent appliance. Open the address shown on the console in a browser." > /etc/motd' \
+  --root-password disabled
+
+echo "==> Exporting"
+qemu-img convert -O qcow2 -c "$WORK/base.qcow2" "$OUT/material-qbittorrent-appliance.qcow2"
+qemu-img convert -O raw "$WORK/base.qcow2" "$OUT/material-qbittorrent-appliance.img"
+gzip -f "$OUT/material-qbittorrent-appliance.img"
+(cd "$OUT" && sha256sum material-qbittorrent-appliance.* > SHA256SUMS)
+echo "Done: $OUT"

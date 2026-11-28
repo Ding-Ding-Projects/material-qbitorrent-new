@@ -1,3 +1,24 @@
+# Material qBittorrent
+
+A modern take on qBittorrent with a Material Expressive interface. It comes in four forms:
+
+| Form | What it is | Get it |
+| --- | --- | --- |
+| **Desktop app** | Windows / Linux / macOS window with a built-in engine, or connected to a qBittorrent Web API | `build.bat`, `build-installer.bat`, or the release assets |
+| **Docker web app** | The same interface in your browser over the LAN, with an **FTP server to harvest finished files** | `host.bat`, or `docker compose up -d` |
+| **Behind NordVPN** | The Docker web app with an official NordVPN client, kill switch and full VPN settings in the web UI | `host.bat --vpn`, or `docker compose -f compose.vpn.yaml up -d` |
+| **Appliance image** | A bootable image (VM or spare PC) that starts the web app, FTP and NordVPN by itself | release asset, or `appliance/build-appliance.sh` |
+
+A **deployer app** (`deployer/`) deploys the web app in one click to this PC or a remote Docker host. It carries the exact source of the commit it was built from.
+
+Magnet links work everywhere. The desktop app registers as your browser's `magnet:` handler. You can also paste a magnet link or info hash into any form, and the preview shows it as you type. You can drop `.torrent` files on the window.
+
+Nothing needs an env file. Sign-in, FTP and VPN are all set up in the interface. The first account created on a hosted server becomes its owner.
+
+More detail: [desktop/README.md](desktop/README.md) · design canvas: [design/](design/) · plan: [ROADMAP.md](ROADMAP.md)
+
+---
+
 # qBittorrent - A BitTorrent client in Qt
 
 [![GitHub Actions CI Status](https://github.com/qbittorrent/qBittorrent/actions/workflows/ci_ubuntu.yaml/badge.svg)](https://github.com/qbittorrent/qBittorrent/actions)

@@ -1,0 +1,148 @@
+name: Material desktop, web app and appliance
+
+on:
+  push:
+    branches: [main, "ai/**"]
+    paths: ["desktop/**", "deployer/**", "appliance/**", "compose*.yaml", "*.bat", ".github/workflows/material_desktop.yaml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: material-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/material-qbittorrent
+  VPN_IMAGE: ghcr.io/${{ github.repository_owner }}/material-qbittorrent-nordvpn
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: desktop
+      - run: npm test
+        working-directory: desktop
+      - name: Syntax checks
+        run: |
+          for f in desktop/src/main/*.mjs desktop/src/main/engines/*.mjs desktop/src/server/*.mjs desktop/src/renderer/*.js deployer/src/*.mjs deployer/src/*.js; do node --check "$f"; done
+          python3 -m py_compile desktop/vpn/agent.py
+          sh -n desktop/vpn/entrypoint.sh appliance/files/mqb-start appliance/files/mqb-banner
+          bash -n appliance/build-appliance.sh
+
+  images:
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: echo "tag=0.1.0-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: desktop
+          push: true
+          build-args: |
+            VERSION=0.1.0
+            COMMIT=${{ github.sha }}
+            BUILT_AT=${{ github.event.head_commit.timestamp }}
+          tags: |
+            ${{ env.WEB_IMAGE }}:${{ steps.meta.outputs.tag }}
+            ${{ env.WEB_IMAGE }}:latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: desktop/vpn
+          push: true
+          tags: |
+            ${{ env.VPN_IMAGE }}:${{ steps.meta.outputs.tag }}
+            ${{ env.VPN_IMAGE }}:latest
+      - name: Compose smoke test (pull, start, health, FTP)
+        run: |
+          export MQB_IMAGE=${{ env.WEB_IMAGE }}:${{ steps.meta.outputs.tag }} MQB_PUBLIC_HOST=127.0.0.1
+          mkdir -p downloads && echo ok > downloads/probe.txt && chmod -R 777 downloads
+          docker compose pull && docker compose up -d
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 3; done
+          curl -fsS -c jar -H 'Content-Type: application/json' -d '{"username":"ciowner","password":"ci-password-123"}' http://127.0.0.1:8080/api/auth/setup
+          sleep 2
+          curl -fsS --user ciowner:ci-password-123 ftp://127.0.0.1:2121/probe.txt | grep -q ok
+          docker compose down
+
+  desktop:
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            args: --win squirrel portable
+          - os: ubuntu-latest
+            args: --linux AppImage deb
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+        working-directory: desktop
+      - run: node scripts/vendor-fonts.mjs
+        working-directory: desktop
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+        working-directory: desktop
+        env: { MQB_COMMIT: "${{ github.sha }}" }
+      - name: Deployer (bundles this exact commit)
+        shell: bash
+        working-directory: deployer
+        run: |
+          npm install --no-audit --no-fund
+          if [ "$RUNNER_OS" = "Windows" ]; then npm run dist:win; else npm run dist:linux; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/squirrel-windows/*
+            deployer/dist/*.exe
+            deployer/dist/*.AppImage
+
+  appliance:
+    needs: images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libguestfs-tools qemu-utils && sudo chmod 0644 /boot/vmlinuz-*
+      - run: sudo -E appliance/build-appliance.sh "${{ env.WEB_IMAGE }}:${{ needs.images.outputs.tag }}" "${{ env.VPN_IMAGE }}:${{ needs.images.outputs.tag }}" dist-appliance
+      - uses: actions/upload-artifact@v4
+        with: { name: appliance, path: dist-appliance/* }
+
+  release:
+    needs: [images, desktop, appliance]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="material-v${{ needs.images.outputs.tag }}"
+          {
+            echo "Material qBittorrent ${{ needs.images.outputs.tag }} from ${GITHUB_SHA}."
+            echo ""
+            echo "- Desktop app: Windows installer and portable .exe, Linux AppImage and .deb"
+            echo "- Deployer: one-click deployment with the source of this commit bundled"
+            echo "- Docker images: ${{ env.WEB_IMAGE }}:${{ needs.images.outputs.tag }} and ${{ env.VPN_IMAGE }}:${{ needs.images.outputs.tag }}"
+            echo "- Appliance image: .qcow2 for VMs, .img.gz for USB or disks"
+          } > notes.md
+          find out -type f > files.txt
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Material qBittorrent ${{ needs.images.outputs.tag }}" --notes-file notes.md $(cat files.txt)

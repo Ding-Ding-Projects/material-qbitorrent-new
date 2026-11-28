@@ -1,0 +1,10 @@
+[Unit]
+Description=Show Material qBittorrent addresses on the console
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/mqb-banner
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

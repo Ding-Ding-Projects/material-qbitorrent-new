@@ -1,0 +1,14 @@
+#!/bin/sh
+# Writes the web and FTP addresses plus health to the console login screen.
+while true; do
+  IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')
+  if curl -fsS -m 3 http://127.0.0.1:8080/healthz >/dev/null 2>&1; then H="healthy"; else H="starting"; fi
+  {
+    echo ""
+    echo "  Material qBittorrent appliance   [$H]"
+    echo "  Web UI:  http://${IP:-no-network}:8080/"
+    echo "  FTP:     ftp://${IP:-no-network}:2121/   (owner account)"
+    echo ""
+  } > /etc/issue
+  sleep 10
+done

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Loads the bundled images on first boot, then starts the web app. The NordVPN
+# sidecar runs by default (sign in from Settings > VPN in the web UI); creating
+# /opt/material-qbittorrent/vpn-disabled runs the plain variant instead.
+set -eu
+cd /opt/material-qbittorrent
+if [ -f images.tar.gz ]; then gunzip -c images.tar.gz | docker load && rm -f images.tar.gz; fi
+IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')
+export MQB_PUBLIC_HOST="${IP:-}" MQB_DOWNLOADS_DIR=/opt/material-qbittorrent/downloads
+if [ -f vpn-disabled ]; then F=compose.yaml; else F=compose.vpn.yaml; fi
+docker compose -f "$F" up -d
