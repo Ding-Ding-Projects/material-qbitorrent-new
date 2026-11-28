@@ -96,6 +96,9 @@ jobs:
         working-directory: desktop
       - run: node scripts/vendor-fonts.mjs
         working-directory: desktop
+      - name: Stamp build info
+        shell: bash
+        run: echo "{\"builtAt\":\"$(date -u +%FT%TZ)\",\"commit\":\"${GITHUB_SHA}\"}" > desktop/src/build-info.json
       - run: npx electron-builder ${{ matrix.args }} --publish never
         working-directory: desktop
         env: { MQB_COMMIT: "${{ github.sha }}" }

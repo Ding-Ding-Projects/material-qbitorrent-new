@@ -34,8 +34,34 @@ const FILTERS = [
 const SORTS = [['added', 'Newest'], ['name', 'Name'], ['progress', 'Progress'], ['dlspeed', 'Speed'], ['size', 'Size']];
 
 // ---------- appearance ----------
+// ---------- sounds (synthesised, no files) ----------
+const Sound = {
+  ctx: null,
+  play(kind) {
+    const a = S.settings?.appearance || {};
+    if (a.sounds === false) return;
+    try {
+      this.ctx ||= new AudioContext();
+      const vol = Math.max(0, Math.min(1, (a.volume ?? 60) / 100)) * 0.25;
+      const notes = { add: [[660, 0], [880, 0.08]], done: [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.32]], error: [[220, 0], [196, 0.12]], invalid: [[300, 0], [240, 0.09]], click: [[1200, 0]] }[kind] || [];
+      const t0 = this.ctx.currentTime;
+      for (const [f, at] of notes) {
+        const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+        o.type = kind === 'error' || kind === 'invalid' ? 'triangle' : 'sine';
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(vol, t0 + at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.22);
+        o.connect(g).connect(this.ctx.destination); o.start(t0 + at); o.stop(t0 + at + 0.25);
+      }
+    } catch { /* audio unavailable */ }
+  },
+};
+
 function applyAppearance(a = {}) {
   const root = document.documentElement;
+  root.style.fontSize = `${Math.max(85, Math.min(150, a.textSize ?? 100)) / 100 * 14}px`;
+  const name = (a.displayName || '').trim() || 'Material qBittorrent';
+  document.querySelector('.titlebar .brand').lastChild.nodeValue = name;
+  document.title = name;
   root.style.setProperty('--accent', a.accent || '#7C5CFF');
   const theme = a.theme === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : (a.theme || 'dark');
   root.dataset.theme = theme;
@@ -48,6 +74,7 @@ function applyAppearance(a = {}) {
 
 // ---------- toasts + notification centre ----------
 function notify(kind, title, body, { burst = false } = {}) {
+  Sound.play(kind === 'bad' ? 'error' : burst ? 'done' : kind === 'ok' ? 'add' : 'click');
   S.notifications.unshift({ kind, title, body, at: new Date() });
   S.notifications = S.notifications.slice(0, 100);
   const el = document.createElement('div');
@@ -107,14 +134,16 @@ function visible() {
 // ---------- render: rail ----------
 function renderRail() {
   const cats = [...new Set(S.torrents.map((t) => t.category).filter(Boolean))];
-  $('#rail').innerHTML = '<h3>Status</h3>' + FILTERS.map(([id, label, ic, fn]) =>
-    `<button data-filter="${id}" aria-pressed="${S.filter === id}">${icon(ic)}${label}<span class="n">${S.torrents.filter(fn).length}</span></button>`).join('') +
-    (cats.length ? '<h3>Categories</h3>' + cats.map((c) => `<button data-cat="${esc(c)}" aria-pressed="${S.category === c}">${icon(I.tag)}${esc(c)}<span class="n">${S.torrents.filter((t) => t.category === c).length}</span></button>`).join('') : '');
+  const col = (k) => (S.collapsed?.[k] ? 'true' : 'false');
+  $('#rail').innerHTML = `<h3><button class="railhead" data-collapse="status" aria-expanded="${col('status') === 'false'}">Status</button></h3>` + (S.collapsed?.status ? '' : FILTERS.map(([id, label, ic, fn]) =>
+    `<button data-filter="${id}" aria-pressed="${S.filter === id}">${icon(ic)}${label}<span class="n">${S.torrents.filter(fn).length}</span></button>`).join('')) +
+    (cats.length ? `<h3><button class="railhead" data-collapse="cats" aria-expanded="${!S.collapsed?.cats}">Categories</button></h3>` + (S.collapsed?.cats ? '' : cats.map((c) => `<button data-cat="${esc(c)}" aria-pressed="${S.category === c}">${icon(I.tag)}${esc(c)}<span class="n">${S.torrents.filter((t) => t.category === c).length}</span></button>`).join('')) : '');
   $('#tab-count').textContent = S.torrents.length;
 }
 $('#rail').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.collapse) { S.collapsed = { ...(S.collapsed || {}), [b.dataset.collapse]: !S.collapsed?.[b.dataset.collapse] }; try { localStorage.setItem('mqb.collapsed', JSON.stringify(S.collapsed)); } catch {} return renderRail(); }
   if (b.dataset.filter) { S.filter = b.dataset.filter; S.category = null; }
   if (b.dataset.cat) S.category = S.category === b.dataset.cat ? null : b.dataset.cat;
   renderAll(true);
@@ -496,7 +525,8 @@ $('#btn-bell').onclick = () => { const d = $('#drawer'); d.hidden = !d.hidden; i
 const VIEWS = ['transfers', 'activity', 'rss', 'searchv', 'log', 'help', 'settings'];
 let F = null;
 function switchView(name) {
-  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.view === name));
+  if (closedTabs?.includes(name)) { closedTabs = closedTabs.filter((x) => x !== name); drawTabs(); }
+  document.querySelectorAll('.tab[data-view]').forEach((t) => t.setAttribute('aria-selected', t.dataset.view === name));
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
   if (name === 'settings') renderSettings();
   if (name === 'activity') renderActivity();
@@ -507,7 +537,41 @@ function switchView(name) {
 }
 F = setupFeatures({ api, notify, $, switchView, refresh: () => refresh(), openEngine: () => actions['open-engine'](), rerenderSettings: () => renderSettings() });
 $('#log-filter').addEventListener('input', () => F.renderLog());
-document.querySelectorAll('.tab').forEach((t) => (t.onclick = () => switchView(t.dataset.view)));
+// Tabs: every tab is open by default; closed tabs stay closed until reopened.
+let closedTabs = [];
+try { closedTabs = JSON.parse(localStorage.getItem('mqb.closedTabs') || '[]'); } catch { closedTabs = []; }
+const TAB_LABEL = { transfers: 'Transfers', activity: 'Activity', rss: 'RSS', searchv: 'Search', log: 'Log', help: 'Help', settings: 'Settings' };
+function drawTabs() {
+  document.querySelectorAll('.tab[data-view]').forEach((t) => {
+    t.hidden = closedTabs.includes(t.dataset.view);
+    if (!t.querySelector('.tclose') && t.dataset.view !== 'transfers') {
+      const x = document.createElement('span');
+      x.className = 'tclose'; x.setAttribute('role', 'button'); x.tabIndex = 0; x.setAttribute('aria-label', `Close ${TAB_LABEL[t.dataset.view]} tab`); x.textContent = '×';
+      t.appendChild(x);
+    }
+  });
+  try { localStorage.setItem('mqb.closedTabs', JSON.stringify(closedTabs)); } catch {}
+}
+function closeTab(v) {
+  closedTabs = [...new Set([...closedTabs, v])];
+  drawTabs();
+  if (document.querySelector(`#view-${v}`).classList.contains('active')) switchView('transfers');
+}
+function openTab(v) { closedTabs = closedTabs.filter((x) => x !== v); drawTabs(); switchView(v); }
+document.querySelectorAll('.tab[data-view]').forEach((t) => (t.onclick = (e) => {
+  if (e.target.closest('.tclose')) { e.stopPropagation(); return closeTab(t.dataset.view); }
+  switchView(t.dataset.view);
+}));
+document.querySelectorAll('.tab[data-view]').forEach((t) => t.addEventListener('auxclick', (e) => { if (e.button === 1 && t.dataset.view !== 'transfers') closeTab(t.dataset.view); }));
+$('#tab-new').onclick = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  openMenu(r.left, r.bottom + 4, [
+    ...Object.keys(TAB_LABEL).filter((v) => closedTabs.includes(v)).map((v) => [`Open ${TAB_LABEL[v]}`, I.all, '', () => openTab(v)]),
+    ...(closedTabs.length ? [null] : []),
+    ['Open every tab', I.all, '', () => { closedTabs = []; drawTabs(); }],
+  ]);
+};
+drawTabs();
 
 // ---------- charts ----------
 function drawSeries(canvas, w, h, series, { grid = false } = {}) {
@@ -585,6 +649,9 @@ async function renderSettings() {
     <div class="setting"><span class="lbl">Accent colour</span><p class="help">Used for buttons, progress and highlights.</p><div class="ctl"><div class="swatches">${ACCENTS.map((c) => `<button class="swatch" style="background:${c}" data-accent="${c}" aria-label="Accent ${c}" aria-pressed="${s.appearance.accent.toLowerCase() === c.toLowerCase()}"></button>`).join('')}<input type="color" id="set-accent-custom" value="${esc(s.appearance.accent)}" aria-label="Custom accent colour" style="width:44px;height:34px;border:0;background:none"></div></div></div>
     <div class="setting"><span class="lbl">Theme</span><p class="help">Follow the system, or pick one.</p><div class="ctl"><div class="seg" data-seg="theme">${['system', 'dark', 'light'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.theme === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
     <div class="setting"><span class="lbl">Motion ${infoBtn('System follows your reduced-motion preference. Off stills every animation.')}</span><p class="help">Animations and transitions.</p><div class="ctl"><div class="seg" data-seg="motion">${['system', 'on', 'off'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.motion === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
+    <div class="setting"><label for="set-textsize">Text size</label><p class="help">Makes all text and controls larger or smaller.</p><div class="ctl"><input type="range" id="set-textsize" min="85" max="150" step="5" value="${s.appearance.textSize ?? 100}" aria-valuetext="${s.appearance.textSize ?? 100}%"><span class="mono" id="set-textsize-v">${s.appearance.textSize ?? 100}%</span></div></div>
+    <div class="setting"><label for="set-name">App name</label><p class="help">Shown in the title bar and the window title.</p><div class="ctl"><input class="field" id="set-name" value="${esc(s.appearance.displayName || '')}" placeholder="Material qBittorrent"></div></div>
+    <div class="setting"><span class="lbl">Sounds</span><p class="help">Short sounds for added, finished and failed.</p><div class="ctl">${sw('set-sounds', s.appearance.sounds !== false, 'Sounds')}<input type="range" id="set-volume" min="0" max="100" value="${s.appearance.volume ?? 60}" aria-label="Volume"></div></div>
     <div class="setting"><span class="lbl">Density</span><p class="help">Row height in the transfer list.</p><div class="ctl"><div class="seg" data-seg="density">${['comfortable', 'compact'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.density === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
   </div>
   <div class="card"><h2>About</h2><dl class="kv"><dt>Version</dt><dd>${esc(S.info?.version)}</dd><dt>Built</dt><dd>${esc(S.info?.builtAt || 'Development build')}</dd><dt>Source</dt><dd class="mono">${esc(S.info?.sourceCommit || 'local checkout')}</dd><dt>Licence</dt><dd>GPL-2.0-or-later, based on qBittorrent</dd></dl></div>`;
@@ -629,6 +696,11 @@ function wireSettings() {
   $('#set-accent-custom').onchange = (e) => set({ appearance: { accent: e.target.value } }).then(renderSettings);
   document.querySelectorAll('[data-seg]').forEach((g) => (g.onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); set({ appearance: { [g.dataset.seg]: b.dataset.v } }); }));
   document.querySelectorAll('[data-info]').forEach((b) => (b.onclick = () => notify('info', 'About this setting', b.dataset.info)));
+  $('#set-textsize').oninput = (e) => { $('#set-textsize-v').textContent = `${e.target.value}%`; applyAppearance({ ...S.settings.appearance, textSize: +e.target.value }); };
+  $('#set-textsize').onchange = (e) => set({ appearance: { textSize: +e.target.value } });
+  $('#set-name').onchange = (e) => set({ appearance: { displayName: e.target.value.trim() } });
+  toggle('set-sounds', (v) => set({ appearance: { sounds: v } }));
+  $('#set-volume').onchange = (e) => set({ appearance: { volume: +e.target.value } }).then(() => Sound.play('add'));
 }
 
 // ---------- onboarding ----------
@@ -700,7 +772,7 @@ function renderAll(animate) {
   const l = S.stats.limits || {};
   $('#st-limits').textContent = l.dl > 0 || l.up > 0 ? `Limits ↓${l.dl > 0 ? speed(l.dl) : '∞'} ↑${l.up > 0 ? speed(l.up) : '∞'}` : 'No speed limits';
   $('#st-engine').textContent = S.engine.ok ? S.engine.name : S.engine.error ? 'Engine stopped' : 'Starting engine';
-  $('#st-version').textContent = `· v${S.info?.version ?? ''}`;
+  $('#st-version').textContent = `· v${S.info?.version ?? ''}${S.info?.builtAt ? ` · updated ${new Date(S.info.builtAt).toLocaleDateString()}` : ' · development build'}`;
   $('#st-dot').classList.toggle('bad', !S.engine.ok);
   drawSeries($('#spark'), 160, 26, [{ color: '--accent', data: S.history.slice(-60).map((h) => h.dl) }, { color: '--up', data: S.history.slice(-60).map((h) => h.up) }]);
   if ($('#view-activity').classList.contains('active')) renderActivity();
@@ -734,7 +806,7 @@ async function applyVocabFile(file) {
   if (file.size > 2 * 1024 * 1024) return notify('bad', 'That file is too large', 'Nothing changed.');
   let data;
   try { data = JSON.parse(await file.text()); } catch { data = null; }
-  if (!validVocab(data)) return notify('bad', 'That file is not a valid personal wording file', 'Nothing changed.');
+  if (!validVocab(data)) { Sound.play('invalid'); return notify('bad', 'That file is not a valid personal wording file', 'Nothing changed.'); }
   vocab = { schemaVersion: 1, entries: data.entries };
   try { localStorage.setItem('mqb.vocab', JSON.stringify(vocab)); } catch { /* storage off: applies for this session */ }
   buildVocab();
@@ -748,6 +820,8 @@ async function applyVocabFile(file) {
 }
 buildVocab();
 new MutationObserver((muts) => { if (!vocabPairs.length) return; for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) applyVocab(n.nodeType === 3 ? n.parentElement || document.body : n); }).observe(document.body, { childList: true, subtree: true });
+
+try { S.collapsed = JSON.parse(localStorage.getItem('mqb.collapsed') || '{}'); } catch { S.collapsed = {}; }
 
 window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, motion: document.documentElement.classList.contains('motion'), theme: document.documentElement.dataset.theme, hosted: api.hosted, addOpen: !$('#add-scrim').hidden, addParse: $('#add-parse').textContent.trim().slice(0, 160) });
 

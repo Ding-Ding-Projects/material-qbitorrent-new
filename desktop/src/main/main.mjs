@@ -12,6 +12,8 @@ import { parseMagnet, findMagnetArg, findTorrentFileArg } from '../shared/magnet
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP_VERSION = app.getVersion();
 const SMOKE = process.env.MQB_SMOKE === '1';
+let BUILD = {};
+try { BUILD = JSON.parse(fssync.readFileSync(path.join(here, '../build-info.json'), 'utf8')); } catch { /* development build */ }
 
 if (process.env.MQB_USER_DATA) app.setPath('userData', process.env.MQB_USER_DATA);
 
@@ -227,8 +229,8 @@ ipcMain.handle('app:info', () => ({
   version: APP_VERSION,
   electron: process.versions.electron,
   platform: process.platform,
-  builtAt: process.env.MQB_BUILT_AT ?? null,
-  sourceCommit: process.env.MQB_COMMIT ?? null,
+  builtAt: BUILD.builtAt ?? process.env.MQB_BUILT_AT ?? null,
+  sourceCommit: BUILD.commit ?? process.env.MQB_COMMIT ?? null,
   engine: { kind: engine?.kind ?? settings.engine, ...engineInfo, ok: !!engine },
   dark: nativeTheme.shouldUseDarkColors,
 }));

@@ -328,6 +328,12 @@ svg.i { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-widt
 .vpn-steps li { padding-left: 6px; } .vpn-steps b { display: block; }
 select.field { appearance: none; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 
+.railhead { width: 100%; height: auto !important; padding: 0 !important; background: none !important; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; justify-content: space-between; border-radius: 0 !important; }
+.railhead::after { content: '▾'; transition: transform .25s var(--spring); }
+.railhead[aria-expanded="false"]::after { transform: rotate(-90deg); }
+.tclose { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; margin-left: 2px; opacity: 0; color: var(--muted); transition: opacity .15s, background .15s; }
+.tab:hover .tclose, .tab:focus-within .tclose, .tab[aria-selected="true"] .tclose { opacity: 1; }
+.tclose:hover { background: var(--surface-top); color: var(--text); }
 /* tour */
 #tour-ring { position: fixed; z-index: 90; border-radius: 18px; box-shadow: 0 0 0 4px var(--accent), 0 0 0 9999px rgba(5,6,10,.55); pointer-events: none; transition: all .45s var(--spring); }
 #tour { position: fixed; z-index: 91; background: var(--surface-top); border: 1px solid var(--outline); border-radius: var(--r-l); padding: 18px; box-shadow: 0 24px 70px rgba(0,0,0,.5); }
