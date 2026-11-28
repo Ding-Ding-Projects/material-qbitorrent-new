@@ -2,7 +2,7 @@
 
 This is the tracked inventory of the house feature catalogue for this project. "done" means it is built and was exercised. "partial" lists what is missing. "unbuilt" means it has not been started. Nothing here is complete until every applicable row is "done".
 
-Counts: 35 done · 13 partial · 67 unbuilt · 11 not applicable (126 total).
+Counts: 36 done · 17 partial · 62 unbuilt · 11 not applicable (126 total).
 
 | Feature | Title | Status | Notes |
 | --- | --- | --- | --- |
@@ -82,13 +82,13 @@ Counts: 35 done · 13 partial · 67 unbuilt · 11 not applicable (126 total).
 | `design-folder` | Design surfaces live in the repository | done |  |
 | `cheap-jor-matrix` | shortcuts matrix for every built surface | unbuilt |  |
 | `public-huishot-gallery` | Public screenshot gallery at usage limit | unbuilt |  |
-| `landing-site` | A Material Design docs site carrying every feature | unbuilt |  |
-| `deen-wah-site` | A mobile-friendly docs site | unbuilt |  |
-| `installer-download-button` | Verified installer download on Home | unbuilt |  |
-| `feature-articles` | One detailed article per feature on the docs site | unbuilt |  |
+| `landing-site` | A Material Design docs site carrying every feature | partial | site/ with home, download machines, features and docs; Pages must be switched on in repository settings before it is live |
+| `deen-wah-site` | A mobile-friendly docs site | done | responsive down to phone width (checked at 390 px) |
+| `installer-download-button` | Verified installer download on Home | partial | Download buttons point at the latest release; not verified until a release exists |
+| `feature-articles` | One detailed article per feature on the docs site | partial | download machines has its own article; other features share one page |
 | `vendored-fonts` | Complete, scripted font vendoring | done |  |
-| `shared-link-embed` | A real picture when a link is pasted into Discord | unbuilt |  |
-| `homepage-link` | The docs site linked from the repository | unbuilt |  |
+| `shared-link-embed` | A real picture when a link is pasted into Discord | partial | Open Graph image and tags; not checked in Discord until the site is live |
+| `homepage-link` | The docs site linked from the repository | unbuilt | blocked: the About homepage cannot be set from this session |
 | `vocabulary-unlock-boundary` | @uh language only after authentication | n/a | applies to the hosted form; @uh words appear only after the user drops their own file |
 | `private-day-teet-hui-app` | Private docs site delivered as a packaged desktop app | n/a | public repository |
 | `day-teet-hui-pdf-edition` | mobile PDF edition of every docs site | unbuilt |  |
