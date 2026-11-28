@@ -1,0 +1,26 @@
+{
+  "name": "material-qbittorrent-deployer",
+  "productName": "Material qBittorrent Deployer",
+  "version": "0.1.0",
+  "description": "One-click deployment of the Material qBittorrent web app with FTP harvest and optional NordVPN.",
+  "license": "GPL-2.0-or-later",
+  "author": "Ding-Ding-Projects",
+  "main": "src/main.mjs",
+  "type": "module",
+  "scripts": {
+    "bundle": "node scripts/bundle-source.mjs",
+    "start": "npm run bundle && electron .",
+    "dist:win": "npm run bundle && electron-builder --win portable",
+    "dist:linux": "npm run bundle && electron-builder --linux AppImage"
+  },
+  "devDependencies": { "electron": "^45.5.0", "electron-builder": "^26.0.12" },
+  "build": {
+    "appId": "org.dingding.materialqbittorrent.deployer",
+    "productName": "Material qBittorrent Deployer",
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "package.json"],
+    "extraResources": [{ "from": "resources", "to": ".", "filter": ["source.tar.gz", "source.json"] }],
+    "win": { "target": ["portable"] },
+    "linux": { "target": ["AppImage"], "category": "Network" }
+  }
+}
