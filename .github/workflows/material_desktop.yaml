@@ -12,6 +12,7 @@ permissions:
 # Runs on main only (feature branches are fast-forwarded into main). No concurrency block and no paths filter: every push to main gets its own release, and a newer push never cancels an older one.
 
 env:
+  DOCKER_BUILD_RECORD_UPLOAD: false
   WEB_IMAGE: ghcr.io/ding-ding-projects/material-qbittorrent
   VPN_IMAGE: ghcr.io/ding-ding-projects/material-qbittorrent-nordvpn
 
@@ -156,8 +157,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Download only the release artifacts. docker/build-push-action also uploads build-record
+      # artifacts (*.dockerbuild), which are not release assets and can fail to download.
       - uses: actions/download-artifact@v4
-        with: { path: out }
+        with: { path: out, pattern: "desktop-*" }
+      - uses: actions/download-artifact@v4
+        with: { path: out, pattern: appliance }
       - name: Collect assets
         run: |
           mkdir -p assets
