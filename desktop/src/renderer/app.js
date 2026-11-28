@@ -1,0 +1,636 @@
+import { api } from './bridge.js';
+import { parseMagnet } from '../shared/magnet.js';
+
+// ---------- helpers ----------
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+const bytes = (n) => { n = +n || 0; let i = 0; while (n >= 1024 && i < UNITS.length - 1) { n /= 1024; i++; } return `${n.toFixed(n < 10 && i ? 1 : 0)} ${UNITS[i]}`; };
+const speed = (n) => `${bytes(n)}/s`;
+const eta = (s) => { if (s == null || s < 0) return '∞'; if (s < 60) return `${s}s`; if (s < 3600) return `${Math.floor(s / 60)}m ${s % 60}s`; if (s < 86400) return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`; return `${Math.floor(s / 86400)}d`; };
+const pct = (p) => `${Math.floor((p || 0) * 1000) / 10}%`;
+const icon = (d, extra = '') => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" ${extra}><path d="${d}"/></svg>`;
+const I = {
+  all: 'M4 6h16M4 12h16M4 18h16', down: 'M12 4v16m0 0-6-6m6 6 6-6', up: 'M12 20V4m0 0-6 6m6-6 6 6', pause: 'M9 5v14M15 5v14', play: 'M7 4l13 8-13 8z',
+  done: 'M20 6 9 17l-5-5', err: 'M12 8v5m0 3h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0', stall: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
+  file: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6', folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  magnet: 'M6 15V7a6 6 0 0 1 12 0v8M6 11h4M14 11h4M6 15a6 6 0 0 0 12 0', trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  info: 'M12 16v-5m0-3h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', x: 'M6 6l12 12M18 6 6 18', bell: 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9', tag: 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',
+};
+
+// ---------- state ----------
+const S = {
+  torrents: [], stats: { dl: 0, up: 0, dhtNodes: 0 }, engine: { ok: false, name: 'Starting engine' },
+  filter: 'all', category: null, search: '', regex: false, sort: 'added', selected: new Set(), focus: null, detailsTab: 'overview', showDetails: true,
+  history: [], settings: null, info: null, notifications: [], seen: new Set(), detailsCache: null,
+};
+const FILTERS = [
+  ['all', 'All', I.all, () => true], ['downloading', 'Downloading', I.down, (t) => ['downloading', 'metadata', 'stalled', 'queued', 'checking'].includes(t.state) && t.progress < 1],
+  ['seeding', 'Seeding', I.up, (t) => t.state === 'seeding'], ['paused', 'Paused', I.pause, (t) => t.state === 'paused'],
+  ['completed', 'Completed', I.done, (t) => t.progress >= 1], ['error', 'Errored', I.err, (t) => t.state === 'error'],
+];
+const SORTS = [['added', 'Newest'], ['name', 'Name'], ['progress', 'Progress'], ['dlspeed', 'Speed'], ['size', 'Size']];
+
+// ---------- appearance ----------
+function applyAppearance(a = {}) {
+  const root = document.documentElement;
+  root.style.setProperty('--accent', a.accent || '#7C5CFF');
+  const theme = a.theme === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : (a.theme || 'dark');
+  root.dataset.theme = theme;
+  root.dataset.motion = a.motion || 'system';
+  root.dataset.density = a.density || 'comfortable';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const on = a.motion === 'on' || (a.motion !== 'off' && !reduce);
+  root.classList.toggle('motion', on);
+}
+
+// ---------- toasts + notification centre ----------
+function notify(kind, title, body, { burst = false } = {}) {
+  S.notifications.unshift({ kind, title, body, at: new Date() });
+  S.notifications = S.notifications.slice(0, 100);
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.setAttribute('role', kind === 'bad' ? 'alert' : 'status');
+  el.innerHTML = `<span class="ti">${icon(kind === 'bad' ? I.err : kind === 'ok' ? I.done : I.info)}</span><div><b>${esc(title)}</b><span>${esc(body)}</span></div><button class="iconbtn x" aria-label="Dismiss">${icon(I.x)}</button>`;
+  if (burst) {
+    const b = document.createElement('div');
+    b.className = 'burst';
+    for (let i = 0; i < 14; i++) {
+      const p = document.createElement('i');
+      const a = (i / 14) * Math.PI * 2;
+      p.style.setProperty('--dx', `${Math.cos(a) * 90}px`);
+      p.style.setProperty('--dy', `${Math.sin(a) * 60}px`);
+      p.style.background = i % 2 ? 'var(--accent)' : 'var(--ok)';
+      b.appendChild(p);
+    }
+    el.appendChild(b);
+  }
+  const close = () => { el.classList.add('leaving'); setTimeout(() => el.remove(), 300); };
+  el.querySelector('.x').onclick = close;
+  $('#toasts').appendChild(el);
+  setTimeout(close, kind === 'bad' ? 9000 : 5000);
+  if (!$('#drawer').hidden) renderDrawer();
+}
+function renderDrawer() {
+  const d = $('#drawer');
+  d.innerHTML = `<h2>Notifications<button class="iconbtn" style="margin-left:auto" id="drawer-clear" aria-label="Clear all">${icon(I.trash)}</button><button class="iconbtn" id="drawer-close" aria-label="Close">${icon(I.x)}</button></h2>` +
+    (S.notifications.length ? S.notifications.map((n) => `<div class="item"><b>${esc(n.title)}</b><div>${esc(n.body)}</div><time>${n.at.toLocaleString()}</time></div>`).join('') : '<p style="color:var(--muted)">Nothing yet. Finished downloads and problems show up here.</p>');
+  $('#drawer-clear').onclick = () => { S.notifications = []; renderDrawer(); };
+  $('#drawer-close').onclick = () => (d.hidden = true);
+}
+
+// ---------- filtering ----------
+function visible() {
+  let list = S.torrents;
+  const f = FILTERS.find((x) => x[0] === S.filter);
+  list = list.filter(f[3]);
+  if (S.category) list = list.filter((t) => t.category === S.category);
+  $('#regex-bad').hidden = true;
+  if (S.search) {
+    let test;
+    if (S.regex) {
+      try { const re = new RegExp(S.search, 'i'); test = (s) => re.test(s); }
+      catch { $('#regex-bad').hidden = false; test = () => true; }
+    } else {
+      const q = S.search.toLowerCase();
+      test = (s) => s.toLowerCase().includes(q);
+    }
+    list = list.filter((t) => test(t.name) || test(t.id) || t.tags.some(test) || test(t.category || ''));
+  }
+  const key = S.sort;
+  list = [...list].sort((a, b) => key === 'name' ? a.name.localeCompare(b.name) : key === 'added' ? b.addedOn - a.addedOn : (b[key] || 0) - (a[key] || 0));
+  return list;
+}
+
+// ---------- render: rail ----------
+function renderRail() {
+  const cats = [...new Set(S.torrents.map((t) => t.category).filter(Boolean))];
+  $('#rail').innerHTML = '<h3>Status</h3>' + FILTERS.map(([id, label, ic, fn]) =>
+    `<button data-filter="${id}" aria-pressed="${S.filter === id}">${icon(ic)}${label}<span class="n">${S.torrents.filter(fn).length}</span></button>`).join('') +
+    (cats.length ? '<h3>Categories</h3>' + cats.map((c) => `<button data-cat="${esc(c)}" aria-pressed="${S.category === c}">${icon(I.tag)}${esc(c)}<span class="n">${S.torrents.filter((t) => t.category === c).length}</span></button>`).join('') : '');
+  $('#tab-count').textContent = S.torrents.length;
+}
+$('#rail').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.filter) { S.filter = b.dataset.filter; S.category = null; }
+  if (b.dataset.cat) S.category = S.category === b.dataset.cat ? null : b.dataset.cat;
+  renderAll(true);
+});
+
+// ---------- render: list ----------
+let lastIds = new Set();
+function stateIcon(t) {
+  return t.state === 'error' ? I.err : t.state === 'paused' ? I.pause : t.progress >= 1 ? (t.state === 'seeding' ? I.up : I.done) : t.state === 'stalled' ? I.stall : I.down;
+}
+function renderList(animate) {
+  const list = visible();
+  const el = $('#list');
+  if (!S.engine.ok && !S.torrents.length) {
+    el.innerHTML = S.engine.error
+      ? emptyState(I.err, 'The engine is not running', S.engine.error, '<button class="btn primary" data-act="open-engine">Open engine settings</button><button class="btn" data-act="retry-engine">Try again</button>')
+      : [0, 1, 2, 3, 4].map(() => '<div class="skeleton" aria-hidden="true"></div>').join('') + '<span class="sr-only">Loading torrents</span>';
+    return;
+  }
+  if (!list.length) {
+    el.innerHTML = S.torrents.length
+      ? emptyState(I.stall, 'Nothing matches', 'No torrent fits this filter or search. Clear them to see everything.', '<button class="btn" data-act="clear-filter">Clear filters</button>')
+      : emptyState(I.magnet, 'No torrents yet', 'Add a magnet link, open a .torrent file, or click a magnet link in your browser.', '<button class="btn primary" data-act="add">Add torrent</button><button class="btn" data-act="paste">Paste magnet</button>');
+    return;
+  }
+  const ids = new Set(list.map((t) => t.id));
+  el.innerHTML = `<div class="head" aria-hidden="true"><span></span><span>Name</span><span style="text-align:right">Down / Up</span><span style="text-align:right">Size</span><span class="col-eta" style="text-align:right">ETA</span><span class="col-ratio" style="text-align:right">Ratio</span></div>` +
+    list.map((t) => {
+      const cls = t.state === 'error' ? 'err' : t.progress >= 1 ? (t.state === 'seeding' ? 'seed' : 'done') : '';
+      const active = t.dlspeed > 0 || t.state === 'metadata' ? 'active' : '';
+      return `<button class="row ${animate || !lastIds.has(t.id) ? 'enter' : ''}" role="option" data-id="${t.id}" aria-selected="${S.selected.has(t.id)}">
+        <span class="ico">${icon(stateIcon(t))}</span>
+        <span style="min-width:0"><span class="name">${esc(t.name)}</span>
+          <span class="sub"><span class="state ${t.state}">${esc(t.state)}</span><span>${pct(t.progress)}</span><span>${t.peers} peers</span>${t.category ? `<span>${esc(t.category)}</span>` : ''}</span>
+          <span class="bar ${cls} ${active}"><i style="width:${(t.progress * 100).toFixed(2)}%"></i></span></span>
+        <span class="num"><span class="dl" style="display:block;color:var(--text)">↓ ${speed(t.dlspeed)}</span><span style="color:var(--up)">↑ ${speed(t.upspeed)}</span></span>
+        <span class="num">${bytes(t.size)}</span><span class="num col-eta">${t.progress >= 1 ? '-' : eta(t.eta)}</span><span class="num col-ratio">${(t.ratio || 0).toFixed(2)}</span></button>`;
+    }).join('');
+  lastIds = ids;
+}
+function emptyState(ic, title, body, acts) {
+  return `<div class="empty"><div><div class="art"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic}"/></svg></div><h2>${esc(title)}</h2><p>${esc(body)}</p><div class="acts">${acts}</div></div></div>`;
+}
+$('#list').addEventListener('click', (e) => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act) return actions[act]?.();
+  const row = e.target.closest('.row');
+  if (!row) return;
+  const id = row.dataset.id;
+  if (e.ctrlKey || e.metaKey) S.selected.has(id) ? S.selected.delete(id) : S.selected.add(id);
+  else if (e.shiftKey && S.focus) {
+    const ids = visible().map((t) => t.id);
+    const [a, b] = [ids.indexOf(S.focus), ids.indexOf(id)].sort((x, y) => x - y);
+    ids.slice(a, b + 1).forEach((x) => S.selected.add(x));
+  } else S.selected = new Set([id]);
+  S.focus = id;
+  S.detailsCache = null;
+  renderList(false);
+  renderDetails(true);
+});
+$('#list').addEventListener('dblclick', (e) => {
+  const t = S.torrents.find((x) => x.id === e.target.closest('.row')?.dataset.id);
+  if (t) api.torrents.openFolder(t.savePath);
+});
+$('#list').addEventListener('contextmenu', (e) => {
+  const row = e.target.closest('.row');
+  if (!row) return;
+  e.preventDefault();
+  if (!S.selected.has(row.dataset.id)) { S.selected = new Set([row.dataset.id]); S.focus = row.dataset.id; renderList(false); renderDetails(true); }
+  openMenu(e.clientX, e.clientY, [
+    ['Resume', I.play, 'Ctrl+R', () => actions.resume()], ['Pause', I.pause, 'Ctrl+P', () => actions.pause()], null,
+    ['Copy magnet link', I.copy, 'Ctrl+M', () => actions.copyMagnet()], ['Copy info hash', I.copy, '', () => actions.copyHash()],
+    ['Open folder', I.folder, 'Enter', () => actions.openFolder()], null, ['Remove…', I.trash, 'Del', () => actions.remove()],
+  ]);
+});
+
+// ---------- render: details ----------
+async function renderDetails(reload) {
+  const panel = $('#details');
+  $('#view-transfers').classList.toggle('no-details', !S.showDetails);
+  panel.hidden = !S.showDetails;
+  if (!S.showDetails) return;
+  const t = S.torrents.find((x) => x.id === S.focus);
+  if (!t) {
+    panel.innerHTML = `<div class="empty"><div><div class="art">${icon(I.info)}</div><h2 style="font-size:20px">Pick a torrent</h2><p>Its files, peers, trackers and speed appear here.</p></div></div>`;
+    return;
+  }
+  if (reload || !S.detailsCache || S.detailsCache.id !== t.id) {
+    try { S.detailsCache = { id: t.id, data: await api.torrents.details(t.id) }; } catch { S.detailsCache = { id: t.id, data: null }; }
+  }
+  const d = S.detailsCache.data || { files: [], peers: [], trackers: [] };
+  const circ = 2 * Math.PI * 36;
+  const tabs = [['overview', 'Overview'], ['files', `Files ${d.files.length}`], ['peers', `Peers ${d.peers.length}`], ['trackers', `Trackers ${d.trackers.length}`]];
+  let body = '';
+  if (S.detailsTab === 'overview') {
+    body = `<div class="actions">${t.state === 'paused' ? `<button class="btn primary" data-act="resume">${icon(I.play)}Resume</button>` : `<button class="btn" data-act="pause">${icon(I.pause)}Pause</button>`}
+      <button class="btn" data-act="copyMagnet">${icon(I.magnet)}Copy magnet</button><button class="btn" data-act="openFolder">${icon(I.folder)}Folder</button><button class="btn danger" data-act="remove">${icon(I.trash)}Remove</button></div>
+      <dl class="kv"><dt>Size</dt><dd>${bytes(t.size)}</dd><dt>Downloaded</dt><dd>${bytes(t.downloaded)}</dd><dt>Uploaded</dt><dd>${bytes(t.uploaded)}</dd><dt>Ratio</dt><dd>${(t.ratio || 0).toFixed(3)}</dd>
+      <dt>Save path</dt><dd class="mono">${esc(t.savePath)}</dd><dt>Added</dt><dd>${new Date(t.addedOn).toLocaleString()}</dd><dt>Info hash</dt><dd class="mono">${esc(t.id)}</dd>
+      <dt>Pieces</dt><dd>${d.pieces || 0} × ${bytes(d.pieceLength)}</dd>${d.comment ? `<dt>Comment</dt><dd>${esc(d.comment)}</dd>` : ''}${t.error ? `<dt>Error</dt><dd style="color:var(--err)">${esc(t.error)}</dd>` : ''}</dl>`;
+  } else if (S.detailsTab === 'files') {
+    body = d.files.length ? d.files.map((f) => `<div class="item"><div style="display:flex;gap:8px"><span style="flex:1;word-break:break-all">${esc(f.name)}</span><span class="mono">${bytes(f.size)}</span></div><div class="bar ${f.progress >= 1 ? 'done' : ''}"><i style="width:${(f.progress * 100).toFixed(1)}%"></i></div></div>`).join('') : '<p style="color:var(--muted)">Files appear once the torrent metadata has arrived.</p>';
+  } else if (S.detailsTab === 'peers') {
+    body = d.peers.length ? d.peers.map((p) => `<div class="item" style="display:flex;gap:8px;align-items:center"><span class="mono" style="flex:1">${esc(p.address)}</span><span style="color:var(--muted)">${esc(p.client)}</span><span class="mono">↓${speed(p.dl)} ↑${speed(p.up)}</span></div>`).join('') : '<p style="color:var(--muted)">No connected peers right now.</p>';
+  } else {
+    body = d.trackers.length ? d.trackers.map((tr) => `<div class="item"><div class="mono" style="word-break:break-all">${esc(tr.url)}</div><span style="color:var(--muted)">${esc(tr.status)}</span></div>`).join('') : '<p style="color:var(--muted)">This torrent relies on DHT and peer exchange only.</p>';
+  }
+  panel.innerHTML = `<header><h2>${esc(t.name)}</h2><div class="ring"><svg viewBox="0 0 84 84" aria-hidden="true"><circle class="track" cx="42" cy="42" r="36"/><circle class="val" cx="42" cy="42" r="36" stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - t.progress)}" style="stroke:${t.progress >= 1 ? 'var(--ok)' : 'var(--accent)'}"/></svg>
+    <div><div class="pct">${pct(t.progress)}</div><div style="color:var(--muted)">↓ ${speed(t.dlspeed)} · ↑ ${speed(t.upspeed)} · ETA ${t.progress >= 1 ? 'done' : eta(t.eta)}</div></div></div></header>
+    <nav class="subtabs" role="tablist">${tabs.map(([id, l]) => `<button role="tab" data-dtab="${id}" aria-selected="${S.detailsTab === id}">${l}</button>`).join('')}</nav><div class="body">${body}</div>`;
+}
+$('#details').addEventListener('click', (e) => {
+  const tab = e.target.closest('[data-dtab]');
+  if (tab) { S.detailsTab = tab.dataset.dtab; return renderDetails(true); }
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act) actions[act]?.();
+});
+
+// ---------- actions ----------
+const selectedIds = () => (S.selected.size ? [...S.selected] : S.focus ? [S.focus] : []);
+const actions = {
+  add: () => openAdd(''),
+  paste: async () => { let txt = ''; try { txt = await navigator.clipboard.readText(); } catch { /* permission */ } openAdd(txt); },
+  pause: async () => { await api.torrents.pause(selectedIds()); refresh(); },
+  resume: async () => { await api.torrents.resume(selectedIds()); refresh(); },
+  remove: () => { const ids = selectedIds(); if (!ids.length) return; confirmRemove(ids); },
+  copyMagnet: async () => { const t = S.torrents.find((x) => x.id === S.focus); if (t?.magnet) { await navigator.clipboard.writeText(t.magnet).catch(() => {}); notify('ok', 'Magnet link copied', t.name); } },
+  copyHash: async () => { if (S.focus) { await navigator.clipboard.writeText(S.focus).catch(() => {}); notify('ok', 'Info hash copied', S.focus); } },
+  openFolder: () => { const t = S.torrents.find((x) => x.id === S.focus); if (t) api.torrents.openFolder(t.savePath); },
+  'clear-filter': () => { S.filter = 'all'; S.category = null; S.search = ''; $('#search').value = ''; renderAll(true); },
+  'open-engine': () => { switchView('settings'); setTimeout(() => $('#set-engine')?.scrollIntoView({ behavior: 'smooth' }), 50); },
+  'retry-engine': async () => { await api.engine.restart(); refresh(); },
+  selectAll: () => { visible().forEach((t) => S.selected.add(t.id)); renderList(false); },
+};
+
+function confirmRemove(ids) {
+  const scrim = $('#rm-scrim');
+  const names = ids.map((id) => S.torrents.find((t) => t.id === id)?.name).filter(Boolean);
+  $('#rm-lead').textContent = names.length === 1 ? `"${names[0]}" will be removed from the list.` : `${names.length} torrents will be removed from the list.`;
+  $('#rm-files').checked = false;
+  scrim.hidden = false;
+  $('#rm-cancel').focus();
+  $('#rm-cancel').onclick = () => (scrim.hidden = true);
+  $('#rm-ok').onclick = async () => {
+    // Deleting files needs a second, deliberate key: the checkbox plus this press.
+    scrim.hidden = true;
+    await api.torrents.remove({ ids, deleteFiles: $('#rm-files').checked });
+    ids.forEach((id) => S.selected.delete(id));
+    if (ids.includes(S.focus)) S.focus = null;
+    notify('ok', 'Removed', names.length === 1 ? names[0] : `${names.length} torrents`);
+    refresh();
+  };
+}
+
+// ---------- add dialog ----------
+function renderParse() {
+  const raw = $('#add-magnet').value;
+  const box = $('#add-parse');
+  const ta = $('#add-magnet');
+  if (!raw.trim()) { box.innerHTML = ''; ta.classList.remove('invalid'); $('#add-submit').disabled = true; return null; }
+  const m = parseMagnet(raw);
+  if (!m.ok) {
+    ta.classList.remove('invalid'); void ta.offsetWidth; ta.classList.add('invalid');
+    box.innerHTML = `<div class="err-msg">${icon(I.err)}${esc(m.error)}</div>`;
+    $('#add-submit').disabled = true;
+    return null;
+  }
+  ta.classList.remove('invalid');
+  const dup = S.torrents.some((t) => t.id === m.infoHash);
+  box.innerHTML = `<div class="parse"><div class="cell" style="grid-column:1/-1"><b>Name</b>${esc(m.name || 'Name arrives with the metadata')}</div>
+    <div class="cell"><b>Info hash</b><span class="mono">${esc((m.infoHash || m.infoHashV2 || '').slice(0, 20))}…</span></div>
+    <div class="cell"><b>Trackers</b>${m.trackers.length}</div><div class="cell"><b>Web seeds</b>${m.webSeeds.length}</div><div class="cell"><b>Size</b>${m.length ? bytes(m.length) : 'Unknown yet'}</div></div>
+    ${dup ? `<div class="err-msg" style="color:var(--up)">${icon(I.info)}This torrent is already in your list.</div>` : ''}`;
+  $('#add-submit').disabled = dup;
+  return m;
+}
+function openAdd(text) {
+  $('#add-magnet').value = text || '';
+  $('#add-path').value = S.settings?.savePath || '';
+  $('#add-paused').checked = !!S.settings?.addPaused;
+  $('#add-scrim').hidden = false;
+  renderParse();
+  setTimeout(() => $('#add-magnet').focus(), 30);
+}
+const closeAdd = () => ($('#add-scrim').hidden = true);
+$('#add-magnet').addEventListener('input', renderParse);
+$('#add-cancel').onclick = closeAdd;
+$('#add-browse').onclick = async () => { const p = await api.torrents.pickFolder(); if (p) $('#add-path').value = p; };
+$('#add-file').onclick = async () => {
+  if (api.hosted) return $('#add-file-input').click();
+  const files = await api.torrents.pickFile();
+  for (const f of files) await addTorrentPath(f);
+  if (files.length) closeAdd();
+};
+$('#add-file-input').onchange = async (e) => { for (const f of e.target.files) await addTorrentBlob(f); closeAdd(); };
+$('#add-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const m = renderParse();
+  if (!m) return;
+  $('#add-submit').disabled = true;
+  const r = await api.torrents.addMagnet({ uri: m.uri, savePath: $('#add-path').value, paused: $('#add-paused').checked });
+  if (r.ok) { closeAdd(); notify('ok', 'Torrent added', m.name || m.infoHash); refresh(); }
+  else { notify('bad', 'Could not add the torrent', r.error); $('#add-submit').disabled = false; }
+});
+async function addTorrentPath(p) {
+  const r = await api.torrents.addFile({ filePath: p, savePath: S.settings?.savePath });
+  r.ok ? notify('ok', 'Torrent file added', p.split(/[\\/]/).pop()) : notify('bad', 'Could not open the torrent file', r.error);
+  refresh();
+}
+async function addTorrentBlob(file) {
+  if (!api.hosted) { const p = api.pathForFile(file); if (p) return addTorrentPath(p); }
+  const r = await api.torrents.addFile({ file, savePath: S.settings?.savePath });
+  r.ok ? notify('ok', 'Torrent file added', file.name) : notify('bad', 'Could not open the torrent file', r.error);
+  refresh();
+}
+
+// ---------- arrivals: magnet caught ----------
+function magnetCaught(item) {
+  const c = $('#caught');
+  c.hidden = false;
+  const motion = document.documentElement.classList.contains('motion');
+  setTimeout(() => { c.hidden = true; openAdd(item.uri); }, motion ? 1200 : 0);
+}
+api.onArrival((item) => {
+  if (item.kind === 'magnet') magnetCaught(item);
+  else if (item.kind === 'file') addTorrentPath(item.path);
+});
+
+// ---------- drag and drop ----------
+let dragDepth = 0;
+addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; $('#drop').hidden = false; });
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#drop').hidden = true; } });
+addEventListener('drop', async (e) => {
+  e.preventDefault();
+  dragDepth = 0;
+  $('#drop').hidden = true;
+  const text = e.dataTransfer.getData('text/plain');
+  if (text && /^magnet:/i.test(text.trim())) return openAdd(text.trim());
+  for (const f of e.dataTransfer.files) if (/\.torrent$/i.test(f.name)) await addTorrentBlob(f);
+});
+
+// ---------- menu + palette ----------
+function openMenu(x, y, items) {
+  const m = $('#menu');
+  m.innerHTML = items.map((it, i) => (it ? `<button role="menuitem" data-i="${i}">${icon(it[1])}${esc(it[0])}<kbd>${esc(it[2])}</kbd></button>` : '<hr>')).join('');
+  m.hidden = false;
+  const r = m.getBoundingClientRect();
+  m.style.left = `${Math.min(x, innerWidth - r.width - 8)}px`;
+  m.style.top = `${Math.min(y, innerHeight - r.height - 8)}px`;
+  m.querySelector('button')?.focus();
+  m.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; m.hidden = true; items[+b.dataset.i][3](); };
+}
+addEventListener('click', (e) => { if (!e.target.closest('#menu')) $('#menu').hidden = true; });
+addEventListener('contextmenu', (e) => {
+  if (e.defaultPrevented || e.target.closest('input, textarea, .row')) return;
+  e.preventDefault();
+  openMenu(e.clientX, e.clientY, [
+    ['Add torrent', I.magnet, 'Ctrl+N', actions.add], ['Paste magnet', I.magnet, 'Ctrl+V', actions.paste], null,
+    ['Command palette', I.all, 'Ctrl+Shift+F', openPalette], ['Notifications', I.bell, '', () => { $('#drawer').hidden = false; renderDrawer(); }],
+  ]);
+});
+const COMMANDS = () => [
+  ['Add torrent', 'Ctrl+N', actions.add], ['Paste magnet link', 'Ctrl+V', actions.paste], ['Pause selected', 'Ctrl+P', actions.pause], ['Resume selected', 'Ctrl+R', actions.resume],
+  ['Remove selected', 'Del', actions.remove], ['Select all', 'Ctrl+A', actions.selectAll], ['Go to Transfers', 'Ctrl+1', () => switchView('transfers')], ['Go to Activity', 'Ctrl+2', () => switchView('activity')],
+  ['Go to Settings', 'Ctrl+3', () => switchView('settings')], ['Toggle details panel', 'Ctrl+D', toggleDetails], ['Toggle regex search', 'Alt+R', toggleRegex],
+  ...FILTERS.map(([id, l]) => [`Show ${l}`, '', () => { S.filter = id; renderAll(true); switchView('transfers'); }]),
+];
+let palSel = 0;
+function openPalette() { $('#pal-scrim').hidden = false; $('#pal-input').value = ''; palSel = 0; renderPalette(); $('#pal-input').focus(); }
+function renderPalette() {
+  const q = $('#pal-input').value.toLowerCase();
+  const list = COMMANDS().filter((c) => c[0].toLowerCase().includes(q));
+  palSel = Math.min(palSel, Math.max(0, list.length - 1));
+  $('#pal-list').innerHTML = list.map((c, i) => `<li><button role="option" aria-selected="${i === palSel}" data-i="${i}">${esc(c[0])}<kbd>${esc(c[1])}</kbd></button></li>`).join('');
+  $('#pal-list').onclick = (e) => { const b = e.target.closest('button'); if (b) { $('#pal-scrim').hidden = true; list[+b.dataset.i][2](); } };
+  return list;
+}
+$('#pal-input').addEventListener('input', () => { palSel = 0; renderPalette(); });
+$('#pal-input').addEventListener('keydown', (e) => {
+  const list = renderPalette();
+  if (e.key === 'ArrowDown') { palSel = (palSel + 1) % list.length; renderPalette(); e.preventDefault(); }
+  if (e.key === 'ArrowUp') { palSel = (palSel - 1 + list.length) % list.length; renderPalette(); e.preventDefault(); }
+  if (e.key === 'Enter' && list[palSel]) { $('#pal-scrim').hidden = true; list[palSel][2](); }
+});
+
+// ---------- keyboard ----------
+const toggleDetails = () => { S.showDetails = !S.showDetails; $('#btn-details').setAttribute('aria-pressed', S.showDetails); renderDetails(true); };
+const toggleRegex = () => { S.regex = !S.regex; $('#btn-regex').setAttribute('aria-pressed', S.regex); renderAll(false); };
+addEventListener('keydown', (e) => {
+  const typing = e.target.closest('input, textarea');
+  if (e.key === 'Escape') { for (const id of ['#add-scrim', '#pal-scrim', '#rm-scrim', '#menu', '#drawer']) $(id).hidden = true; return; }
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); return openPalette(); }
+  if (typing) return;
+  const k = e.key.toLowerCase();
+  if (e.ctrlKey && k === 'n') { e.preventDefault(); actions.add(); }
+  else if (e.ctrlKey && k === 'v') { e.preventDefault(); actions.paste(); }
+  else if (e.ctrlKey && k === 'p') { e.preventDefault(); actions.pause(); }
+  else if (e.ctrlKey && k === 'r') { e.preventDefault(); actions.resume(); }
+  else if (e.ctrlKey && k === 'm') { e.preventDefault(); actions.copyMagnet(); }
+  else if (e.ctrlKey && k === 'a') { e.preventDefault(); actions.selectAll(); }
+  else if (e.ctrlKey && k === 'd') { e.preventDefault(); toggleDetails(); }
+  else if (e.ctrlKey && ['1', '2', '3'].includes(k)) switchView(['transfers', 'activity', 'settings'][+k - 1]);
+  else if (e.altKey && k === 'r') toggleRegex();
+  else if (k === 'delete') actions.remove();
+  else if (k === 'enter') actions.openFolder();
+});
+
+// ---------- toolbar ----------
+$('#btn-add').onclick = actions.add;
+$('#btn-paste').onclick = actions.paste;
+$('#btn-regex').onclick = toggleRegex;
+$('#btn-details').onclick = toggleDetails;
+$('#btn-select-all').onclick = actions.selectAll;
+$('#btn-bulk-pause').onclick = actions.pause;
+$('#btn-bulk-resume').onclick = actions.resume;
+$('#btn-bulk-remove').onclick = actions.remove;
+$('#search').addEventListener('input', (e) => { S.search = e.target.value; renderList(false); });
+$('#sort-chips').innerHTML = SORTS.map(([id, l]) => `<button class="chip" data-sort="${id}" aria-pressed="${S.sort === id}">${l}</button>`).join('');
+$('#sort-chips').onclick = (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; S.sort = b.dataset.sort; $('#sort-chips').querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', c === b)); renderList(true); };
+document.querySelectorAll('[data-win]').forEach((b) => (b.onclick = () => api.window.control(b.dataset.win)));
+$('#btn-bell').onclick = () => { const d = $('#drawer'); d.hidden = !d.hidden; if (!d.hidden) renderDrawer(); };
+
+// ---------- views ----------
+function switchView(name) {
+  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.view === name));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
+  if (name === 'settings') renderSettings();
+  if (name === 'activity') renderActivity();
+}
+document.querySelectorAll('.tab').forEach((t) => (t.onclick = () => switchView(t.dataset.view)));
+
+// ---------- charts ----------
+function drawSeries(canvas, w, h, series, { grid = false } = {}) {
+  const dpr = devicePixelRatio || 1;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+  const max = Math.max(1, ...series.flatMap((s) => s.data));
+  const css = getComputedStyle(document.documentElement);
+  if (grid) { ctx.strokeStyle = css.getPropertyValue('--outline'); ctx.lineWidth = 1; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, (h / 4) * i); ctx.lineTo(w, (h / 4) * i); ctx.stroke(); } }
+  for (const s of series) {
+    const col = css.getPropertyValue(s.color).trim();
+    const n = s.data.length;
+    if (n < 2) continue;
+    const pts = s.data.map((v, i) => [(i / (n - 1)) * w, h - 3 - (v / max) * (h - 8)]);
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, col + '55'); g.addColorStop(1, col + '00');
+    ctx.beginPath(); ctx.moveTo(0, h);
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.lineTo(x, y)));
+    ctx.lineTo(w, h); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+    const [lx, ly] = pts[n - 1];
+    ctx.beginPath(); ctx.arc(lx - 3, ly, 3.5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+  }
+}
+function renderActivity() {
+  $('#act-dl').textContent = speed(S.stats.dl);
+  $('#act-up').textContent = speed(S.stats.up);
+  const c = $('#chart');
+  drawSeries(c, c.clientWidth || 800, 220, [{ color: '--accent', data: S.history.map((h) => h.dl) }, { color: '--up', data: S.history.map((h) => h.up) }], { grid: true });
+  const totalDl = S.torrents.reduce((a, t) => a + (t.downloaded || 0), 0);
+  const totalUp = S.torrents.reduce((a, t) => a + (t.uploaded || 0), 0);
+  $('#act-session').innerHTML = `<dt>Torrents</dt><dd>${S.torrents.length}</dd><dt>Downloaded</dt><dd>${bytes(totalDl)}</dd><dt>Uploaded</dt><dd>${bytes(totalUp)}</dd><dt>Share ratio</dt><dd>${totalDl ? (totalUp / totalDl).toFixed(3) : '0.000'}</dd><dt>DHT nodes</dt><dd>${S.stats.dhtNodes}</dd>`;
+  $('#act-engine').innerHTML = `<dt>Engine</dt><dd>${esc(S.engine.name)}</dd><dt>Version</dt><dd>${esc(S.engine.version || '-')}</dd><dt>App</dt><dd>${esc(S.info?.version || '')}${S.info?.electron ? ` · Electron ${esc(S.info.electron)}` : ''}</dd><dt>Status</dt><dd>${S.engine.ok ? 'Running' : esc(S.engine.error || 'Starting')}</dd>`;
+}
+
+// ---------- settings ----------
+const infoBtn = (text) => `<button class="info" type="button" aria-label="About this setting" title="${esc(text)}" data-info="${esc(text)}">${icon(I.info)}</button>`;
+const sw = (id, on, label) => `<button class="switch" role="switch" id="${id}" aria-checked="${!!on}" aria-label="${esc(label)}"></button>`;
+async function renderSettings() {
+  const s = S.settings = await api.settings.get();
+  const lim = (v) => (v > 0 ? Math.round(v / 1024) : '');
+  const ACCENTS = ['#7C5CFF', '#00B3A4', '#FF8A3D', '#3D7BFF', '#E0457B'];
+  const ftp = await api.ftp.status().catch(() => null);
+  $('#settings').innerHTML = `
+  <div class="card"><h2>Downloads</h2><p>Where new torrents go and how they start.</p>
+    <div class="setting"><label for="set-path">Default save folder ${infoBtn('New torrents are saved here unless you pick another folder when adding.')}</label><p class="help">Used for every new torrent.</p><div class="ctl"><input class="field" id="set-path" value="${esc(s.savePath)}">${api.hosted ? '' : '<button class="btn" id="set-path-browse">Browse</button>'}</div></div>
+    <div class="setting"><span class="lbl">Add torrents paused ${infoBtn('When on, new torrents wait until you press Resume.')}</span><p class="help">Gives you time to pick files first.</p><div class="ctl">${sw('set-paused', s.addPaused, 'Add torrents paused')}</div></div>
+    <div class="setting"><span class="lbl">Notifications ${infoBtn('Shows a system notification when a download finishes.')}</span><p class="help">Toasts in the window always appear.</p><div class="ctl">${sw('set-notify', s.notifications, 'Notifications')}</div></div>
+  </div>
+  <div class="card"><h2>Speed</h2><p>Global limits. Leave empty for unlimited.</p>
+    <div class="setting"><label for="set-dl">Download limit (KB/s) ${infoBtn('Caps the total download speed across all torrents.')}</label><p class="help">Unlimited when empty.</p><div class="ctl"><input class="field" style="min-width:140px" id="set-dl" type="number" min="0" value="${lim(s.limits.dl)}"></div></div>
+    <div class="setting"><label for="set-up">Upload limit (KB/s) ${infoBtn('Caps the total upload speed. Keep some upload for healthy swarms.')}</label><p class="help">Unlimited when empty.</p><div class="ctl"><input class="field" style="min-width:140px" id="set-up" type="number" min="0" value="${lim(s.limits.up)}"><button class="btn" id="set-lim-save">Apply</button></div></div>
+  </div>
+  <div class="card" id="set-engine"><h2>Engine</h2><p>The built-in engine works out of the box. Or drive a qBittorrent (for example qbittorrent-nox built from this repository) through its Web API.</p>
+    <div class="setting"><span class="lbl">Engine ${infoBtn('Switching engines restarts the connection. Torrents stay in each engine.')}</span><p class="help">Now: ${esc(S.engine.name)}${S.engine.version ? ` ${esc(S.engine.version)}` : ''}</p><div class="ctl"><div class="seg" id="set-engine-seg"><button data-engine="builtin" aria-pressed="${s.engine === 'builtin'}">Built-in</button><button data-engine="qbittorrent" aria-pressed="${s.engine === 'qbittorrent'}">qBittorrent Web API</button></div></div></div>
+    <div id="qbt-fields" ${s.engine === 'qbittorrent' ? '' : 'hidden'}>
+      <div class="setting"><label for="qbt-url">Web UI address ${infoBtn('Address of the qBittorrent Web UI, including the port.')}</label><p class="help">For example http://127.0.0.1:8080</p><div class="ctl"><input class="field" id="qbt-url" value="${esc(s.qbt.url)}"></div></div>
+      <div class="setting"><label for="qbt-user">Username</label><p class="help">The Web UI account.</p><div class="ctl"><input class="field" id="qbt-user" value="${esc(s.qbt.username)}" autocomplete="username"></div></div>
+      <div class="setting"><label for="qbt-pass">Password ${infoBtn('Stored encrypted with your system keychain. Never shown again.')}</label><p class="help">${s.qbt.hasPassword ? 'A password is saved. Type to replace it.' : 'Not saved yet.'}</p><div class="ctl"><input class="field" id="qbt-pass" type="password" autocomplete="current-password"></div></div>
+      <div class="setting"><span class="lbl">Connection</span><p class="help" id="qbt-result"></p><div class="ctl"><button class="btn" id="qbt-test">Test connection</button><button class="btn primary" id="qbt-save">Save and connect</button></div></div>
+    </div>
+  </div>
+  ${api.hosted ? `<div class="card" id="set-ftp"><h2>FTP harvest</h2><p>Download finished files from any device on your network with an FTP client.</p>
+    ${ftp ? `<div class="setting"><span class="lbl">FTP server ${infoBtn('Serves the download folder over FTP on your LAN.')}</span><p class="help">${ftp.running ? `Running at <span class="mono">${esc(ftp.url)}</span>` : 'Stopped'}</p><div class="ctl">${sw('ftp-on', ftp.enabled, 'FTP server')}</div></div>
+    <div class="setting"><span class="lbl">Read only ${infoBtn('When on, FTP clients can list and download but never change or delete files.')}</span><p class="help">Recommended.</p><div class="ctl">${sw('ftp-ro', ftp.readOnly, 'Read only')}</div></div>
+    <div class="setting"><span class="lbl">Sign-in</span><p class="help">Use your owner account name and password. Passive ports ${esc(ftp.pasvRange)}.</p><div class="ctl"><button class="btn" id="ftp-copy">${icon(I.copy)}Copy FTP URL</button></div></div>` : '<p>FTP status is unavailable.</p>'}
+  </div>` : `<div class="card"><h2>Magnet links</h2><p>Open magnet links from your browser straight into Material qBittorrent.</p>
+    <div class="setting"><span class="lbl">Default app for magnet links ${infoBtn('Registers this app as the handler for magnet: links on this computer.')}</span><p class="help">${s.isMagnetHandler ? 'This app opens magnet links.' : 'Another app (or none) opens magnet links right now.'}</p><div class="ctl">${sw('set-magnet', s.isMagnetHandler, 'Default app for magnet links')}</div></div>
+  </div>`}
+  <div class="card"><h2>Appearance</h2><p>Make it yours.</p>
+    <div class="setting"><span class="lbl">Accent colour</span><p class="help">Used for buttons, progress and highlights.</p><div class="ctl"><div class="swatches">${ACCENTS.map((c) => `<button class="swatch" style="background:${c}" data-accent="${c}" aria-label="Accent ${c}" aria-pressed="${s.appearance.accent.toLowerCase() === c.toLowerCase()}"></button>`).join('')}<input type="color" id="set-accent-custom" value="${esc(s.appearance.accent)}" aria-label="Custom accent colour" style="width:44px;height:34px;border:0;background:none"></div></div></div>
+    <div class="setting"><span class="lbl">Theme</span><p class="help">Follow the system, or pick one.</p><div class="ctl"><div class="seg" data-seg="theme">${['system', 'dark', 'light'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.theme === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
+    <div class="setting"><span class="lbl">Motion ${infoBtn('System follows your reduced-motion preference. Off stills every animation.')}</span><p class="help">Animations and transitions.</p><div class="ctl"><div class="seg" data-seg="motion">${['system', 'on', 'off'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.motion === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
+    <div class="setting"><span class="lbl">Density</span><p class="help">Row height in the transfer list.</p><div class="ctl"><div class="seg" data-seg="density">${['comfortable', 'compact'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.density === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
+  </div>
+  <div class="card"><h2>About</h2><dl class="kv"><dt>Version</dt><dd>${esc(S.info?.version)}</dd><dt>Built</dt><dd>${esc(S.info?.builtAt || 'Development build')}</dd><dt>Source</dt><dd class="mono">${esc(S.info?.sourceCommit || 'local checkout')}</dd><dt>Licence</dt><dd>GPL-2.0-or-later, based on qBittorrent</dd></dl></div>`;
+  wireSettings();
+}
+function wireSettings() {
+  const set = async (patch) => { S.settings = await api.settings.set(patch); applyAppearance(S.settings.appearance); };
+  const toggle = (id, fn) => { const b = $(`#${id}`); if (b) b.onclick = async () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); await fn(v); }; };
+  $('#set-path').onchange = (e) => set({ savePath: e.target.value }).then(() => notify('ok', 'Save folder updated', e.target.value));
+  $('#set-path-browse') && ($('#set-path-browse').onclick = async () => { const p = await api.torrents.pickFolder(); if (p) { $('#set-path').value = p; set({ savePath: p }); } });
+  toggle('set-paused', (v) => set({ addPaused: v }));
+  toggle('set-notify', (v) => set({ notifications: v }));
+  toggle('set-magnet', async (v) => { await set({ magnetHandler: v }); notify(S.settings.isMagnetHandler === v ? 'ok' : 'bad', v ? 'Magnet links registered' : 'Magnet links released', S.settings.isMagnetHandler === v ? 'Your system will use this choice.' : 'The system did not accept the change.'); renderSettings(); });
+  toggle('ftp-on', async (v) => { const r = await api.ftp.set({ enabled: v }); notify(r?.running === v ? 'ok' : 'bad', v ? 'FTP server started' : 'FTP server stopped', r?.url || r?.error || ''); renderSettings(); });
+  toggle('ftp-ro', (v) => api.ftp.set({ readOnly: v }));
+  $('#ftp-copy') && ($('#ftp-copy').onclick = async () => { const f = await api.ftp.status(); await navigator.clipboard.writeText(f.url).catch(() => {}); notify('ok', 'FTP URL copied', f.url); });
+  $('#set-lim-save').onclick = () => { const k = (id) => (+$(id).value > 0 ? +$(id).value * 1024 : -1); set({ limits: { dl: k('#set-dl'), up: k('#set-up') } }).then(() => notify('ok', 'Speed limits applied', '')); };
+  $('#set-engine-seg').onclick = async (e) => {
+    const b = e.target.closest('[data-engine]'); if (!b) return;
+    if (b.dataset.engine === 'qbittorrent') { $('#qbt-fields').hidden = false; $('#set-engine-seg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); return; }
+    await set({ engine: 'builtin' }); notify('ok', 'Switched engine', 'Built-in engine'); refresh(); renderSettings();
+  };
+  const qbtVals = () => ({ url: $('#qbt-url').value.trim(), username: $('#qbt-user').value, password: $('#qbt-pass').value });
+  $('#qbt-test') && ($('#qbt-test').onclick = async () => { const r = await api.engine.testQbt(qbtVals()); const el = $('#qbt-result'); el.className = `help result ${r.ok ? 'ok' : 'bad'}`; el.textContent = r.ok ? `Connected to qBittorrent ${r.version}` : r.error; });
+  $('#qbt-save') && ($('#qbt-save').onclick = async () => { await set({ engine: 'qbittorrent', qbt: qbtVals() }); refresh(); renderSettings(); });
+  document.querySelectorAll('[data-accent]').forEach((b) => (b.onclick = () => set({ appearance: { accent: b.dataset.accent } }).then(renderSettings)));
+  $('#set-accent-custom').onchange = (e) => set({ appearance: { accent: e.target.value } }).then(renderSettings);
+  document.querySelectorAll('[data-seg]').forEach((g) => (g.onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); set({ appearance: { [g.dataset.seg]: b.dataset.v } }); }));
+  document.querySelectorAll('[data-info]').forEach((b) => (b.onclick = () => notify('info', 'About this setting', b.dataset.info)));
+}
+
+// ---------- onboarding ----------
+function onboarding() {
+  let step = 0;
+  const pick = { engine: S.settings.engine, magnet: true };
+  const scrim = $('#onb-scrim');
+  const draw = () => {
+    const steps = `<div class="steps">${[0, 1, 2].map((i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>`;
+    let body = '';
+    if (step === 0) body = `<div class="logo splash-logo"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0-4.5-4.5M12 14l4.5-4.5M5 19h14"/></svg></div><h2 id="onb-title">Welcome to Material qBittorrent</h2><p class="lead">Pick how torrents should run. You can change this later in Settings.</p>
+      <div class="engines"><button class="engine-card" data-e="builtin" aria-pressed="${pick.engine === 'builtin'}"><b>Built-in engine</b><span>Works right away. Magnet links, DHT, trackers and web seeds.</span></button><button class="engine-card" data-e="qbittorrent" aria-pressed="${pick.engine === 'qbittorrent'}"><b>Connect to qBittorrent</b><span>Use a qBittorrent or qbittorrent-nox you already run, through its Web API.</span></button></div>`;
+    else if (step === 1) body = `<h2 id="onb-title">Where should downloads go?</h2><p class="lead">New torrents are saved in this folder.</p><div class="row2"><input class="field" id="onb-path" value="${esc(S.settings.savePath)}" aria-label="Download folder">${api.hosted ? '' : '<button class="btn" id="onb-browse">Browse</button>'}</div>`;
+    else body = `<h2 id="onb-title">${api.hosted ? 'Harvest files over FTP' : 'Open magnet links here'}</h2><p class="lead">${api.hosted ? 'Finished files can be downloaded from any device on your network with an FTP client. Turn it on in Settings > FTP harvest.' : 'Make Material qBittorrent the app your browser uses for magnet links.'}</p>${api.hosted ? '' : `<label class="check"><input type="checkbox" id="onb-magnet" ${pick.magnet ? 'checked' : ''}>Make this the default app for magnet links</label>`}`;
+    $('#onb').innerHTML = steps + body + `<footer>${step ? '<button class="btn ghost" id="onb-back">Back</button>' : '<button class="btn ghost" id="onb-skip">Skip</button>'}<button class="btn primary" id="onb-next">${step === 2 ? 'Start' : 'Next'}</button></footer>`;
+    $('#onb').querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => { pick.engine = b.dataset.e; draw(); }));
+    $('#onb-browse') && ($('#onb-browse').onclick = async () => { const p = await api.torrents.pickFolder(); if (p) $('#onb-path').value = p; });
+    $('#onb-back') && ($('#onb-back').onclick = () => { step--; draw(); });
+    const finish = async () => { scrim.hidden = true; await api.settings.set({ firstRunDone: true }); S.settings = await api.settings.get(); if (pick.engine === 'qbittorrent') actions['open-engine'](); };
+    $('#onb-skip') && ($('#onb-skip').onclick = finish);
+    $('#onb-next').onclick = async () => {
+      if (step === 1) await api.settings.set({ savePath: $('#onb-path').value });
+      if (step === 2) { if (!api.hosted) await api.settings.set({ magnetHandler: $('#onb-magnet').checked }); if (pick.engine === 'builtin') await api.settings.set({ engine: 'builtin' }); return finish(); }
+      step++; draw();
+    };
+  };
+  scrim.hidden = false;
+  draw();
+}
+
+// ---------- engine events ----------
+api.onEngineEvent((e) => {
+  if (e.type === 'finished' && !S.seen.has(`f${e.id}`)) { S.seen.add(`f${e.id}`); notify('ok', 'Download finished', e.name || e.id, { burst: true }); }
+  if (e.type === 'torrent-error') notify('bad', 'Torrent problem', `${e.name || e.id}: ${e.message}`);
+  if (e.type === 'error') notify('bad', 'Engine problem', e.message);
+});
+api.onEngineStatus((s) => { S.engine = s; if (!s.ok) notify('bad', 'Engine could not start', s.error || ''); refresh(); });
+
+// ---------- loop ----------
+let firstPaint = true;
+async function refresh() {
+  try {
+    const r = await api.torrents.list();
+    S.torrents = r.torrents;
+    S.stats = r.stats;
+    S.engine = r.engine;
+  } catch (err) {
+    S.engine = { ok: false, name: 'Engine', error: err.message };
+  }
+  S.history.push({ dl: S.stats.dl, up: S.stats.up });
+  if (S.history.length > 300) S.history.shift();
+  renderAll(firstPaint);
+  firstPaint = false;
+}
+function renderAll(animate) {
+  renderRail();
+  renderList(animate);
+  renderDetails(false);
+  $('#st-dl').textContent = speed(S.stats.dl);
+  $('#st-up').textContent = speed(S.stats.up);
+  $('#st-dht').textContent = `DHT ${S.stats.dhtNodes} nodes`;
+  const l = S.stats.limits || {};
+  $('#st-limits').textContent = l.dl > 0 || l.up > 0 ? `Limits ↓${l.dl > 0 ? speed(l.dl) : '∞'} ↑${l.up > 0 ? speed(l.up) : '∞'}` : 'No speed limits';
+  $('#st-engine').textContent = S.engine.ok ? S.engine.name : S.engine.error ? 'Engine stopped' : 'Starting engine';
+  $('#st-version').textContent = `· v${S.info?.version ?? ''}`;
+  $('#st-dot').classList.toggle('bad', !S.engine.ok);
+  drawSeries($('#spark'), 160, 26, [{ color: '--accent', data: S.history.slice(-60).map((h) => h.dl) }, { color: '--up', data: S.history.slice(-60).map((h) => h.up) }]);
+  if ($('#view-activity').classList.contains('active')) renderActivity();
+}
+
+window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, motion: document.documentElement.classList.contains('motion'), theme: document.documentElement.dataset.theme, hosted: api.hosted, addOpen: !$('#add-scrim').hidden, addParse: $('#add-parse').textContent.trim().slice(0, 160) });
+
+(async function boot() {
+  S.info = await api.info();
+  S.settings = await api.settings.get();
+  applyAppearance(S.settings.appearance);
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyAppearance(S.settings.appearance));
+  if (api.hosted) { document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true)); $('#btn-logout').hidden = false; $('#btn-logout').onclick = api.logout; }
+  if (S.info.platform === 'darwin') document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true));
+  await refresh();
+  setInterval(refresh, 1000);
+  const pending = await api.ready();
+  for (const item of pending || []) (item.kind === 'magnet' ? magnetCaught(item) : addTorrentPath(item.path));
+  if (!S.settings.firstRunDone && !pending?.length) onboarding();
+})();
