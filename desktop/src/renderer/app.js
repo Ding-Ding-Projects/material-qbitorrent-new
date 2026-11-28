@@ -5,7 +5,18 @@ import { setupFeatures } from './features.js';
 import { attachRegexBuilder } from './regex-builder.js';
 import { setupMachines } from './machines.js';
 import { openShare } from './share.js';
-import { initFeatures, renderTools, renderExtras, featureCommands } from './features/index.js';
+import { initFeatures, renderTools, renderExtras, featureCommands, FEATURES } from './features/index.js';
+import { startOnboarding } from './onboarding.js';
+import { startTour, tourCommands } from './tour.js';
+import { COMMANDS as REGISTRY, TAB_ORDER, TAB_LABEL, tabCommandId, getCommand, keysFor, findCommand, helpRows, formatBinding } from './shell/shortcuts.js';
+import { createNotifier } from './shell/notify.js';
+import { createMenu } from './shell/menu.js';
+import { createTabs } from './shell/tabs.js';
+import { createPalette } from './shell/palette.js';
+import { createA11yMenu, clampText, nextTextSize, TEXT_MAX } from './shell/a11y.js';
+import { checkVocabulary } from './shell/vocab.js';
+import { anyModalOpen } from './shell/dom.js';
+import { DESTINATIONS } from './shell/destinations.js';
 
 // ---------- helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -47,7 +58,7 @@ const Sound = {
     try {
       this.ctx ||= new AudioContext();
       const vol = Math.max(0, Math.min(1, (a.volume ?? 60) / 100)) * 0.25;
-      const notes = { add: [[660, 0], [880, 0.08]], done: [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.32]], error: [[220, 0], [196, 0.12]], invalid: [[300, 0], [240, 0.09]], click: [[1200, 0]] }[kind] || [];
+      const notes = { tada: [[523, 0], [659, 0.07], [784, 0.14], [1047, 0.22], [784, 0.34], [1047, 0.4], [1319, 0.5]], add: [[660, 0], [880, 0.08]], done: [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.32]], error: [[220, 0], [196, 0.12]], invalid: [[300, 0], [240, 0.09]], click: [[1200, 0]] }[kind] || [];
       const t0 = this.ctx.currentTime;
       for (const [f, at] of notes) {
         const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
@@ -62,7 +73,9 @@ const Sound = {
 
 function applyAppearance(a = {}) {
   const root = document.documentElement;
-  root.style.fontSize = `${Math.max(85, Math.min(150, a.textSize ?? 100)) / 100 * 14}px`;
+  root.style.fontSize = `${clampText(a.textSize ?? 100) / 100 * 14}px`;
+  root.classList.toggle('hc', !!a.highContrast);
+  root.classList.toggle('touch', !!a.largeTargets);
   const name = (a.displayName || '').trim() || 'Material qBittorrent';
   document.querySelector('.titlebar .brand').lastChild.nodeValue = name;
   document.title = name;
@@ -77,47 +90,16 @@ function applyAppearance(a = {}) {
 }
 
 // ---------- toasts + notification centre ----------
-function notify(kind, title, body, { burst = false } = {}) {
-  Sound.play(kind === 'bad' ? 'error' : burst ? 'done' : kind === 'ok' ? 'add' : 'click');
-  S.notifications.unshift({ kind, title, body, at: new Date() });
-  S.notifications = S.notifications.slice(0, 100);
-  const el = document.createElement('div');
-  el.className = `toast ${kind}`;
-  el.setAttribute('role', kind === 'bad' ? 'alert' : 'status');
-  el.innerHTML = `<span class="ti">${icon(kind === 'bad' ? I.err : kind === 'ok' ? I.done : I.info)}</span><div><b>${esc(title)}</b><span>${esc(body)}</span></div><button class="iconbtn x" aria-label="Dismiss">${icon(I.x)}</button>`;
-  if (burst) {
-    const b = document.createElement('div');
-    b.className = 'burst';
-    for (let i = 0; i < 14; i++) {
-      const p = document.createElement('i');
-      const a = (i / 14) * Math.PI * 2;
-      p.style.setProperty('--dx', `${Math.cos(a) * 90}px`);
-      p.style.setProperty('--dy', `${Math.sin(a) * 60}px`);
-      p.style.background = i % 2 ? 'var(--accent)' : 'var(--ok)';
-      b.appendChild(p);
-    }
-    el.appendChild(b);
-  }
-  const close = () => { el.classList.add('leaving'); setTimeout(() => el.remove(), 300); };
-  el.querySelector('.x').onclick = close;
-  $('#toasts').appendChild(el);
-  setTimeout(close, kind === 'bad' ? 9000 : 5000);
-  if (!$('#drawer').hidden) renderDrawer();
-}
-function renderDrawer() {
-  const d = $('#drawer');
-  d.innerHTML = `<h2>Notifications<button class="iconbtn" style="margin-left:auto" id="drawer-clear" aria-label="Clear all">${icon(I.trash)}</button><button class="iconbtn" id="drawer-close" aria-label="Close">${icon(I.x)}</button></h2>` +
-    (S.notifications.length ? S.notifications.map((n) => `<div class="item"><b>${esc(n.title)}</b><div>${esc(n.body)}</div><time>${n.at.toLocaleString()}</time></div>`).join('') : '<p style="color:var(--muted)">Nothing yet. Finished downloads and problems show up here.</p>');
-  $('#drawer-clear').onclick = () => { S.notifications = []; renderDrawer(); };
-  $('#drawer-close').onclick = () => (d.hidden = true);
-}
+const notifier = createNotifier({ $, sound: (k) => Sound.play(k), attachRegexBuilder });
+const notify = notifier.notify;
+const renderDrawer = notifier.renderDrawer;
 
 // ---------- filtering ----------
-function visible() {
+function visible({ ignoreRail = false } = {}) {
   let list = S.torrents;
   const f = FILTERS.find((x) => x[0] === S.filter);
-  list = list.filter(f[3]);
-  if (S.category) list = list.filter((t) => t.category === S.category);
+  if (!ignoreRail) list = list.filter(f[3]);
+  if (S.category && !ignoreRail) list = list.filter((t) => t.category === S.category);
   $('#regex-bad').hidden = true;
   if (S.search) {
     let test;
@@ -217,11 +199,14 @@ $('#list').addEventListener('contextmenu', (e) => {
   if (!row) return;
   e.preventDefault();
   if (!S.selected.has(row.dataset.id)) { S.selected = new Set([row.dataset.id]); S.focus = row.dataset.id; renderList(false); renderDetails(true); }
-  openMenu(e.clientX, e.clientY, [
-    ['Resume', I.play, 'Ctrl+R', () => actions.resume()], ['Pause', I.pause, 'Ctrl+P', () => actions.pause()], null,
-    ['Copy magnet link', I.copy, 'Ctrl+M', () => actions.copyMagnet()], ['Share link…', I.magnet, '', () => actions.share()], ['Copy info hash', I.copy, '', () => actions.copyHash()],
-    ['Open folder', I.folder, 'Enter', () => actions.openFolder()], ['Export .torrent', I.file, '', () => actions.exportTorrent()], ['Force recheck', I.stall, '', () => actions.recheck()], ['Reannounce', I.up, '', () => actions.reannounce()], null, ['Remove…', I.trash, 'Del', () => actions.remove()],
-  ]);
+  const el = $(`.row[data-id="${row.dataset.id}"]`) || row;
+  menuUi.open(e.clientX, e.clientY, [
+    mi('resume', 'Resume', I.play), mi('pause', 'Pause', I.pause), null,
+    mi('copyMagnet', 'Copy magnet link', I.copy), mi('share', 'Share link…', I.magnet), mi('copyHash', 'Copy info hash', I.copy),
+    mi('openFolder', 'Open folder', I.folder), mi('exportTorrent', 'Export .torrent', I.file), mi('recheck', 'Force recheck', I.stall), mi('reannounce', 'Reannounce', I.up), null,
+    mi('selectAll', 'Select all visible', I.all), mi('invertSelection', 'Invert selection', I.all), mi('selectNone', 'Select none', I.x), null,
+    ...lockItems(e.target), mi('remove', 'Remove…', I.trash),
+  ], { label: 'Torrent menu', returnTo: el });
 });
 
 // ---------- render: details ----------
@@ -299,7 +284,18 @@ $('#details').addEventListener('click', (e) => {
   if (e.target.id === 'd-seq') { const v = e.target.getAttribute('aria-checked') !== 'true'; e.target.setAttribute('aria-checked', v); api.call('torrents:sequential', { ids: [S.focus], on: v }); }
 });
 $('#details').addEventListener('change', (e) => {
-  if (e.target.id === 'd-cat') api.call('torrents:set-category', { ids: selectedIds(), category: e.target.value.trim() }).then(() => { notify('ok', 'Category set', e.target.value || 'none'); refresh(); });
+  if (e.target.id === 'd-cat') {
+    const ids = selectedIds(); const cat = e.target.value.trim();
+    const prev = new Map();
+    for (const id of ids) { const c = S.torrents.find((t) => t.id === id)?.category || ''; if (c !== cat) (prev.get(c) || prev.set(c, []).get(c)).push(id); }
+    const changed = [...prev.values()].flat();
+    const same = ids.length - changed.length;
+    api.call('torrents:set-category', { ids, category: cat }).then(() => {
+      notify(same && changed.length ? 'warn' : 'ok', changed.length ? `Category set for ${changed.length} ${changed.length === 1 ? 'torrent' : 'torrents'}` : 'Category unchanged', `${cat || 'No category'}${same ? `. Skipped ${same} that already had it.` : ''}`,
+        { actions: changed.length ? [{ label: 'Undo', run: async () => { for (const [c, grp] of prev) await api.call('torrents:set-category', { ids: grp, category: c }); refresh(); notify('info', 'Category restored', ''); } }] : [] });
+      refresh();
+    });
+  }
 });
 $('#details').addEventListener('keydown', (e) => {
   if (e.target.id === 'd-tag' && e.key === 'Enter' && e.target.value.trim()) {
@@ -313,8 +309,8 @@ const selectedIds = () => (S.selected.size ? [...S.selected] : S.focus ? [S.focu
 const actions = {
   add: () => openAdd(''),
   paste: async () => { let txt = ''; try { txt = await navigator.clipboard.readText(); } catch { /* permission */ } openAdd(txt); },
-  pause: async () => { await api.torrents.pause(selectedIds()); refresh(); },
-  resume: async () => { await api.torrents.resume(selectedIds()); refresh(); },
+  pause: () => bulkState('pause'),
+  resume: () => bulkState('resume'),
   remove: () => { const ids = selectedIds(); if (!ids.length) return; confirmRemove(ids); },
   share: () => { if (api.hosted || !window.mqb?.share) return notify('info', 'Share links need the desktop app', ''); const t = S.torrents.find((x) => x.id === S.focus); if (!t) return notify('info', 'Select a torrent first', ''); openShare(FBASE, { id: t.id, name: t.name }); },
   copyMagnet: async () => { const t = S.torrents.find((x) => x.id === S.focus); if (t?.magnet) { await navigator.clipboard.writeText(t.magnet).catch(() => {}); notify('ok', 'Magnet link copied', t.name); } },
@@ -341,14 +337,52 @@ const actions = {
   },
   create: () => F.createTorrent(),
   toggleAlt: async () => { const a = await api.call('auto:get'); const r = await api.call('auto:set', { altEnabled: !a.altEnabled }); $('#btn-alt').setAttribute('aria-pressed', !!r.altEnabled); notify('ok', r.altEnabled ? 'Alternative speed limits on' : 'Alternative speed limits off', ''); },
-  tour: () => F.startTour(),
-  selectAll: () => { visible().forEach((t) => S.selected.add(t.id)); renderList(false); },
+  tour: () => startTour(wizCtx),
+  selectAll: () => { visible().forEach((t) => S.selected.add(t.id)); renderList(false); announce(`${S.selected.size} selected`); },
+  invertSelection: () => { const next = new Set(); visible().forEach((t) => { if (!S.selected.has(t.id)) next.add(t.id); }); S.selected = next; renderList(false); announce(`${next.size} selected`); },
+  selectNone: () => { S.selected = new Set(); renderList(false); announce('Selection cleared'); },
+  selectEvery: () => { const all = visible({ ignoreRail: true }); all.forEach((t) => S.selected.add(t.id)); renderList(false); renderRail(); notify('info', `Selected every match: ${all.length}`, S.filter !== 'all' || S.category ? 'This includes torrents hidden by the side filter.' : ''); announce(`${all.length} selected`); },
 };
+
+function announce(text) {
+  let el = document.getElementById('shell-live');
+  if (!el) { el = document.createElement('div'); el.id = 'shell-live'; el.className = 'sr-only'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+  el.textContent = ''; setTimeout(() => { el.textContent = text; }, 30);
+}
+const nameList = (arr) => `${arr.slice(0, 4).join(', ')}${arr.length > 4 ? ` and ${arr.length - 4} more` : ''}`;
+// Pause or resume the selection, report what was skipped and offer Undo.
+async function bulkState(kind) {
+  const ids = selectedIds();
+  if (!ids.length) return notify('info', 'Nothing selected', 'Select one or more torrents first.');
+  const byId = new Map(S.torrents.map((t) => [t.id, t]));
+  const todo = []; const skipped = [];
+  for (const id of ids) {
+    const t = byId.get(id);
+    const why = !t ? 'no longer in the list' : kind === 'pause' ? (t.state === 'paused' ? 'already paused' : null) : (t.state !== 'paused' ? 'not paused' : null);
+    why ? skipped.push(`${t?.name || id} (${why})`) : todo.push(id);
+  }
+  if (todo.length) {
+    try { await api.torrents[kind](todo); } catch (e) { return notify('bad', `Could not ${kind}`, e.message || ''); }
+  }
+  refresh();
+  const other = kind === 'pause' ? 'resume' : 'pause';
+  const done = kind === 'pause' ? 'Paused' : 'Resumed';
+  notify(todo.length ? (skipped.length ? 'warn' : 'ok') : 'info', todo.length ? `${done} ${todo.length} ${todo.length === 1 ? 'torrent' : 'torrents'}` : `Nothing to ${kind}`,
+    skipped.length ? `Skipped ${skipped.length}: ${nameList(skipped)}` : '',
+    { actions: todo.length ? [{ label: 'Undo', run: async () => { await api.torrents[other](todo); refresh(); notify('info', 'Undone', `${todo.length} ${todo.length === 1 ? 'torrent' : 'torrents'} ${kind === 'pause' ? 'resumed' : 'paused'} again.`); } }] : [] });
+}
 
 function confirmRemove(ids) {
   const scrim = $('#rm-scrim');
-  const names = ids.map((id) => S.torrents.find((t) => t.id === id)?.name).filter(Boolean);
-  $('#rm-lead').textContent = names.length === 1 ? `"${names[0]}" will be removed from the list.` : `${names.length} torrents will be removed from the list.`;
+  const shownIds = new Set(visible().map((t) => t.id));
+  const ts = ids.map((id) => S.torrents.find((t) => t.id === id)).filter(Boolean);
+  const names = ts.map((t) => t.name);
+  const hidden = ts.filter((t) => !shownIds.has(t.id)).length;
+  const total = ts.reduce((a, t) => a + (t.size || 0), 0);
+  $('#rm-title').textContent = `Remove ${ts.length} ${ts.length === 1 ? 'torrent' : 'torrents'}?`;
+  $('#rm-lead').textContent = `${ts.length === 1 ? `"${names[0]}" will` : `${ts.length} torrents (${bytes(total)}) will`} be removed from the list.${hidden ? ` ${hidden} of them ${hidden === 1 ? 'is' : 'are'} hidden by the current filter.` : ''}`;
+  $('#rm-preview').innerHTML = ts.length > 1 ? names.slice(0, 5).map((n) => `<li>${esc(n)}</li>`).join('') + (names.length > 5 ? `<li>and ${names.length - 5} more</li>` : '') : '';
+  $('#rm-ok').textContent = `Remove ${ts.length}`;
   $('#rm-files').checked = false;
   scrim.hidden = false;
   $('#rm-cancel').focus();
@@ -479,10 +513,12 @@ api.onArrival((item) => {
 
 // ---------- drag and drop ----------
 let dragDepth = 0;
-addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; $('#drop').hidden = false; });
-addEventListener('dragover', (e) => e.preventDefault());
-addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#drop').hidden = true; } });
+const tabDrag = (e) => e.dataTransfer?.types?.includes('application/x-mqb-tab');
+addEventListener('dragenter', (e) => { if (tabDrag(e)) return; e.preventDefault(); dragDepth++; $('#drop').hidden = false; });
+addEventListener('dragover', (e) => { if (!tabDrag(e)) e.preventDefault(); });
+addEventListener('dragleave', (e) => { if (tabDrag(e)) return; if (--dragDepth <= 0) { dragDepth = 0; $('#drop').hidden = true; } });
 addEventListener('drop', async (e) => {
+  if (tabDrag(e)) return;
   e.preventDefault();
   dragDepth = 0;
   $('#drop').hidden = true;
@@ -494,74 +530,140 @@ addEventListener('drop', async (e) => {
   }
 });
 
-// ---------- menu + palette ----------
-function openMenu(x, y, items) {
-  const m = $('#menu');
-  m.innerHTML = items.map((it, i) => (it ? `<button role="menuitem" data-i="${i}">${icon(it[1])}${esc(it[0])}<kbd>${esc(it[2])}</kbd></button>` : '<hr>')).join('');
-  m.hidden = false;
-  const r = m.getBoundingClientRect();
-  m.style.left = `${Math.min(x, innerWidth - r.width - 8)}px`;
-  m.style.top = `${Math.min(y, innerHeight - r.height - 8)}px`;
-  m.querySelector('button')?.focus();
-  m.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; m.hidden = true; items[+b.dataset.i][3](); };
-}
-addEventListener('click', (e) => { if (!e.target.closest('#menu')) $('#menu').hidden = true; });
-addEventListener('contextmenu', (e) => {
-  if (e.defaultPrevented || e.target.closest('input, textarea, .row')) return;
-  e.preventDefault();
-  openMenu(e.clientX, e.clientY, [
-    ['Add torrent', I.magnet, 'Ctrl+N', actions.add], ['Paste magnet', I.magnet, 'Ctrl+V', actions.paste], null,
-    ['Command palette', I.all, 'Ctrl+Shift+F', openPalette], ['Notifications', I.bell, '', () => { $('#drawer').hidden = false; renderDrawer(); }],
-  ]);
-});
-const COMMANDS = () => [
-  ...featureCommands(FBASE),
-  ['Add torrent', 'Ctrl+N', actions.add], ['Paste magnet link', 'Ctrl+V', actions.paste], ['Pause selected', 'Ctrl+P', actions.pause], ['Resume selected', 'Ctrl+R', actions.resume],
-  ['Remove selected', 'Del', actions.remove], ['Toggle seeding', '', () => $('#btn-seed').click()], ['Create a torrent', '', () => actions.create()], ['Toggle alternative speed limits', '', () => actions.toggleAlt()],
-  ['Force recheck', '', () => actions.recheck()], ['Reannounce', '', () => actions.reannounce()], ['Export .torrent', '', () => actions.exportTorrent()], ['Share selected torrent as a link', '', () => actions.share()], ['Take a tour', '', () => actions.tour()],
-  ['Go to RSS', 'Ctrl+3', () => switchView('rss')], ['Go to Search', 'Ctrl+4', () => switchView('searchv')], ['Go to Log', 'Ctrl+5', () => switchView('log')], ['Go to Help', 'Ctrl+6', () => switchView('help')], ['Select all', 'Ctrl+A', actions.selectAll], ['Go to Transfers', 'Ctrl+1', () => switchView('transfers')], ['Go to Activity', 'Ctrl+2', () => switchView('activity')],
-  ['Go to Settings', 'Ctrl+7', () => switchView('settings')], ['Toggle details panel', 'Ctrl+D', toggleDetails], ['Toggle regex search', 'Alt+R', toggleRegex],
-  ...FILTERS.map(([id, l]) => [`Show ${l}`, '', () => { S.filter = id; renderAll(true); switchView('transfers'); }]),
-];
-let palSel = 0;
-function openPalette() { $('#pal-scrim').hidden = false; $('#pal-input').value = ''; palSel = 0; renderPalette(); $('#pal-input').focus(); }
-function renderPalette() {
-  const q = $('#pal-input').value.toLowerCase();
-  const list = COMMANDS().filter((c) => c[0].toLowerCase().includes(q));
-  palSel = Math.min(palSel, Math.max(0, list.length - 1));
-  $('#pal-list').innerHTML = list.map((c, i) => `<li><button role="option" aria-selected="${i === palSel}" data-i="${i}">${esc(c[0])}<kbd>${esc(c[1])}</kbd></button></li>`).join('');
-  $('#pal-list').onclick = (e) => { const b = e.target.closest('button'); if (b) { $('#pal-scrim').hidden = true; list[+b.dataset.i][2](); } };
-  return list;
-}
-$('#pal-input').addEventListener('input', () => { palSel = 0; renderPalette(); });
-$('#pal-input').addEventListener('keydown', (e) => {
-  const list = renderPalette();
-  if (e.key === 'ArrowDown') { palSel = (palSel + 1) % list.length; renderPalette(); e.preventDefault(); }
-  if (e.key === 'ArrowUp') { palSel = (palSel - 1 + list.length) % list.length; renderPalette(); e.preventDefault(); }
-  if (e.key === 'Enter' && list[palSel]) { $('#pal-scrim').hidden = true; list[palSel][2](); }
-});
-
-// ---------- keyboard ----------
+// ---------- menus, palette and keyboard (every label comes from shell/shortcuts.js) ----------
+const menuUi = createMenu({ $ });
+const mi = (id, label, ic) => ({ label, icon: ic, keys: keysFor(id), keyspec: getCommand(id)?.keys || '', run: () => runCommand(id) });
+const LOCK_ICON = 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z';
+const lockItems = (target) => (window.__mqbLocks?.toggle ? [{ label: 'Lock this element', icon: LOCK_ICON, run: () => window.__mqbLocks.toggle(target?.closest?.('[id], .card, .row, button') || target) }] : []);
+const openMenu = (x, y, items, opts) => menuUi.open(x, y, items, opts);
 const toggleDetails = () => { S.showDetails = !S.showDetails; $('#btn-details').setAttribute('aria-pressed', S.showDetails); renderDetails(true); };
 const toggleRegex = () => { S.regex = !S.regex; $('#btn-regex').setAttribute('aria-pressed', S.regex); renderAll(false); };
-addEventListener('keydown', (e) => {
-  const typing = e.target.closest('input, textarea');
-  if (e.key === 'Escape') { for (const id of ['#add-scrim', '#pal-scrim', '#rm-scrim', '#menu', '#drawer']) $(id).hidden = true; return; }
-  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); return openPalette(); }
-  if (typing) return;
-  const k = e.key.toLowerCase();
-  if (e.ctrlKey && k === 'n') { e.preventDefault(); actions.add(); }
-  else if (e.ctrlKey && k === 'v') { e.preventDefault(); actions.paste(); }
-  else if (e.ctrlKey && k === 'p') { e.preventDefault(); actions.pause(); }
-  else if (e.ctrlKey && k === 'r') { e.preventDefault(); actions.resume(); }
-  else if (e.ctrlKey && k === 'm') { e.preventDefault(); actions.copyMagnet(); }
-  else if (e.ctrlKey && k === 'a') { e.preventDefault(); actions.selectAll(); }
-  else if (e.ctrlKey && k === 'd') { e.preventDefault(); toggleDetails(); }
-  else if (e.ctrlKey && /^[1-8]$/.test(k)) switchView(VIEWS[+k - 1]);
-  else if (e.altKey && k === 'r') toggleRegex();
-  else if (k === 'delete') actions.remove();
-  else if (k === 'enter') actions.openFolder();
+
+const H = {
+  palette: () => openPalette(), add: () => actions.add(), paste: () => actions.paste(), pause: () => actions.pause(), resume: () => actions.resume(), remove: () => actions.remove(),
+  openFolder: () => actions.openFolder(), copyMagnet: () => actions.copyMagnet(), copyHash: () => actions.copyHash(), selectAll: () => actions.selectAll(), invertSelection: () => actions.invertSelection(),
+  selectNone: () => actions.selectNone(), selectEvery: () => actions.selectEvery(), toggleDetails, toggleRegex, a11yMenu: () => a11y.open(), notifications: () => notifier.toggleDrawer(),
+  newTab: () => tabsUi.openCatalogue(), closeTab: () => tabsUi.closeCurrent(), tabLeft: () => tabsUi.move(-1), tabRight: () => tabsUi.move(1), pinTab: () => tabsUi.togglePin(), openEveryTab: () => tabsUi.openEvery(),
+  toggleSeeding: () => $('#btn-seed').click(), toggleAlt: () => actions.toggleAlt(), create: () => actions.create(), recheck: () => actions.recheck(), reannounce: () => actions.reannounce(),
+  exportTorrent: () => actions.exportTorrent(), share: () => actions.share(), tour: () => actions.tour(), dismissAll: () => notifier.dismissAll(), clearRead: () => notifier.clearRead(),
+  ...Object.fromEntries(TAB_ORDER.map((v) => [tabCommandId(v), () => switchView(v)])),
+};
+const runCommand = (id) => H[id]?.();
+const hasCommand = (id) => !!H[id] && !(id.startsWith('go-') && !document.getElementById(`tab-${id.slice(3)}`));
+
+addEventListener('contextmenu', (e) => {
+  if (e.defaultPrevented || e.target.closest('input, textarea, .row, .menu, .palette')) return;
+  e.preventDefault();
+  const tab = e.target.closest('.tab[data-view]');
+  if (tab) return openMenu(e.clientX, e.clientY, tabsUi.tabMenu(tab.dataset.view), { label: 'Tab menu', returnTo: tab });
+  openMenu(e.clientX, e.clientY, [
+    mi('add', 'Add torrent', I.magnet), mi('paste', 'Paste magnet', I.magnet), null,
+    mi('selectAll', 'Select all visible', I.all), mi('invertSelection', 'Invert selection', I.all), mi('selectNone', 'Select none', I.x), null,
+    mi('palette', 'Command palette', I.all), mi('notifications', 'Notifications', I.bell), mi('a11yMenu', 'Accessibility menu', I.info), mi('newTab', 'New tab catalogue', I.all),
+    ...lockItems(e.target),
+  ], { label: 'Page menu' });
 });
+
+// ----- appearance, live from anywhere -----
+async function setAppearance(patch) {
+  S.settings = await api.settings.set({ appearance: patch });
+  applyAppearance(S.settings.appearance);
+  if ($('#view-settings').classList.contains('active')) renderSettings();
+  return S.settings;
+}
+const A = () => S.settings?.appearance || {};
+const cap = (v) => String(v)[0].toUpperCase() + String(v).slice(1);
+const cycle = (key, values, def) => () => setAppearance({ [key]: values[(Math.max(0, values.indexOf(A()[key] ?? def)) + 1) % values.length] });
+const a11y = createA11yMenu({ $, get: A, set: setAppearance, preview: (p) => applyAppearance({ ...A(), ...p }) });
+const LIVE = [
+  { id: 'theme', label: 'Theme', desc: 'Dark, light or follow the system', live: { text: () => cap(A().theme || 'dark'), change: cycle('theme', ['system', 'dark', 'light'], 'dark') } },
+  { id: 'motion', label: 'Motion', desc: 'Animations: system, on or off', live: { text: () => cap(A().motion || 'system'), change: cycle('motion', ['system', 'on', 'off'], 'system') } },
+  { id: 'density', label: 'Density', desc: 'Row height in the transfer list', live: { text: () => cap(A().density || 'comfortable'), change: cycle('density', ['comfortable', 'compact'], 'comfortable') } },
+  { id: 'textsize', label: 'Text size', desc: 'Make text and controls larger or smaller, up to 200%', live: { text: () => `${clampText(A().textSize ?? 100)}%`, change: () => setAppearance({ textSize: nextTextSize(A().textSize ?? 100) }) } },
+  { id: 'hc', label: 'High contrast', desc: 'Stronger borders and text colours', live: { toggle: true, on: () => !!A().highContrast, text: () => (A().highContrast ? 'On' : 'Off'), change: () => setAppearance({ highContrast: !A().highContrast }) } },
+  { id: 'touch', label: 'Larger touch targets', desc: 'Bigger buttons and rows', live: { toggle: true, on: () => !!A().largeTargets, text: () => (A().largeTargets ? 'On' : 'Off'), change: () => setAppearance({ largeTargets: !A().largeTargets }) } },
+  { id: 'seeding', label: 'Seeding', desc: 'Let finished torrents keep uploading', live: { toggle: true, on: () => $('#btn-seed').getAttribute('aria-pressed') === 'true', text: () => ($('#btn-seed').getAttribute('aria-pressed') === 'true' ? 'On' : 'Off'), change: () => $('#btn-seed').onclick() } },
+  { id: 'alt', label: 'Alternative speed limits', desc: 'Switch to the alternative speed limits', live: { toggle: true, on: () => $('#btn-alt').getAttribute('aria-pressed') === 'true', text: () => ($('#btn-alt').getAttribute('aria-pressed') === 'true' ? 'On' : 'Off'), change: () => actions.toggleAlt() } },
+];
+const LIVE_TARGET = { theme: ['Appearance', 'Theme'], motion: ['Appearance', 'Motion'], density: ['Appearance', 'Density'], textsize: ['Appearance', 'Text size'], seeding: null, alt: null, hc: ['Appearance', 'High contrast'], touch: ['Appearance', 'Larger touch targets'] };
+
+// ----- teleport to a Settings row -----
+const norm = (t) => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+async function gotoSetting(cardTitle, rowLabel) {
+  await switchView('settings');
+  await new Promise((r) => setTimeout(r, 30));
+  const card = [...$('#settings').querySelectorAll('.card')].find((c) => norm(c.querySelector('h2')?.textContent) === norm(cardTitle));
+  const row = rowLabel && card ? [...card.querySelectorAll('.setting')].find((r) => norm(r.querySelector('label, .lbl, legend')?.textContent) === norm(rowLabel)) : null;
+  const target = row || card;
+  if (!target) return;
+  target.scrollIntoView({ block: 'center', behavior: document.documentElement.classList.contains('motion') ? 'smooth' : 'auto' });
+  target.classList.remove('pulse-hit'); void target.offsetWidth; target.classList.add('pulse-hit');
+  setTimeout(() => target.classList.remove('pulse-hit'), 3600);
+  const f = target.querySelector('input:not([type=hidden]), button:not(.info), select, textarea');
+  if (f) f.focus({ preventScroll: true }); else { target.tabIndex = -1; target.focus({ preventScroll: true }); }
+}
+function settingsEntries() {
+  const out = []; const seen = new Set();
+  const liveNames = new Set(LIVE.map((l) => norm(l.label)));
+  $('#settings').querySelectorAll('.card').forEach((card) => {
+    const title = card.querySelector('h2')?.textContent.trim();
+    if (!title) return;
+    const add = (id, label, path, hay, run) => { if (seen.has(id)) return; seen.add(id); out.push({ id, kind: 'setting', label, path, hay, run }); };
+    add(`set:${title}`, title, 'Settings', card.querySelector(':scope > p')?.textContent || '', () => gotoSetting(title, null));
+    card.querySelectorAll('.setting').forEach((row) => {
+      const lab = row.querySelector('label, .lbl, legend')?.textContent.replace(/\s+/g, ' ').trim();
+      if (!lab || (liveNames.has(norm(lab)) && title === 'Appearance')) return;
+      add(`set:${title}:${lab}`, lab, `Settings › ${title}`, row.querySelector('.help')?.textContent || '', () => gotoSetting(title, lab));
+    });
+  });
+  return out;
+}
+function paletteEntries() {
+  const out = [];
+  const keyOf = (id) => keysFor(id);
+  for (const c of REGISTRY) {
+    if (c.tab || c.id === 'palette' || !H[c.id]) continue;
+    out.push({ id: `cmd:${c.id}`, kind: 'command', label: c.label, keys: keyOf(c.id), run: H[c.id], boost: c.keys ? 1 : 0 });
+  }
+  for (const v of tabsUi.available()) out.push({ id: `tab:${v}`, kind: 'tab', label: `Go to ${TAB_LABEL[v]}`, hay: DESTINATIONS[v]?.[1], keys: keyOf(tabCommandId(v)), run: () => switchView(v) });
+  try { for (const [label, hint, fn] of [...featureCommands(FBASE), ...tourCommands(wizCtx)]) out.push({ id: `f:${label}`, kind: 'command', label, keys: hint || '', run: fn }); } catch { /* feature commands unavailable */ }
+  FILTERS.forEach(([id, l]) => out.push({ id: `flt:${id}`, kind: 'command', label: `Show ${l}`, run: () => { S.filter = id; renderAll(true); switchView('transfers'); } }));
+  for (const f of FEATURES.filter((x) => x.render)) out.push({ id: `tool:${f.id}`, kind: 'tool', label: `Tools › ${f.title}`, hay: f.description || '', run: async () => { await switchView('tools'); renderTools($('#tools'), FBASE, f.id); } });
+  for (const l of LIVE) {
+    const t = LIVE_TARGET[l.id];
+    out.push({ id: `live:${l.id}`, kind: 'live', label: l.label, hay: l.desc, live: l.live, boost: 5, run: () => (t ? gotoSetting(t[0], t[1]) : switchView('transfers')) });
+  }
+  return [...out, ...settingsEntries()];
+}
+const palette = createPalette({
+  $, attachRegexBuilder, getEntries: paletteEntries,
+  onOpen: () => { if (!$('#settings').children.length) renderSettings().then(() => palette.refresh()); },
+});
+function openPalette() { palette.isOpen() ? palette.close() : palette.open(); }
+$('#btn-palette').onclick = openPalette;
+$('#btn-a11y').onclick = () => a11y.open();
+
+// ----- keyboard -----
+const isTyping = (t) => !!t?.closest?.('input, textarea, select, [contenteditable="true"]');
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (e.target.closest?.('.rx-pop') || document.querySelector('.rx-pop')) return;
+    for (const id of ['#add-scrim', '#rm-scrim']) $(id).hidden = true;
+    if (!$('#drawer').hidden) notifier.closeDrawer();
+    return;
+  }
+  const t = e.target instanceof Element ? e.target : document.body;
+  const cmd = findCommand(e, { typing: isTyping(t), modalOpen: anyModalOpen() || palette.isOpen(), listFocus: t === document.body || !!t.closest('#list'), has: hasCommand });
+  if (!cmd) return;
+  if (palette.isOpen() && cmd.id !== 'palette') return;
+  e.preventDefault();
+  runCommand(cmd.id);
+});
+function patchHelpKeyboard() {
+  const h = [...$('#help').querySelectorAll('h2')].find((x) => x.textContent.trim() === 'Keyboard');
+  const dl = h?.parentElement.querySelector('dl');
+  if (dl) dl.innerHTML = helpRows().map(([k, d]) => `<dt>${esc(k)}</dt><dd>${esc(d)}</dd>`).join('');
+}
 
 // ---------- ripple on press ----------
 addEventListener('pointerdown', (e) => {
@@ -618,6 +720,16 @@ $('#btn-paste').onclick = actions.paste;
 $('#btn-regex').onclick = toggleRegex;
 $('#btn-details').onclick = toggleDetails;
 $('#btn-select-all').onclick = actions.selectAll;
+$('#btn-select-menu').onclick = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const shownN = visible().length; const every = visible({ ignoreRail: true }).length;
+  const filtered = S.filter !== 'all' || !!S.category || !!S.search;
+  openMenu(r.left, r.bottom + 4, [
+    { ...mi('selectAll', `Select all visible (${shownN})`, I.all) },
+    ...(filtered ? [{ ...mi('selectEvery', `Select every match (${every}, ignoring the side filter)`, I.all) }] : []),
+    mi('invertSelection', 'Invert selection', I.all), mi('selectNone', 'Select none', I.x),
+  ], { label: 'Selection options', returnTo: e.currentTarget });
+};
 $('#btn-bulk-pause').onclick = actions.pause;
 $('#btn-bulk-resume').onclick = actions.resume;
 $('#btn-bulk-remove').onclick = actions.remove;
@@ -628,27 +740,29 @@ $('#search').addEventListener('input', (e) => { S.search = e.target.value; rende
 $('#sort-chips').innerHTML = SORTS.map(([id, l]) => `<button class="chip" data-sort="${id}" aria-pressed="${S.sort === id}">${l}</button>`).join('');
 $('#sort-chips').onclick = (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; S.sort = b.dataset.sort; $('#sort-chips').querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', c === b)); renderList(true); };
 document.querySelectorAll('[data-win]').forEach((b) => (b.onclick = () => api.window.control(b.dataset.win)));
-$('#btn-bell').onclick = () => { const d = $('#drawer'); d.hidden = !d.hidden; if (!d.hidden) renderDrawer(); };
+$('#btn-bell').onclick = () => notifier.toggleDrawer();
 
 // ---------- views ----------
-const VIEWS = ['transfers', 'machines', 'activity', 'tools', 'rss', 'searchv', 'log', 'help', 'settings'];
 let MC = null;
 let F = null;
 function switchView(name) {
-  switchViewNow(name);
+  return switchViewNow(name);
 }
 function switchViewNow(name) {
-  if (closedTabs?.includes(name)) { closedTabs = closedTabs.filter((x) => x !== name); drawTabs(); }
+  tabsUi.ensureOpen(name);
   document.querySelectorAll('.tab[data-view]').forEach((t) => t.setAttribute('aria-selected', t.dataset.view === name));
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
-  if (name === 'settings') renderSettings();
+  tabsUi.sync();
+  let p;
+  if (name === 'settings') p = renderSettings();
   if (name === 'activity') renderActivity();
   if (name === 'rss') F.renderRss();
   if (name === 'machines') MC.render();
   if (name === 'tools') renderTools($('#tools'), FBASE);
   if (name === 'searchv') F.renderSearch();
   if (name === 'log') F.renderLog();
-  if (name === 'help') F.renderHelp();
+  if (name === 'help') { F.renderHelp(); patchHelpKeyboard(); }
+  return p;
 }
 F = setupFeatures({ api, notify, $, switchView, share: (id, name) => openShare(FBASE, { id, name }), refresh: () => refresh(), openEngine: () => actions['open-engine'](), rerenderSettings: () => renderSettings(), attachRegexBuilder });
 $('#log-filter').addEventListener('input', () => F.renderLog());
@@ -656,41 +770,13 @@ MC = setupMachines({ api, notify, $ });
 const engineListeners = [];
 const confirmTwice = (btn, label = 'Press again to confirm') => { if (btn.dataset.armed === '1') { btn.dataset.armed = ''; return true; } btn.dataset.armed = '1'; const old = btn.textContent; btn.textContent = label; setTimeout(() => { btn.dataset.armed = ''; btn.textContent = old; }, 4000); return false; };
 const FBASE = { api, notify, esc, $, switchView, share: (ch, a) => window.mqb.share(ch, a), onEvent: (fn) => { engineListeners.push(fn); return () => { const i = engineListeners.indexOf(fn); if (i >= 0) engineListeners.splice(i, 1); }; }, t: (x) => (window.__mqbT ? window.__mqbT(x) : x), confirmTwice, refresh: () => refresh(), rerenderSettings: () => renderSettings() };
-// Tabs: every tab is open by default; closed tabs stay closed until reopened.
-let closedTabs = [];
-try { closedTabs = JSON.parse(localStorage.getItem('mqb.closedTabs') || '[]'); } catch { closedTabs = []; }
-const TAB_LABEL = { transfers: 'Transfers', machines: 'Download machines', activity: 'Activity', tools: 'Tools', rss: 'RSS', searchv: 'Search', log: 'Log', help: 'Help', settings: 'Settings' };
-function drawTabs() {
-  document.querySelectorAll('.tab[data-view]').forEach((t) => {
-    t.hidden = closedTabs.includes(t.dataset.view);
-    if (!t.querySelector('.tclose') && t.dataset.view !== 'transfers') {
-      const x = document.createElement('span');
-      x.className = 'tclose'; x.setAttribute('role', 'button'); x.tabIndex = 0; x.setAttribute('aria-label', `Close ${TAB_LABEL[t.dataset.view]} tab`); x.textContent = '×';
-      t.appendChild(x);
-    }
-  });
-  try { localStorage.setItem('mqb.closedTabs', JSON.stringify(closedTabs)); } catch {}
-}
-function closeTab(v) {
-  closedTabs = [...new Set([...closedTabs, v])];
-  drawTabs();
-  if (document.querySelector(`#view-${v}`).classList.contains('active')) switchView('transfers');
-}
-function openTab(v) { closedTabs = closedTabs.filter((x) => x !== v); drawTabs(); switchView(v); }
-document.querySelectorAll('.tab[data-view]').forEach((t) => (t.onclick = (e) => {
-  if (e.target.closest('.tclose')) { e.stopPropagation(); return closeTab(t.dataset.view); }
-  switchView(t.dataset.view);
-}));
-document.querySelectorAll('.tab[data-view]').forEach((t) => t.addEventListener('auxclick', (e) => { if (e.button === 1 && t.dataset.view !== 'transfers') closeTab(t.dataset.view); }));
-$('#tab-new').onclick = (e) => {
-  const r = e.currentTarget.getBoundingClientRect();
-  openMenu(r.left, r.bottom + 4, [
-    ...Object.keys(TAB_LABEL).filter((v) => closedTabs.includes(v)).map((v) => [`Open ${TAB_LABEL[v]}`, I.all, '', () => openTab(v)]),
-    ...(closedTabs.length ? [null] : []),
-    ['Open every tab', I.all, '', () => { closedTabs = []; drawTabs(); }],
-  ]);
-};
-drawTabs();
+// Tabs: every tab is open by default; closed tabs stay closed; see shell/tabs.js.
+const tabsUi = createTabs({ $, switchView, notify, menu: menuUi, attachRegexBuilder });
+
+// Onboarding wizard and guided tour (src/renderer/onboarding.js, tour.js).
+const wizCtx = { api, notify, $, switchView, refresh: () => refresh(), t: (x) => (window.__mqbT ? window.__mqbT(x) : x), applyAppearance };
+window.__mqbStartTour = (view) => startTour(wizCtx, view);
+window.__mqbStartOnboarding = () => startOnboarding(wizCtx, { force: true });
 
 // ---------- charts ----------
 function drawSeries(canvas, w, h, series, { grid = false } = {}) {
@@ -732,7 +818,9 @@ function renderActivity() {
 // ---------- settings ----------
 const infoBtn = (text) => `<button class="info" type="button" aria-label="About this setting" title="${esc(text)}" data-info="${esc(text)}">${icon(I.info)}</button>`;
 const sw = (id, on, label) => `<button class="switch" role="switch" id="${id}" aria-checked="${!!on}" aria-label="${esc(label)}"></button>`;
-async function renderSettings() {
+let settingsRun = Promise.resolve();
+function renderSettings() { settingsRun = settingsRun.catch(() => {}).then(doRenderSettings); return settingsRun; }
+async function doRenderSettings() {
   const s = S.settings = await api.settings.get();
   const lim = (v) => (v > 0 ? Math.round(v / 1024) : '');
   const ACCENTS = ['#7C5CFF', '#00B3A4', '#FF8A3D', '#3D7BFF', '#E0457B'];
@@ -768,7 +856,9 @@ async function renderSettings() {
     <div class="setting"><span class="lbl">Accent colour</span><p class="help">Used for buttons, progress and highlights.</p><div class="ctl"><div class="swatches">${ACCENTS.map((c) => `<button class="swatch" style="background:${c}" data-accent="${c}" aria-label="Accent ${c}" aria-pressed="${s.appearance.accent.toLowerCase() === c.toLowerCase()}"></button>`).join('')}<input type="color" id="set-accent-custom" value="${esc(s.appearance.accent)}" aria-label="Custom accent colour" style="width:44px;height:34px;border:0;background:none"></div></div></div>
     <div class="setting"><span class="lbl">Theme</span><p class="help">Follow the system, or pick one.</p><div class="ctl"><div class="seg" data-seg="theme">${['system', 'dark', 'light'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.theme === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
     <div class="setting"><span class="lbl">Motion ${infoBtn('System follows your reduced-motion preference. Off stills every animation.')}</span><p class="help">Animations and transitions.</p><div class="ctl"><div class="seg" data-seg="motion">${['system', 'on', 'off'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.motion === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
-    <div class="setting"><label for="set-textsize">Text size</label><p class="help">Makes all text and controls larger or smaller.</p><div class="ctl"><input type="range" id="set-textsize" min="85" max="150" step="5" value="${s.appearance.textSize ?? 100}" aria-valuetext="${s.appearance.textSize ?? 100}%"><span class="mono" id="set-textsize-v">${s.appearance.textSize ?? 100}%</span></div></div>
+    <div class="setting"><label for="set-textsize">Text size</label><p class="help">Makes all text and controls larger or smaller, from 85% up to 200%.</p><div class="ctl"><input type="range" id="set-textsize" min="85" max="200" step="5" value="${s.appearance.textSize ?? 100}" aria-valuetext="${s.appearance.textSize ?? 100}%"><span class="mono" id="set-textsize-v">${s.appearance.textSize ?? 100}%</span></div></div>
+    <div class="setting"><span class="lbl" id="hc-l">High contrast ${infoBtn('Stronger borders and text colours for easier reading.')}</span><p class="help">Uses brighter text and heavier outlines.</p><div class="ctl">${sw('set-hc', s.appearance.highContrast, 'High contrast')}</div></div>
+    <div class="setting"><span class="lbl">Larger touch targets ${infoBtn('Makes buttons, tabs and rows bigger so they are easier to hit.')}</span><p class="help">Good for touch screens and shaky hands.</p><div class="ctl">${sw('set-touch', s.appearance.largeTargets, 'Larger touch targets')}</div></div>
     <div class="setting"><label for="set-name">App name</label><p class="help">Shown in the title bar and the window title.</p><div class="ctl"><input class="field" id="set-name" value="${esc(s.appearance.displayName || '')}" placeholder="Material qBittorrent"></div></div>
     <div class="setting"><span class="lbl">Sounds</span><p class="help">Short sounds for added, finished and failed.</p><div class="ctl">${sw('set-sounds', s.appearance.sounds !== false, 'Sounds')}<input type="range" id="set-volume" min="0" max="100" value="${s.appearance.volume ?? 60}" aria-label="Volume"></div></div>
     <div class="setting"><span class="lbl">Density</span><p class="help">Row height in the transfer list.</p><div class="ctl"><div class="seg" data-seg="density">${['comfortable', 'compact'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.density === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
@@ -787,12 +877,30 @@ async function renderSettings() {
   await renderExtras(ex, FBASE);
   const vc = document.createElement('div');
   vc.className = 'card';
-  vc.innerHTML = `<h2>Personal wording</h2><p>Drop a personal wording file (JSON) anywhere on the window, or upload it here. It stays on this device.</p>
-    <div class="setting"><span class="lbl">Wording file</span><p class="help">${vocab.entries ? `${Object.keys(vocab.entries).length} phrases applied.` : 'None applied.'}</p><div class="ctl"><button class="btn" id="vc-up">Upload</button><button class="btn" id="vc-clear" ${vocab.entries ? '' : 'disabled'}>Clear</button><input type="file" id="vc-file" accept=".json,application/json" hidden></div></div>`;
+  vc.id = 'set-vocab';
   $('#settings').appendChild(vc);
+  drawVocabCard();
+}
+// States: none (no file), loaded (N entries), invalid (why), confirm (replace?).
+const vocabUi = { kind: 'none', reason: '', pending: null };
+function vocabStateHtml() {
+  const n = Object.keys(vocab.entries || {}).length;
+  if (vocabUi.kind === 'invalid') return `<div class="vc-state bad" role="status"><b>Invalid file.</b> ${esc(vocabUi.reason)} Nothing changed${n ? `; your ${n} phrases are still applied` : ''}.</div>`;
+  if (vocabUi.kind === 'confirm') return `<div class="vc-state confirm" role="alertdialog" aria-label="Replace personal wording"><b>Replace your personal wording?</b> The current file has ${n} entries; the new one has ${vocabUi.pending.count}.<div class="acts"><button class="btn primary" id="vc-replace">Replace</button><button class="btn" id="vc-keep">Keep current</button></div></div>`;
+  if (n) return `<div class="vc-state ok" role="status">Loaded: ${n} ${n === 1 ? 'entry' : 'entries'} applied.</div>`;
+  return '<div class="vc-state" role="status">No file loaded.</div>';
+}
+function drawVocabCard() {
+  const vc = $('#set-vocab');
+  if (!vc) return;
+  const n = Object.keys(vocab.entries || {}).length;
+  vc.innerHTML = `<h2>Personal wording</h2><p>Drop a personal wording file (JSON) anywhere on the window, or upload it here. It stays on this device. Limits: 256 KiB, 8 levels deep, phrases up to 160 characters, replacements up to 1000.</p>
+    <div class="setting"><span class="lbl">Wording file</span><div class="help" id="vc-state">${vocabStateHtml()}</div><div class="ctl"><button class="btn" id="vc-up">${n ? 'Replace file' : 'Upload'}</button><button class="btn" id="vc-clear" ${n ? '' : 'disabled'}>Clear</button><input type="file" id="vc-file" accept=".json,application/json" hidden></div></div>`;
   $('#vc-up').onclick = () => $('#vc-file').click();
-  $('#vc-file').onchange = async (e) => { if (e.target.files[0]) await applyVocabFile(e.target.files[0]); renderSettings(); };
+  $('#vc-file').onchange = async (e) => { const f = e.target.files[0]; if (f) await applyVocabFile(f); e.target.value = ''; };
   $('#vc-clear').onclick = () => { try { localStorage.removeItem('mqb.vocab'); } catch { /* storage off */ } location.reload(); };
+  $('#vc-replace') && ($('#vc-replace').onclick = () => commitVocab(vocabUi.pending));
+  $('#vc-keep') && ($('#vc-keep').onclick = () => { vocabUi.kind = vocab.entries ? 'loaded' : 'none'; vocabUi.pending = null; drawVocabCard(); $('#vc-up')?.focus(); });
 }
 function wireSettings() {
   const set = async (patch) => { S.settings = await api.settings.set(patch); applyAppearance(S.settings.appearance); };
@@ -823,35 +931,9 @@ function wireSettings() {
   $('#set-textsize').onchange = (e) => set({ appearance: { textSize: +e.target.value } });
   $('#set-name').onchange = (e) => set({ appearance: { displayName: e.target.value.trim() } });
   toggle('set-sounds', (v) => set({ appearance: { sounds: v } }));
+  toggle('set-hc', (v) => set({ appearance: { highContrast: v } }));
+  toggle('set-touch', (v) => set({ appearance: { largeTargets: v } }));
   $('#set-volume').onchange = (e) => set({ appearance: { volume: +e.target.value } }).then(() => Sound.play('add'));
-}
-
-// ---------- onboarding ----------
-function onboarding() {
-  let step = 0;
-  const pick = { engine: S.settings.engine, magnet: true };
-  const scrim = $('#onb-scrim');
-  const draw = () => {
-    const steps = `<div class="steps">${[0, 1, 2].map((i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>`;
-    let body = '';
-    if (step === 0) body = `<div class="logo splash-logo"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0-4.5-4.5M12 14l4.5-4.5M5 19h14"/></svg></div><h2 id="onb-title">Welcome to Material qBittorrent</h2><p class="lead">Pick how torrents should run. You can change this later in Settings.</p>
-      <div class="engines">${api.hosted ? '' : `<button class="engine-card" data-e="machines" aria-pressed="${pick.engine === 'machines'}"><b>Download machines <span class="state seeding" style="margin-left:6px">Recommended</span></b><span>Each torrent runs in its own throwaway Ubuntu or Windows download machine. Only finished files reach your computer.</span></button>`}<button class="engine-card" data-e="builtin" aria-pressed="${pick.engine === 'builtin'}"><b>Built-in engine</b><span>Works right away. Magnet links, DHT, trackers and web seeds.</span></button><button class="engine-card" data-e="qbittorrent" aria-pressed="${pick.engine === 'qbittorrent'}"><b>Connect to qBittorrent</b><span>Use a qBittorrent or qbittorrent-nox you already run, through its Web API.</span></button></div>`;
-    else if (step === 1) body = `<h2 id="onb-title">Where should downloads go?</h2><p class="lead">New torrents are saved in this folder.</p><div class="row2"><input class="field" id="onb-path" value="${esc(S.settings.savePath)}" aria-label="Download folder">${api.hosted ? '' : '<button class="btn" id="onb-browse">Browse</button>'}</div>`;
-    else body = `<h2 id="onb-title">${api.hosted ? 'Harvest files over FTP' : 'Open magnet links here'}</h2><p class="lead">${api.hosted ? 'Finished files can be downloaded from any device on your network with an FTP client. Turn it on in Settings > FTP harvest.' : 'Make Material qBittorrent the app your browser uses for magnet links.'}</p>${api.hosted ? '' : `<label class="check"><input type="checkbox" id="onb-magnet" ${pick.magnet ? 'checked' : ''}>Make this the default app for magnet links</label>`}`;
-    $('#onb').innerHTML = steps + body + `<footer>${step ? '<button class="btn ghost" id="onb-back">Back</button>' : '<button class="btn ghost" id="onb-skip">Skip</button>'}<button class="btn primary" id="onb-next">${step === 2 ? 'Start' : 'Next'}</button></footer>`;
-    $('#onb').querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => { pick.engine = b.dataset.e; draw(); }));
-    $('#onb-browse') && ($('#onb-browse').onclick = async () => { const p = await api.torrents.pickFolder(); if (p) $('#onb-path').value = p; });
-    $('#onb-back') && ($('#onb-back').onclick = () => { step--; draw(); });
-    const finish = async () => { scrim.hidden = true; await api.settings.set({ firstRunDone: true }); S.settings = await api.settings.get(); if (pick.engine === 'qbittorrent') actions['open-engine'](); else notify('info', 'Want a quick tour?', 'Open Help › Take a tour, or press Ctrl+Shift+F and type "tour".'); };
-    $('#onb-skip') && ($('#onb-skip').onclick = finish);
-    $('#onb-next').onclick = async () => {
-      if (step === 1) await api.settings.set({ savePath: $('#onb-path').value });
-      if (step === 2) { if (!api.hosted) await api.settings.set({ magnetHandler: $('#onb-magnet').checked }); if (pick.engine === 'builtin') await api.settings.set({ engine: 'builtin' }); if (pick.engine === 'machines') { await api.machines.use(); switchView('download machines'); } return finish(); }
-      step++; draw();
-    };
-  };
-  scrim.hidden = false;
-  draw();
 }
 
 // ---------- engine events ----------
@@ -920,6 +1002,7 @@ function renderAll(animate) {
 let vocab = {};
 try { vocab = JSON.parse(localStorage.getItem('mqb.vocab') || '{}'); } catch { vocab = {}; }
 let vocabPairs = [];
+vocabUi.kind = vocab.entries ? 'loaded' : 'none';
 function buildVocab() {
   // Every entry also matches its plural (an ordinary final "s"), so "download machines"
   // follows "download machine" even when the file only lists the singular.
@@ -948,26 +1031,40 @@ function applyVocab(root = document.body) {
   }
   const dt = vocabText(document.title); if (dt !== document.title) document.title = dt;
 }
-function validVocab(d) {
-  if (!d || typeof d !== 'object' || d.schemaVersion !== 1 || typeof d.entries !== 'object' || Array.isArray(d.entries)) return false;
-  const e = Object.entries(d.entries);
-  return e.length > 0 && e.length <= 5000 && e.every(([k, v]) => typeof k === 'string' && typeof v === 'string' && k.length <= 200 && v.length <= 200);
-}
 async function applyVocabFile(file) {
-  if (file.size > 2 * 1024 * 1024) return notify('bad', 'That file is too large', 'Nothing changed.');
-  let data;
-  try { data = JSON.parse(await file.text()); } catch { data = null; }
-  if (!validVocab(data)) { Sound.play('invalid'); return notify('bad', 'That file is not a valid personal wording file', 'Nothing changed.'); }
-  vocab = { schemaVersion: 1, entries: data.entries };
+  let text = '';
+  try { text = await file.text(); } catch { text = ''; }
+  const r = checkVocabulary(text, file.size);
+  if (!r.ok) {
+    vocabUi.kind = 'invalid'; vocabUi.reason = r.reason; vocabUi.pending = null;
+    Sound.play('invalid');
+    notify('bad', 'That file is not a valid personal wording file', `${r.reason} Nothing changed.`);
+    drawVocabCard();
+    return;
+  }
+  if (vocab.entries && Object.keys(vocab.entries).length) {
+    // Something is already loaded: ask before replacing it.
+    vocabUi.kind = 'confirm'; vocabUi.pending = r;
+    drawVocabCard();
+    notify('warn', 'Replace your personal wording?', `The new file has ${r.count} entries.`, { actions: [{ label: 'Replace', run: () => commitVocab(r) }, { label: 'Keep current', run: () => { vocabUi.kind = 'loaded'; vocabUi.pending = null; drawVocabCard(); } }] });
+    return;
+  }
+  commitVocab(r);
+}
+function commitVocab(r) {
+  vocab = { schemaVersion: 1, entries: { ...r.entries } };
+  vocabUi.kind = 'loaded'; vocabUi.pending = null; vocabUi.reason = '';
   try { localStorage.setItem('mqb.vocab', JSON.stringify(vocab)); } catch { /* storage off: applies for this session */ }
   buildVocab();
   applyVocab();
-  const headline = data.entries['private vocabulary'] || 'Personal wording applied';
+  Sound.play('tada');
+  const headline = r.entries['private vocabulary'] || 'Personal wording applied';
   const cele = $('#vocab-cele');
   $('#vocab-cele-text').textContent = headline;
   $('#vocab-live').textContent = headline;
   cele.hidden = false;
   setTimeout(() => (cele.hidden = true), 3600);
+  drawVocabCard();
 }
 buildVocab();
 new MutationObserver((muts) => {
@@ -990,6 +1087,7 @@ window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, moti
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyAppearance(S.settings.appearance));
   if (api.hosted) { $('#tab-machines').remove(); document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true)); $('#btn-logout').hidden = false; $('#btn-logout').onclick = api.logout; }
   if (S.info.platform === 'darwin') document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true));
+  tabsUi.init();
   await refresh();
   applyVocab();
   api.call('seeding:get').then((r) => drawSeed(r.seeding, r.stopped)).catch(() => {});
@@ -998,5 +1096,5 @@ window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, moti
   if (api.hosted) { updateVpnBanner(api); setInterval(() => updateVpnBanner(api), 5000); document.getElementById('vpn-banner').addEventListener('click', (e) => { if (e.target.closest('[data-go-vpn]')) { switchView('settings'); setTimeout(() => document.getElementById('set-vpn')?.scrollIntoView({ behavior: 'smooth' }), 300); } }); }
   const pending = await api.ready();
   for (const item of pending || []) (item.kind === 'magnet' ? magnetCaught(item) : addTorrentPath(item.path));
-  if (!S.settings.firstRunDone && !pending?.length) onboarding();
+  if (!pending?.length) startOnboarding(wizCtx);
 })();
