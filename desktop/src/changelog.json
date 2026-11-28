@@ -1,0 +1,293 @@
+{
+ "schema": "mqb-changelog/1",
+ "repository": "Ding-Ding-Projects/material-qbitorrent-new",
+ "generatedAt": "2026-11-28T19:34:36.395Z",
+ "entries": [
+  {
+   "date": "2026-11-28T14:25:54-05:00",
+   "sha": "21271972",
+   "fullSha": "21271972b7a9208f85beea57d4627663e0b0f2a0",
+   "subject": "Add setup TUI, dependency checker, API collection and maintainer records",
+   "body": "- scripts/setup.mjs: interactive terminal setup for every hosted-app value,\n  writing compose.override.yaml (no env files); --defaults and --dry-run.\n- scripts/fetch-deps.mjs: reports and, when asked, fetches what the project\n  needs (cloudflared with its checksum); never installs silently.\n- Postman collection for the hosted HTTP API; closing-notes prompt; agent\n  instruction mirror with a hash lock; an operations skill; wording rules in\n  AGENTS.md; README time-saved estimate and one-command setup; HANDOFF update."
+  },
+  {
+   "date": "2026-11-28T14:21:57-05:00",
+   "sha": "e401cb92",
+   "fullSha": "e401cb926dabfbc7ffd4396126d2eceb3d8fa7c0",
+   "subject": "Register an empty docs feature group for documents and data modules",
+   "body": ""
+  },
+  {
+   "date": "2026-11-28T13:48:52-05:00",
+   "sha": "42c6f174",
+   "fullSha": "42c6f17468a2770cbdf03ff49d4ca3f255677a77",
+   "subject": "Appliance boot test: show reports on the console, and also boot the plain variant",
+   "body": "Writing to /dev/kmsg was hidden by the console log level, so no report showed.\nThe appliance now writes its start and health reports straight to the console.\nThe boot test also boots the plain (no NordVPN) variant, selected through a\nQEMU firmware-config entry that only a VM can set, so a VPN-sidecar problem\ncan be told apart from an appliance problem."
+  },
+  {
+   "date": "2026-11-28T13:01:38-05:00",
+   "sha": "b3865bcf",
+   "fullSha": "b3865bcf5317677cb7b56757ffb198c698157763",
+   "subject": "Design: 40 boards for the product features on seven new pages",
+   "body": "Tools, Personal (language, comfort, look), Safety, System, App shell, Share\nlink and Start-up/fail safes, each with real labels and states from the code,\na stage Tweak, and a sticky that flags anything that is still a proposal."
+  },
+  {
+   "date": "2026-11-28T13:00:35-05:00",
+   "sha": "61a14fe8",
+   "fullSha": "61a14fe83a1093c0265fdef979f52f9e9684e432",
+   "subject": "Appliance: report container problems on the console, and stop the failing SSH server",
+   "body": "The boot test showed both BIOS and UEFI booting and Docker starting, but the\nweb app never answered and nothing said why. If the web app is still not\nhealthy three minutes after boot, the console now shows the service state,\ncontainer status and the last log lines (up to five reports, a minute apart).\nThe boot test prints those lines. SSH is disabled: the image has no host keys\nand no accounts, so it failed on every boot."
+  },
+  {
+   "date": "2026-11-28T12:18:50-05:00",
+   "sha": "bdc3a048",
+   "fullSha": "bdc3a048b42dffbceb3d6163b093612b3fdcd9d2",
+   "subject": "Appliance: boot on real PCs, fill the disk, and prove it boots in CI",
+   "body": "- Build from Debian's \"generic\" image (standard kernel with drivers for real\n  disks and network cards) instead of \"genericcloud\" (VM drivers only), so the\n  .img.gz also boots from a USB stick or internal disk, BIOS or UEFI.\n- Grow the system partition to fill whatever disk it is written to.\n- New appliance-boot job: boots the built image in QEMU/KVM with BIOS and with\n  UEFI, waits for /healthz and the FTP greeting, and keeps the console log.\n  It runs beside the release and does not gate it."
+  },
+  {
+   "date": "2026-11-28T08:20:37-05:00",
+   "sha": "11a884d8",
+   "fullSha": "11a884d87e6df1b6ff1bf948daf7817ded8df8b9",
+   "subject": "Release: name assets the way GitHub serves them",
+   "body": "GitHub replaces spaces in asset names with dots, so the read-back saw\n\"Material.qBittorrent.Setup.0.1.0.exe\" where it expected spaces and failed even\nthough every size matched. Use dots when collecting assets.",
+   "codeName": "Wu Gok",
+   "version": "0.1.0",
+   "tag": "material-v0.1.0-Wu-Gok-r33"
+  },
+  {
+   "date": "2026-11-28T07:18:31-05:00",
+   "sha": "4df723a4",
+   "fullSha": "4df723a485b7afeb49aafef5c120d5317f2ccee7",
+   "subject": "Release: download only the desktop and appliance artifacts",
+   "body": "The release job downloaded every artifact, including docker/build-push-action\nbuild records (*.dockerbuild), and one of those failed after 5 retries. Fetch\nonly desktop-* and appliance, and turn off build-record uploads.",
+   "codeName": "Ma Lai Go",
+   "version": "0.1.0",
+   "tag": "material-v0.1.0-Ma-Lai-Go-r32"
+  },
+  {
+   "date": "2026-11-28T06:16:31-05:00",
+   "sha": "1aca9719",
+   "fullSha": "1aca9719cb201a2562fadf4ffe257028efe4e4d2",
+   "subject": "Appliance: install bundled packages from apt's cache, with a dpkg fallback",
+   "body": "apt failed with \"Pathname to install is not absolute\" when a bundled .deb was\nalso needed as a dependency. Point apt's archive cache at the bundle, fall back\nto dpkg -i of the full set, and check that docker is installed."
+  },
+  {
+   "date": "2026-11-28T03:56:52-05:00",
+   "sha": "a054a2b8",
+   "fullSha": "a054a2b829d0b196598217a9ab16451254c15cd2",
+   "subject": "Skip the upstream C++ CI for changes that only touch the Material app",
+   "body": "Every push started six upstream qBittorrent build workflows, which filled the\nrunner queue (73 queued runs) and starved the Material release workflow.\nChanges limited to desktop/, design/, site/, deployer/, appliance/, scripts/,\nMarkdown and the Material workflows now skip them."
+  },
+  {
+   "date": "2026-11-28T03:30:03-05:00",
+   "sha": "9cf10253",
+   "fullSha": "9cf1025344ec28832fd075bf6212bf6b01da28d5",
+   "subject": "Shell: one shortcut table, a smarter palette, better tabs, menus and notifications",
+   "body": "- One command/key table drives the keyboard, palette, menus and Help; fixes\n  wrong Ctrl+number labels.\n- Palette indexes commands, tabs, every setting and tool; live controls\n  (theme, motion, density, text size, contrast, seeding, alt speeds) and\n  jump-to-setting with highlight; fuzzy and regex matching.\n- Tabs: keyboard navigation, drag and keyboard reordering, pinning, overflow,\n  a New tab catalogue with search and bulk close with undo.\n- Menus get a filter field and full keyboard support; notifications persist,\n  errors stay, toasts can carry actions; bulk selection with skip reports and\n  undo; text size to 200%, high contrast and larger targets.\n- Personal wording file: size, depth and duplicate-key checks with clear states.\n- New setup wizard and per-page tours are wired in; CSP allows blob workers."
+  },
+  {
+   "date": "2026-11-28T03:23:55-05:00",
+   "sha": "4084d920",
+   "fullSha": "4084d9204c8ed5bebaedd67f30b22171e3182066",
+   "subject": "Release every push to main, harden build scripts, refresh the site and README",
+   "body": "- Workflow: main only, no paths filter or cancel-in-progress, tests run in\n  parallel without gating, normal (not pre-release) releases tagged with a\n  dim-sum code name, notes with UTC timing, source line count, per-asset\n  SHA-256 and an unsigned-installer note, plus a read-back check.\n- build.bat / build-installer.bat fetch a pinned, checksum-verified Node when\n  missing, support silent mode and print installer hashes; scripts/build.sh for\n  Linux and macOS.\n- Site: live latest-release download buttons, seven new feature articles,\n  social tags and preview images, 320 px fixes.\n- README leads with this project, folds the upstream README, lists features\n  and what is verified; Code of Conduct; COMPLETENESS recounted honestly."
+  },
+  {
+   "date": "2026-11-28T03:22:43-05:00",
+   "sha": "d52530b8",
+   "fullSha": "d52530b88352720ea572e476838a2fbc74e948c1",
+   "subject": "Add the regex workbench, appearance editor, logo picker, and new setup wizard and tours",
+   "body": "- Regex workbench from every search field's builder: flags, live matches and\n  groups, replace preview, plain-English explanation, trace, benchmark, code\n  for JavaScript/Python/C#/PowerShell/grep, history and GREP over the list,\n  with a 250 ms limit.\n- Appearance editor: colour tokens, corner radius, font and density with live\n  preview, named themes with import/export, and per-element edits.\n- Logo: crop your own image or pick a built-in one for the title bar.\n- New first-run wizard (resumable, real results per step) and per-page guided\n  tours; wiring into the shell follows."
+  },
+  {
+   "date": "2026-11-28T03:22:13-05:00",
+   "sha": "7173da9a",
+   "fullSha": "7173da9ac0f0a70b6f02167250bab547245ecac0",
+   "subject": "Design: modern layer on every board and six new boards; plain-language fixes",
+   "body": "- Every board gets the Material 3 Expressive layer (tonal surfaces, glass title\n  bar, ambient backdrop, ripple, gradient primaries, progress rings, large page\n  headers), stilled by the motion Tweak or reduced motion.\n- New boards: Smart speed limits, Seeding toggle, Download goal, NordVPN server\n  rotation, Machine images cache, Machine NordVPN sign-in.\n- Replace leftover private wording in the canvas copy and handoff with plain\n  language, and rename desktop/docs/huishots to desktop/docs/screenshots.\n- Settings gets \"Run setup again\"; Help's tour button uses the new tour when present."
+  },
+  {
+   "date": "2026-11-28T03:14:24-05:00",
+   "sha": "6b13de36",
+   "fullSha": "6b13de3668083a650bb87a1adbe864993cf77615",
+   "subject": "Share a torrent as a public link, and make first-owner sign-up race-safe",
+   "body": "- Share link: a download page with direct download (HTTP Range), magnet and\n  .torrent, served through a free Cloudflare Quick Tunnel. Host it from this\n  computer, or in a disposable Docker server with an expiry and an optional\n  download limit; expired servers are swept on start.\n- The tunnel URL is added as a web seed, so the infohash never changes.\n- Share from the torrent menu, the palette, or right after creating a torrent.\n- The hosted server re-checks the owner after reading the body and creates the\n  account file exclusively, so two parallel first sign-ups can't both win."
+  },
+  {
+   "date": "2026-11-28T03:07:48-05:00",
+   "sha": "4755e131",
+   "fullSha": "4755e1312699df52ceee61e1327cfd5ce05cbcdd",
+   "subject": "Add tools, personal, safety and system feature modules, plus quit and start-up fail safes",
+   "body": "- Tools: Base64, file converter, JSON types, colour picker, open in editor\n- Personal: English/Cantonese/bilingual, fun level, school mode, focus modes, narrator, dim sum\n- Safety: two-key confirmation, locks, unlock ladder, authenticator, QR pairing, support desk, version history\n- System: Ollama, virtual disks, Minecraft servers, updates, extensions, scheduled settings\n- Ask before quitting while downloads run, close-to-tray hint, crash reload, crash log\n- Start with the system in a normal window or minimized"
+  },
+  {
+   "date": "2026-11-28T02:59:31-05:00",
+   "sha": "202ae2d2",
+   "fullSha": "202ae2d27eca69b882800d5fdb8f273b7b17935a",
+   "subject": "Add the feature-module system and the Tools tab",
+   "body": "Feature modules (renderer object + optional main-process actions) are\nlisted per group and get a shared context: storage, notifications,\nmain-process calls, translations and two-key confirmation. The Tools\ntab and Settings > Extras render them; they also add palette commands."
+  },
+  {
+   "date": "2026-11-28T02:57:58-05:00",
+   "sha": "5481a7ac",
+   "fullSha": "5481a7ac11915aa767c1675f1c4a667670882f90",
+   "subject": "Per-download speed limits, modern pass on the interface",
+   "body": "- Each download can have its own download and upload limit, set in the\n  Add dialog or the details panel (qBittorrent, download machines and\n  the built-in engine); overall and smart limits still apply\n- Modern pass: glass title and status bars, tonal surfaces, gradient\n  primary buttons, press ripples, card rows with progress rings, page\n  headers, softer ambient backdrop, sliding tab transitions; all still\n  under the Motion setting and reduced motion"
+  },
+  {
+   "date": "2026-11-28T02:54:21-05:00",
+   "sha": "cec82caa",
+   "fullSha": "cec82caa88a3b89f717f309c5e622cdfebef52f2",
+   "subject": "Seeding off by default, NordVPN server rotation, smart speed limits",
+   "body": "- Seeding is off by default: finished torrents stop; a Seeding toggle\n  on the transfers toolbar turns it on and resumes those torrents\n- NordVPN changes server every N GB downloaded and/or N minutes, in\n  the hosted VPN container and in each Ubuntu or Windows (Vagrant)\n  download machine; Change server now; optional same country\n- Smart speed limits: rules by schedule, torrent size, a running game\n  or app (any Steam game or named programs), a Home Assistant entity\n  state, or NordVPN on/off; the lowest cap wins\n- Fix: automation settings were rebuilt on every read, which could\n  drop state written earlier in the same pass"
+  },
+  {
+   "date": "2026-11-28T02:49:17-05:00",
+   "sha": "cadc77ee",
+   "fullSha": "cadc77ee36eebfff5fe863f826e3c85b1e35d933",
+   "subject": "Download goals, detailed download progress, window width fix",
+   "body": "- Per-torrent download goal (percentage or size): pause there, keep\n  the data, finish the rest on Resume; default goal for new torrents\n- System image downloads show bytes, speed now and on average, time\n  left, elapsed, resume point and source; machine setup shows every\n  step with its duration\n- The window no longer grows wider than the screen when the tab strip\n  is long"
+  },
+  {
+   "date": "2026-11-28T02:46:06-05:00",
+   "sha": "3a871131",
+   "fullSha": "3a8711312cfa1aa960af5920980dec5a96aadc98",
+   "subject": "Download machines: cached system images, NordVPN assisted sign-in, thorough wording",
+   "body": "- System images are downloaded once and reused: the Ubuntu cloud image\n  is fetched by the app, resumable, checked against SHA256SUMS and used\n  by Multipass; Vagrant boxes for Ubuntu and Windows 11 are added ahead\n  of time per provider. Prefetch is automatic and can be turned off.\n- NordVPN inside a machine: torrents wait until the VPN is connected.\n  Ubuntu machines can sign in through the browser; the app catches the\n  nordvpn:// Continue link (or it can be pasted). Windows machines get\n  service credentials from the access token automatically.\n- Personal wording now also covers tooltips, screen-reader names,\n  placeholders, the window title, plurals and text that changes later;\n  the UI says \"download machine\" consistently so it can be renamed."
+  },
+  {
+   "date": "2026-11-28T02:32:07-05:00",
+   "sha": "a9df84ce",
+   "fullSha": "a9df84ce621c3808d0ebf758983ebb737083c928",
+   "subject": "Design canvas: download machines flagship, parity features and docs site boards",
+   "body": ""
+  },
+  {
+   "date": "2026-11-28T02:24:54-05:00",
+   "sha": "1950ce34",
+   "fullSha": "1950ce342b31a6f17447e03fee9b05cf91232855",
+   "subject": "Update completeness inventory",
+   "body": ""
+  },
+  {
+   "date": "2026-11-28T02:24:41-05:00",
+   "sha": "80968aa2",
+   "fullSha": "80968aa2bb8ae3d58dfb8e7e806fea455d7f87eb",
+   "subject": "Add the docs site with download machines as the headline feature",
+   "body": ""
+  },
+  {
+   "date": "2026-11-28T02:22:56-05:00",
+   "sha": "64257496",
+   "fullSha": "64257496ee68a963267defb688c4fdaa33599513",
+   "subject": "Flagship: download machines (Ubuntu or Windows 11 on Multipass, VirtualBox, VMware, Hyper-V, Windows Sandbox)",
+   "body": "Each torrent can run in its own disposable machine or share a kept\none. Machines are created automatically (missing tools installed with\nwinget or Homebrew), run qBittorrent with its Web UI, optionally\ninstall NordVPN and turn on a kill switch (NordVPN CLI with an access\ntoken on Ubuntu, OpenVPN with service credentials and a firewall kill\nswitch on Windows), and copy finished downloads into a shared outbox.\nThe app moves them into the chosen download folder and deletes\ndisposable one-per-download machines once their files are out."
+  },
+  {
+   "date": "2026-11-28T02:14:36-05:00",
+   "sha": "18429411",
+   "fullSha": "184294117087ebe7038a08e6d6a2d6283e3e8c12",
+   "subject": "Add a regex builder to every search field",
+   "body": ""
+  },
+  {
+   "date": "2026-11-28T02:14:05-05:00",
+   "sha": "b9b6c973",
+   "fullSha": "b9b6c973000073c544d165bd528488741e4c0557",
+   "subject": "Appliance build: install the bundled packages by absolute path",
+   "body": ""
+  },
+  {
+   "date": "2026-11-28T02:13:46-05:00",
+   "sha": "147ab86f",
+   "fullSha": "147ab86f835da97d85e8248788473c3402dcb9b5",
+   "subject": "Closable tabs, sounds, text size, app name, build provenance",
+   "body": ""
+  },
+  {
+   "date": "2026-11-28T02:11:51-05:00",
+   "sha": "23a4a571",
+   "fullSha": "23a4a57133cb9401ff047302270703ac793e86c8",
+   "subject": "Add automation, RSS and creator tests; tab order; screenshots",
+   "body": ""
+  },
+  {
+   "date": "2026-11-28T02:10:13-05:00",
+   "sha": "09037deb",
+   "fullSha": "09037debbcd9b0cccbef661ae517a78853a9f234",
+   "subject": "Add qBittorrent parity features",
+   "body": "- RSS feeds with auto-download rules (regex must/must-not, category,\n  save path) and a live rule tester\n- Search through qBittorrent search plugins (qBittorrent engine)\n- File priorities, categories, tags, sequential download, force\n  recheck, reannounce, add trackers, export .torrent\n- Share ratio / seeding time limits, download queue, alternative speed\n  limits with a weekly schedule, watched folder\n- Add from a .torrent URL, torrent creator, execution log\n- Tray icon with speeds and quick actions, keep-awake while\n  downloading, start with system, close to tray\n- Settings and torrent list export/import (JSON, CSV, magnets)\n- Help tab with keyboard, changelog and a guided Take a tour\n- Personal wording file: drop or upload, headline-only celebration"
+  },
+  {
+   "date": "2026-11-28T01:49:01-05:00",
+   "sha": "73320d76",
+   "fullSha": "73320d76014981c158cdff405fcc14b8b2c8c609",
+   "subject": "Appliance build: fetch Docker packages on the host, customise offline",
+   "body": "The libguestfs appliance on hosted runners has no working network, so\nthe Docker packages are downloaded in a Debian container on the build\nhost and installed into the image without network access."
+  },
+  {
+   "date": "2026-11-28T01:07:27-05:00",
+   "sha": "ad0b4642",
+   "fullSha": "ad0b4642f2ac50f377e763272bf1e9a6a1b9493d",
+   "subject": "Appliance build: give the image a working resolver while customising",
+   "body": ""
+  },
+  {
+   "date": "2026-11-28T00:25:51-05:00",
+   "sha": "52112336",
+   "fullSha": "52112336cc846067d70a54c70f324d1984f03b98",
+   "subject": "Fix CI: lowercase image names, package author email, no fail-fast",
+   "body": ""
+  },
+  {
+   "date": "2026-11-27T23:44:50-05:00",
+   "sha": "f5f61d2b",
+   "fullSha": "f5f61d2b7be9e3ebe983841f0495a9ef7bf5d3ac",
+   "subject": "Add appliance image build, CI workflow, icon and documentation",
+   "body": ""
+  },
+  {
+   "date": "2026-11-27T23:42:27-05:00",
+   "sha": "07f8383f",
+   "fullSha": "07f8383ffa07a43450d03827ca0f7766a22029d3",
+   "subject": "Add host.bat, build entry points and the one-click deployer",
+   "body": "host.bat starts the web app (optionally behind NordVPN) with detached\nand live-log modes, detects the LAN address for FTP, and waits for the\nhealth check. build.bat and build-installer.bat build the desktop app\nand its Squirrel installer. The deployer app bundles the exact source\ncommit with a checksum and deploys to this PC or a remote Docker host\nover SSH, pulling the published image or building from the bundle."
+  },
+  {
+   "date": "2026-11-27T23:40:06-05:00",
+   "sha": "5ac60302",
+   "fullSha": "5ac603029fe33aec8d17edd155b22f3d372cb17f",
+   "subject": "Add design canvas, Docker image, NordVPN sidecar with kill switch",
+   "body": "- design/: 17 artboards on 8 pages with Tweaks, notes and motion\n- desktop/Dockerfile + compose.yaml: hosted web app with FTP harvest\n- desktop/vpn + compose.vpn.yaml: official NordVPN client sidecar,\n  NordLynx, kill switch on, LAN allow-listed; the web app shares its\n  network so all torrent traffic uses the tunnel\n- Settings > VPN: browser-assisted or token sign-in, location, group,\n  technology, protocol, kill switch, app kill switch (pauses torrents\n  while the VPN is down), Threat Protection Lite, obfuscation,\n  post-quantum, meshnet, DNS, allow-list, reset\n- FTP passive address detected from the browser and editable in the GUI"
+  },
+  {
+   "date": "2026-11-27T23:24:49-05:00",
+   "sha": "66893da8",
+   "fullSha": "66893da8bdad05ac3c076fed9d74902fd3c8f980",
+   "subject": "Add hosted web server with owner sign-in and FTP harvest",
+   "body": "The same window now runs in a browser against a small Node server:\nfirst account created becomes the owner, sessions are HttpOnly\ncookies, sign-in is rate limited, secrets are encrypted at rest. An\nFTP server (read-only by default, owner credentials, passive ports\n30000-30009) serves the download folder so finished files can be\nharvested from any device on the LAN."
+  },
+  {
+   "date": "2026-11-27T23:22:47-05:00",
+   "sha": "0fb43878",
+   "fullSha": "0fb43878a1c2101e8f5531734f82cc5eb576dee1",
+   "subject": "Rewrite the interface as a Material Expressive desktop window",
+   "body": "New transfer list with status rail, live parse add dialog, magnet\narrival animation, drag and drop, details panel, activity charts,\nsettings with explanations, command palette (Ctrl+Shift+F), context\nmenus, notification centre and first-run onboarding. Every animation\nis stilled by the Motion setting and by reduced motion. Fonts are\nbundled locally."
+  },
+  {
+   "date": "2026-11-27T23:16:29-05:00",
+   "sha": "e0a147bd",
+   "fullSha": "e0a147bd95edd7370086a976301a76721f596a64",
+   "subject": "Add desktop app shell with built-in and qBittorrent Web API engines",
+   "body": "Adds an Electron main process that registers as the magnet: handler,\nkeeps a single instance, routes magnet links and .torrent files from\nthe OS into the window, and drives either a built-in WebTorrent engine\nor a running qBittorrent through its Web API. Includes a tested magnet\nURI parser (v1 hex/base32, v2, trackers, web seeds)."
+  },
+  {
+   "date": "2026-11-27T23:07:22-05:00",
+   "sha": "a90adabd",
+   "fullSha": "a90adabd6ebee5bf476a7c83ef77b13705356319",
+   "subject": "Clone",
+   "body": ""
+  }
+ ]
+}

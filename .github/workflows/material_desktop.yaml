@@ -110,12 +110,17 @@ jobs:
             args: --linux AppImage deb
     runs-on: ${{ matrix.os }}
     steps:
+      # Full history and tags, so the in-app changelog has every commit and release code name.
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
         working-directory: desktop
       - run: node scripts/vendor-fonts.mjs
+        working-directory: desktop
+      - name: Generate the in-app changelog
+        run: node scripts/gen-changelog.mjs
         working-directory: desktop
       - name: Stamp build info
         shell: bash
