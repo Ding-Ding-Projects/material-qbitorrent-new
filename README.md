@@ -1,3 +1,5 @@
+[Build](#build-and-run-from-source) · [Features](#features) · [Setup](#setup-in-one-command) · [Verified](#what-is-verified) · [Time saved](#time-saved) · [Maintainers](#for-agents-and-maintainers) · [License](#license)
+
 # Material qBittorrent
 
 A modern take on qBittorrent with a Material Expressive interface. Free and open source (GPL-2.0-or-later), no account needed.
@@ -58,6 +60,32 @@ Honest status, so you know what to trust:
 - **Not code-signed:** none of the installers are signed.
 
 See [COMPLETENESS.md](COMPLETENESS.md) for the row-by-row list and [HANDOFF.md](HANDOFF.md) for details.
+
+## Setup in one command
+
+```
+node scripts/setup.mjs
+```
+
+An interactive terminal setup (arrow keys, Enter to accept, Esc to go back) walks through ports, downloads folder, FTP, VPN on or off, NordVPN technology, server group, country, kill switch, LAN subnets and image tags. It explains each value, checks your input, shows a summary and writes `compose.override.yaml`, so you never need an env file. It then offers to run `docker compose up -d`. Use `node scripts/setup.mjs --defaults` for no questions, `--dry-run` to print the file only, and `--help` for all options. To see which tools are missing (Docker, VirtualBox, Vagrant, Multipass, cloudflared), run `node scripts/fetch-deps.mjs --check`; without `--check` it asks before downloading cloudflared and never installs anything silently.
+
+## Time saved
+
+This is an estimate, not a measurement. Method: count the hand-written source lines, assume how many finished, tested lines one person produces per working day, and divide.
+
+- Lines counted with `wc -l`: `desktop/src` code files (`.mjs`, `.js`, `.cjs`, `.html`, `.css`) 14,596; `desktop/test` 2,018; the NordVPN sidecar agent (`desktop/vpn/agent.py`) 625. Total 17,239. Excluded: `node_modules`, fonts, lockfiles, generated files, the upstream qBittorrent C++ tree, the deployer, the appliance scripts, the site and the design canvas.
+- Feature count: 132 catalogue rows in COMPLETENESS.md, of which 87 are done or partial in code.
+- Rate: 50 to 100 finished lines per person per working day (design, debugging and review included).
+- Arithmetic: 17,239 / 100 = about 172 days; 17,239 / 50 = about 345 days. At about 21 working days a month that is roughly 8 to 16 person-months for one developer.
+
+The real figure depends on the developer and on how much is reused, and much of this code is not yet driven on real targets (see What is verified).
+
+## For agents and maintainers
+
+- [CLOSEOUT_PROMPT.md](CLOSEOUT_PROMPT.md): state, verification status, how to build and release, and open decisions.
+- [HANDOFF.md](HANDOFF.md): what changed, what is and is not verified.
+- [docs/agents/](docs/agents/README.md): sanitized working rules for agents and their hash lock.
+- [postman/](postman/README.md): Postman collection for every HTTP route of the hosted web app.
 
 ## License
 

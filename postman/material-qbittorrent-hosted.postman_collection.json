@@ -1,0 +1,893 @@
+{
+  "info": {
+    "name": "Material qBittorrent hosted web app",
+    "description": "Every HTTP route of the hosted web app (desktop/src/server/server.mjs). Select the 'Material qBittorrent local' environment, run Login, then use the calls. No credentials are stored in this file.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health and auth",
+      "item": [
+        {
+          "name": "GET /healthz",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/healthz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "healthz"
+              ]
+            },
+            "description": "No sign-in needed. Returns {ok, engine, ftp, version}."
+          }
+        },
+        {
+          "name": "GET /api/auth/state",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/state",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "state"
+              ]
+            },
+            "description": "No sign-in needed. Returns {hasOwner, signedIn}."
+          }
+        },
+        {
+          "name": "POST /api/auth/setup (create the owner, first run only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/setup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "setup"
+              ]
+            },
+            "description": "Creates the single owner account and signs in. Username 3-32 characters of letters, digits, dot, dash, underscore; password at least 10 characters. Returns 409 once an owner exists. Set username and password in a local environment, never commit them.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /api/auth/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sets the mqb_session cookie (HttpOnly, 7 days). Rate limited: 429 after too many attempts. Postman keeps the cookie in its cookie jar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /api/logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "logout"
+              ]
+            },
+            "description": "Clears the session cookie."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Calls (POST /api/call/<channel>, body {\"args\": [...]})",
+      "description": "Same channel names as the desktop app. Content-Type must be application/json (otherwise 415). Unknown channels return 404. Errors return {__error}. Requires sign-in (401 otherwise).",
+      "item": [
+        {
+          "name": "app:info",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/app:info",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "app:info"
+              ]
+            },
+            "description": "Version, platform, build time and source commit. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "settings:get",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/settings:get",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "settings:get"
+              ]
+            },
+            "description": "Current public settings. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "settings:set",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/settings:set",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "settings:set"
+              ]
+            },
+            "description": "Patch settings; returns the new settings. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    {\n      \"savePath\": \"/downloads\",\n      \"limits\": {}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "settings:export",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/settings:export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "settings:export"
+              ]
+            },
+            "description": "Settings without secrets. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "magnet:parse",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/magnet:parse",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "magnet:parse"
+              ]
+            },
+            "description": "Parse a magnet link. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    \"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=example\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "torrents:list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/torrents:list",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "torrents:list"
+              ]
+            },
+            "description": "Torrents, transfer stats and engine state. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "torrents:add-magnet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/torrents:add-magnet",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "torrents:add-magnet"
+              ]
+            },
+            "description": "Add a magnet link. Returns {ok} or {ok:false, error}. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    {\n      \"uri\": \"magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&dn=example\",\n      \"paused\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "torrents:pause",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/torrents:pause",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "torrents:pause"
+              ]
+            },
+            "description": "Pause torrents by id. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    [\n      \"<torrent id>\"\n    ]\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "torrents:resume",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/torrents:resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "torrents:resume"
+              ]
+            },
+            "description": "Resume torrents by id. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    [\n      \"<torrent id>\"\n    ]\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "torrents:remove",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/torrents:remove",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "torrents:remove"
+              ]
+            },
+            "description": "Remove torrents; set deleteFiles true to delete data. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    {\n      \"ids\": [\n        \"<torrent id>\"\n      ],\n      \"deleteFiles\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "torrents:details",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/torrents:details",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "torrents:details"
+              ]
+            },
+            "description": "Files and details for one torrent. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    \"<torrent id>\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "torrents:create-from-path",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/torrents:create-from-path",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "torrents:create-from-path"
+              ]
+            },
+            "description": "Create a torrent from a path inside the download folder. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    {\n      \"relPath\": \"my-folder\",\n      \"name\": \"my-folder\",\n      \"trackers\": [],\n      \"isPrivate\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "engine:restart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/engine:restart",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "engine:restart"
+              ]
+            },
+            "description": "Restart the built-in engine. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "engine:test-qbt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/engine:test-qbt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "engine:test-qbt"
+              ]
+            },
+            "description": "Test a connection to a qBittorrent Web API. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    {\n      \"url\": \"http://127.0.0.1:8081\",\n      \"username\": \"admin\",\n      \"password\": \"\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ftp:status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/ftp:status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "ftp:status"
+              ]
+            },
+            "description": "FTP server state and address. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ftp:set",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/ftp:set",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "ftp:set"
+              ]
+            },
+            "description": "Change FTP settings. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    {\n      \"enabled\": true,\n      \"readOnly\": true,\n      \"port\": 2121,\n      \"publicHost\": \"\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "vpn:status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/vpn:status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "vpn:status"
+              ]
+            },
+            "description": "NordVPN state (hosted VPN setup only). Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "vpn:login-token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/vpn:login-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "vpn:login-token"
+              ]
+            },
+            "description": "Sign in to NordVPN with an access token. Never commit a real token. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    {\n      \"token\": \"<NordVPN access token>\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "vpn:connect",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/vpn:connect",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "vpn:connect"
+              ]
+            },
+            "description": "Connect to NordVPN. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    {\n      \"group\": \"P2P\",\n      \"target\": []\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "vpn:disconnect",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/vpn:disconnect",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "vpn:disconnect"
+              ]
+            },
+            "description": "Disconnect. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "vpn:set",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/call/vpn:set",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "call",
+                "vpn:set"
+              ]
+            },
+            "description": "Change a NordVPN setting. Needs a signed-in session cookie (run Login first).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"args\": [\n    {\n      \"key\": \"killswitch\",\n      \"value\": \"on\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Other signed-in routes",
+      "item": [
+        {
+          "name": "GET /api/events (server-sent events)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/events",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "description": "Stream of server-sent events (content type text/event-stream) carrying engine updates. Starts with a ': connected' comment. In Postman, the response stays open; cancel it when done. Needs sign-in."
+          }
+        },
+        {
+          "name": "POST /api/upload (add a .torrent file)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/upload?savePath=/downloads&paused=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "upload"
+              ],
+              "query": [
+                {
+                  "key": "savePath",
+                  "value": "/downloads"
+                },
+                {
+                  "key": "paused",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "file",
+              "file": {}
+            },
+            "description": "Body is the raw .torrent file bytes (choose a file in Postman). savePath and paused are optional. Returns {ok} or {ok:false, error}."
+          }
+        }
+      ]
+    },
+    {
+      "name": "FTP (not HTTP)",
+      "description": "The FTP server is not part of this HTTP collection. Connect an FTP client to ftp://<host>:2121/ and sign in with the owner username and password. It is read-only by default, so uploads and deletes are refused. Change it with the ftp:set call. Example: curl --user <owner>:<password> ftp://<host>:2121/",
+      "item": []
+    }
+  ]
+}

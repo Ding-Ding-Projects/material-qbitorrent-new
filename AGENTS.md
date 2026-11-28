@@ -53,3 +53,7 @@ AI may be used for assistance, but a human must review, take responsibility for,
 
 This document provides policy and guidelines for AI operations. \
 Do not expect this file to contain detailed instructions for compilation and testing.
+
+## Wording discipline for agents
+
+Public text in this repository (README, documentation, release notes, commit messages, code comments) uses plain English product terms: download machine, hosted web app, appliance OS, landing site, push, repository. Do not invent private shorthand or coined words in public text. Before pushing, scan the changed files for wording that a new reader would not understand and fix it. The project-specific working rules are mirrored in [docs/agents/instructions.md](docs/agents/instructions.md); `node scripts/check-instructions-lock.mjs` checks that the mirror was changed on purpose.
