@@ -17,6 +17,21 @@ import { createA11yMenu, clampText, nextTextSize, TEXT_MAX } from './shell/a11y.
 import { checkVocabulary } from './shell/vocab.js';
 import { anyModalOpen } from './shell/dom.js';
 import { DESTINATIONS } from './shell/destinations.js';
+import { createSettingsUi, guardNumbers } from './shell/settings-ui.js';
+import { openPopover } from './shell/popover.js';
+import { guard, checkField } from './shell/guard.js';
+import { RANGES } from './shell/validate.js';
+import { limitControl, rangeControl, wireRich } from './shell/richctl.js';
+import { openQuickAdd, LIST_KINDS } from './shell/quickadd.js';
+import { createPanels } from './shell/panels-ui.js';
+import { setupCollapsibles } from './shell/collapse.js';
+import { createUpdateBanner } from './shell/updatebanner.js';
+import { decorateEmptyStates } from './shell/decorate.js';
+import { genericItems, whereFor } from './shell/ctxmenu.js';
+import { parseWhere, walkPath } from './shell/where.js';
+import { provenanceOf, statusLine } from './shell/provenance.js';
+import { explanationById } from './shell/explain.js';
+import { closeForm } from './shell/form.js';
 
 // ---------- helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -34,6 +49,9 @@ const I = {
   magnet: 'M6 15V7a6 6 0 0 1 12 0v8M6 11h4M14 11h4M6 15a6 6 0 0 0 12 0', trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   info: 'M12 16v-5m0-3h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', x: 'M6 6l12 12M18 6 6 18', bell: 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9', tag: 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',
 };
+
+const SHIPPED = 'Material qBittorrent';
+const brandName = (a = {}) => String(a.displayName || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 60) || SHIPPED;
 
 // ---------- state ----------
 const S = {
@@ -76,9 +94,11 @@ function applyAppearance(a = {}) {
   root.style.fontSize = `${clampText(a.textSize ?? 100) / 100 * 14}px`;
   root.classList.toggle('hc', !!a.highContrast);
   root.classList.toggle('touch', !!a.largeTargets);
-  const name = (a.displayName || '').trim() || 'Material qBittorrent';
+  const name = brandName(a);
   document.querySelector('.titlebar .brand').lastChild.nodeValue = name;
   document.title = name;
+  const pn = document.getElementById('pal-name'); if (pn) pn.textContent = `${name} command palette`;
+  document.querySelectorAll('[data-brand]').forEach((n) => { n.textContent = name; });
   root.style.setProperty('--accent', a.accent || '#7C5CFF');
   const theme = a.theme === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : (a.theme || 'dark');
   root.dataset.theme = theme;
@@ -116,6 +136,20 @@ function visible({ ignoreRail = false } = {}) {
   list = [...list].sort((a, b) => key === 'name' ? a.name.localeCompare(b.name) : key === 'added' ? b.addedOn - a.addedOn : (b[key] || 0) - (a[key] || 0));
   return list;
 }
+
+// ---------- collapsible search and sort ----------
+let filtersCollapsed = false;
+try { filtersCollapsed = localStorage.getItem('mqb.filtersCollapsed') === '1'; } catch { /* storage off */ }
+function renderFilterNote() {
+  const v = $('#view-transfers'); v.classList.toggle('filters-collapsed', filtersCollapsed);
+  const b = $('#btn-filters'); b.setAttribute('aria-pressed', filtersCollapsed); b.setAttribute('aria-expanded', !filtersCollapsed);
+  b.setAttribute('aria-label', filtersCollapsed ? 'Show search and sort' : 'Hide search and sort'); b.title = b.getAttribute('aria-label');
+  const parts = [S.search && `search "${S.search}"`, S.filter !== 'all' && FILTERS.find((f) => f[0] === S.filter)?.[1], S.category && `category ${S.category}`].filter(Boolean);
+  const note = $('#filter-note'); const show = filtersCollapsed && parts.length;
+  note.hidden = !show;
+  if (show) { const t = `Filter active: ${parts.join(', ')}.`; if (note.dataset.t !== t) { note.dataset.t = t; note.innerHTML = `${esc(t)} <button class="btn ghost" type="button" id="filter-show">Show filters</button>`; } }
+}
+function setFiltersCollapsed(v) { filtersCollapsed = v; try { localStorage.setItem('mqb.filtersCollapsed', v ? '1' : '0'); } catch { /* storage off */ } renderFilterNote(); announce(v ? 'Search and sort hidden' : 'Search and sort shown'); }
 
 // ---------- render: rail ----------
 function renderRail() {
@@ -217,7 +251,7 @@ async function renderDetails(reload) {
   if (!S.showDetails) return;
   const t = S.torrents.find((x) => x.id === S.focus);
   if (!t) {
-    panel.innerHTML = `<div class="empty"><div><div class="art">${icon(I.info)}</div><h2 style="font-size:20px">Pick a torrent</h2><p>Its files, peers, trackers and speed appear here.</p></div></div>`;
+    panel.innerHTML = `<div class="empty"><div><div class="art">${icon(I.info)}</div><h2 style="font-size:20px">${S.torrents.length ? 'Pick a torrent' : 'Nothing to show yet'}</h2><p>${S.torrents.length ? 'Its files, peers, trackers and speed appear here.' : 'Add a torrent and its files, peers, trackers and speed appear here.'}</p><div class="acts">${S.torrents.length ? '<button class="btn" data-act="focusFirst">Select the first torrent</button>' : '<button class="btn primary" data-act="add">Add torrent</button>'}</div></div></div>`;
     return;
   }
   if (reload || !S.detailsCache || S.detailsCache.id !== t.id) {
@@ -308,6 +342,7 @@ $('#details').addEventListener('keydown', (e) => {
 const selectedIds = () => (S.selected.size ? [...S.selected] : S.focus ? [S.focus] : []);
 const actions = {
   add: () => openAdd(''),
+  focusFirst: () => { const t = visible()[0] || S.torrents[0]; if (!t) return; S.selected = new Set([t.id]); S.focus = t.id; S.detailsCache = null; renderList(false); renderDetails(true); },
   paste: async () => { let txt = ''; try { txt = await navigator.clipboard.readText(); } catch { /* permission */ } openAdd(txt); },
   pause: () => bulkState('pause'),
   resume: () => bulkState('resume'),
@@ -399,22 +434,30 @@ function confirmRemove(ids) {
 }
 
 // ---------- add dialog ----------
+function addProblem() {
+  const list = [['#add-path', 'path', { label: 'The save folder' }], ['#add-dl', 'number', { ...RANGES.limitKb, label: 'The download limit' }], ['#add-up', 'number', { ...RANGES.limitKb, label: 'The upload limit' }]];
+  if (!$('#add-goal-v').hidden) list.push(['#add-goal-v', 'number', { ...(addGoal.type === 'percent' ? RANGES.goalPercent : RANGES.goalGb), required: true, label: 'The goal' }]);
+  let first = '';
+  for (const [sel, kind, opts] of list) { const el = $(sel); el.dataset.guarded = '1'; const r = checkField(el, kind, opts); if (!r.ok && !first) first = r.message; }
+  return first;
+}
 function renderParse() {
   const raw = $('#add-magnet').value;
   const box = $('#add-parse');
   const ta = $('#add-magnet');
-  if (!raw.trim()) { box.innerHTML = ''; ta.classList.remove('invalid'); $('#add-submit').disabled = true; return null; }
+  const finish = (reason) => { const prob = reason || addProblem(); $('#add-submit').disabled = !!prob; $('#add-submit').title = prob ? `Fix this first: ${prob}` : ''; $('#add-why').textContent = prob ? `Add is off. ${prob}` : ''; };
+  if (!raw.trim()) { box.innerHTML = ''; ta.classList.remove('invalid'); finish('Paste a magnet link, an info hash or a .torrent address first.'); return null; }
   if (/^https?:\/\/\S+$/i.test(raw.trim())) {
     ta.classList.remove('invalid');
     box.innerHTML = `<div class="parse"><div class="cell" style="grid-column:1/-1"><b>Link to a .torrent file</b><span class="mono" style="word-break:break-all">${esc(raw.trim())}</span></div></div>`;
-    $('#add-submit').disabled = false;
-    return { url: raw.trim() };
+    finish('');
+    return $('#add-submit').disabled ? null : { url: raw.trim() };
   }
   const m = parseMagnet(raw);
   if (!m.ok) {
     ta.classList.remove('invalid'); void ta.offsetWidth; ta.classList.add('invalid');
     box.innerHTML = `<div class="err-msg">${icon(I.err)}${esc(m.error)}</div>`;
-    $('#add-submit').disabled = true;
+    finish(m.error);
     return null;
   }
   ta.classList.remove('invalid');
@@ -423,8 +466,8 @@ function renderParse() {
     <div class="cell"><b>Info hash</b><span class="mono">${esc((m.infoHash || m.infoHashV2 || '').slice(0, 20))}…</span></div>
     <div class="cell"><b>Trackers</b>${m.trackers.length}</div><div class="cell"><b>Web seeds</b>${m.webSeeds.length}</div><div class="cell"><b>Size</b>${m.length ? bytes(m.length) : 'Unknown yet'}</div></div>
     ${dup ? `<div class="err-msg" style="color:var(--up)">${icon(I.info)}This torrent is already in your list.</div>` : ''}`;
-  $('#add-submit').disabled = dup;
-  return m;
+  finish(dup ? 'This torrent is already in your list.' : '');
+  return $('#add-submit').disabled ? null : m;
 }
 // ---------- download goals (download part now, finish later) ----------
 let addGoal = { type: 'none', value: null };
@@ -436,6 +479,7 @@ function drawAddGoal() {
   if (addGoal.type === 'percent') { u.textContent = '%'; v.max = 99; v.step = 1; v.value = addGoal.value ?? 50; }
   if (addGoal.type === 'bytes') { u.textContent = 'GB'; v.removeAttribute('max'); v.step = 0.5; v.value = addGoal.value != null ? addGoal.value / 1073741824 : 10; }
   $('#add-goal-help').textContent = GOAL_HELP[addGoal.type];
+  renderParse();
 }
 $('#add-goal').onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; addGoal = { type: b.dataset.g, value: null }; drawAddGoal(); };
 const goalFromAdd = () => (addGoal.type === 'none' ? null : { type: addGoal.type, value: addGoal.type === 'percent' ? +$('#add-goal-v').value : Math.round(+$('#add-goal-v').value * 1073741824) });
@@ -455,6 +499,7 @@ function openAdd(text) {
 }
 const closeAdd = () => ($('#add-scrim').hidden = true);
 $('#add-magnet').addEventListener('input', renderParse);
+['#add-path', '#add-dl', '#add-up', '#add-goal-v'].forEach((id) => $(id).addEventListener('input', renderParse));
 $('#add-cancel').onclick = closeAdd;
 $('#add-browse').onclick = async () => { const p = await api.torrents.pickFolder(); if (p) $('#add-path').value = p; };
 $('#add-file').onclick = async () => {
@@ -534,7 +579,7 @@ addEventListener('drop', async (e) => {
 const menuUi = createMenu({ $ });
 const mi = (id, label, ic) => ({ label, icon: ic, keys: keysFor(id), keyspec: getCommand(id)?.keys || '', run: () => runCommand(id) });
 const LOCK_ICON = 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z';
-const lockItems = (target) => (window.__mqbLocks?.toggle ? [{ label: 'Lock this element', icon: LOCK_ICON, run: () => window.__mqbLocks.toggle(target?.closest?.('[id], .card, .row, button') || target) }] : []);
+const lockItems = (target) => (window.__mqbLocks?.toggle ? [{ label: 'Lock this element', icon: LOCK_ICON, run: () => window.__mqbLocks.toggle(target?.closest?.('[id]')?.id || target) }] : []);
 const openMenu = (x, y, items, opts) => menuUi.open(x, y, items, opts);
 const toggleDetails = () => { S.showDetails = !S.showDetails; $('#btn-details').setAttribute('aria-pressed', S.showDetails); renderDetails(true); };
 const toggleRegex = () => { S.regex = !S.regex; $('#btn-regex').setAttribute('aria-pressed', S.regex); renderAll(false); };
@@ -551,17 +596,34 @@ const H = {
 const runCommand = (id) => H[id]?.();
 const hasCommand = (id) => !!H[id] && !(id.startsWith('go-') && !document.getElementById(`tab-${id.slice(3)}`));
 
+const copyText = (t) => navigator.clipboard.writeText(t).catch(() => {});
+const placeLink = (el) => `${location.href.split('#')[0]}${whereFor(el)}`;
+const BLANK = '.app, .view, .wrap, .page, .main, .backdrop, .set-main, .set-shell, .toasts';
 addEventListener('contextmenu', (e) => {
-  if (e.defaultPrevented || e.target.closest('input, textarea, .row, .menu, .palette')) return;
+  const t = e.target instanceof Element ? e.target : document.body;
+  if (e.defaultPrevented || t.closest('.row, .menu')) return;
   e.preventDefault();
-  const tab = e.target.closest('.tab[data-view]');
-  if (tab) return openMenu(e.clientX, e.clientY, tabsUi.tabMenu(tab.dataset.view), { label: 'Tab menu', returnTo: tab });
-  openMenu(e.clientX, e.clientY, [
-    mi('add', 'Add torrent', I.magnet), mi('paste', 'Paste magnet', I.magnet), null,
-    mi('selectAll', 'Select all visible', I.all), mi('invertSelection', 'Invert selection', I.all), mi('selectNone', 'Select none', I.x), null,
-    mi('palette', 'Command palette', I.all), mi('notifications', 'Notifications', I.bell), mi('a11yMenu', 'Accessibility menu', I.info), mi('newTab', 'New tab catalogue', I.all),
-    ...lockItems(e.target),
-  ], { label: 'Page menu' });
+  let x = e.clientX; let y = e.clientY;
+  if (!x && !y) { const r = t.getBoundingClientRect(); x = r.left + 8; y = r.bottom; } // opened from the keyboard
+  const tab = t.closest('.tab[data-view]');
+  if (tab) return openMenu(x, y, tabsUi.tabMenu(tab.dataset.view), { label: 'Tab menu', returnTo: tab });
+  if (t === document.body || t.matches(BLANK)) {
+    return openMenu(x, y, [
+      mi('add', 'Add torrent', I.magnet), mi('paste', 'Paste magnet', I.magnet), null,
+      mi('selectAll', 'Select all visible', I.all), mi('invertSelection', 'Invert selection', I.all), mi('selectNone', 'Select none', I.x), null,
+      mi('palette', 'Command palette', I.all), mi('notifications', 'Notifications', I.bell), mi('a11yMenu', 'Accessibility menu', I.info), mi('newTab', 'New tab catalogue', I.all),
+      ...lockItems(t),
+    ], { label: 'Page menu' });
+  }
+  const editable = t.closest('input:not([type=password]), textarea');
+  const extra = editable && !editable.readOnly && !editable.disabled ? [
+    { label: 'Cut', icon: I.copy, run: () => { editable.focus(); document.execCommand('cut'); } },
+    { label: 'Paste', icon: I.copy, run: () => { editable.focus(); navigator.clipboard.readText().then((v) => document.execCommand('insertText', false, v)).catch(() => notify('info', 'Paste not allowed', 'Use Ctrl+V instead.')); } },
+  ] : [];
+  openMenu(x, y, [
+    ...genericItems({ el: t, icons: { copy: I.copy, link: I.magnet, info: I.info, edit: I.all, lock: LOCK_ICON }, copy: copyText, notify, explain: settingsUi.explainFor(t), link: placeLink }),
+    ...extra, null, mi('palette', 'Command palette', I.all), mi('a11yMenu', 'Accessibility menu', I.info),
+  ], { label: 'Element menu', returnTo: t.closest('button, input, select, textarea, a, [tabindex]') || undefined });
 });
 
 // ----- appearance, live from anywhere -----
@@ -585,35 +647,30 @@ const LIVE = [
   { id: 'seeding', label: 'Seeding', desc: 'Let finished torrents keep uploading', live: { toggle: true, on: () => $('#btn-seed').getAttribute('aria-pressed') === 'true', text: () => ($('#btn-seed').getAttribute('aria-pressed') === 'true' ? 'On' : 'Off'), change: () => $('#btn-seed').onclick() } },
   { id: 'alt', label: 'Alternative speed limits', desc: 'Switch to the alternative speed limits', live: { toggle: true, on: () => $('#btn-alt').getAttribute('aria-pressed') === 'true', text: () => ($('#btn-alt').getAttribute('aria-pressed') === 'true' ? 'On' : 'Off'), change: () => actions.toggleAlt() } },
 ];
-const LIVE_TARGET = { theme: ['Appearance', 'Theme'], motion: ['Appearance', 'Motion'], density: ['Appearance', 'Density'], textsize: ['Appearance', 'Text size'], seeding: null, alt: null, hc: ['Appearance', 'High contrast'], touch: ['Appearance', 'Larger touch targets'] };
+const LIVE_TARGET = { theme: ['Appearance', 'Theme'], motion: ['Accessibility', 'Motion'], density: ['Appearance', 'Density'], textsize: ['Accessibility', 'Text size'], seeding: null, alt: null, hc: ['Accessibility', 'High contrast'], touch: ['Accessibility', 'Larger touch targets'] };
 
 // ----- teleport to a Settings row -----
 const norm = (t) => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
 async function gotoSetting(cardTitle, rowLabel) {
   await switchView('settings');
   await new Promise((r) => setTimeout(r, 30));
-  const card = [...$('#settings').querySelectorAll('.card')].find((c) => norm(c.querySelector('h2')?.textContent) === norm(cardTitle));
-  const row = rowLabel && card ? [...card.querySelectorAll('.setting')].find((r) => norm(r.querySelector('label, .lbl, legend')?.textContent) === norm(rowLabel)) : null;
-  const target = row || card;
-  if (!target) return;
-  target.scrollIntoView({ block: 'center', behavior: document.documentElement.classList.contains('motion') ? 'smooth' : 'auto' });
-  target.classList.remove('pulse-hit'); void target.offsetWidth; target.classList.add('pulse-hit');
-  setTimeout(() => target.classList.remove('pulse-hit'), 3600);
-  const f = target.querySelector('input:not([type=hidden]), button:not(.info), select, textarea');
-  if (f) f.focus({ preventScroll: true }); else { target.tabIndex = -1; target.focus({ preventScroll: true }); }
+  settingsUi.reveal(settingsUi.findRow(cardTitle, rowLabel));
 }
 function settingsEntries() {
   const out = []; const seen = new Set();
   const liveNames = new Set(LIVE.map((l) => norm(l.label)));
-  $('#settings').querySelectorAll('.card').forEach((card) => {
-    const title = card.querySelector('h2')?.textContent.trim();
+  const root = $('#settings');
+  root.querySelectorAll('.set-main .card').forEach((card) => {
+    const title = card.dataset.card || card.querySelector(':scope > h2')?.firstChild?.textContent.trim();
     if (!title) return;
+    const tab = card.closest('[data-panel]')?.querySelector('.set-title')?.textContent || '';
     const add = (id, label, path, hay, run) => { if (seen.has(id)) return; seen.add(id); out.push({ id, kind: 'setting', label, path, hay, run }); };
-    add(`set:${title}`, title, 'Settings', card.querySelector(':scope > p')?.textContent || '', () => gotoSetting(title, null));
-    card.querySelectorAll('.setting').forEach((row) => {
-      const lab = row.querySelector('label, .lbl, legend')?.textContent.replace(/\s+/g, ' ').trim();
-      if (!lab || (liveNames.has(norm(lab)) && title === 'Appearance')) return;
-      add(`set:${title}:${lab}`, lab, `Settings › ${title}`, row.querySelector('.help')?.textContent || '', () => gotoSetting(title, lab));
+    add(`set:${title}`, title, `Settings › ${tab}`, card.querySelector(':scope > p')?.textContent || '', () => gotoSetting(title, null));
+    card.querySelectorAll('[data-sid]').forEach((row) => {
+      const lab = row.dataset.label;
+      if (!lab || (liveNames.has(norm(lab)) && (title === 'Appearance' || title === 'Accessibility'))) return;
+      const e = explanationById(row.dataset.sid);
+      add(`set:${title}:${lab}`, lab, `Settings › ${tab} › ${title}`, `${row.querySelector('.help')?.textContent || ''} ${e ? e.does : ''}`, () => gotoSetting(title, lab));
     });
   });
   return out;
@@ -628,6 +685,12 @@ function paletteEntries() {
   for (const v of tabsUi.available()) out.push({ id: `tab:${v}`, kind: 'tab', label: `Go to ${TAB_LABEL[v]}`, hay: DESTINATIONS[v]?.[1], keys: keyOf(tabCommandId(v)), run: () => switchView(v) });
   try { for (const [label, hint, fn] of [...featureCommands(FBASE), ...tourCommands(wizCtx)]) out.push({ id: `f:${label}`, kind: 'command', label, keys: hint || '', run: fn }); } catch { /* feature commands unavailable */ }
   FILTERS.forEach(([id, l]) => out.push({ id: `flt:${id}`, kind: 'command', label: `Show ${l}`, run: () => { S.filter = id; renderAll(true); switchView('transfers'); } }));
+  out.push({ id: 'cmd:dock-bottom', kind: 'command', label: 'Dock the details panel at the bottom', run: () => panels.setDock('bottom') });
+  out.push({ id: 'cmd:dock-right', kind: 'command', label: 'Dock the details panel on the right', run: () => panels.setDock('right') });
+  out.push({ id: 'cmd:reset-panels', kind: 'command', label: 'Reset panel sizes', run: () => panels.reset() });
+  out.push({ id: 'cmd:collapse-stats', kind: 'command', label: 'Collapse every statistics card', run: () => collapsibles.setAll(true) });
+  out.push({ id: 'cmd:expand-stats', kind: 'command', label: 'Expand every statistics card', run: () => collapsibles.setAll(false) });
+  out.push({ id: 'cmd:place-link', kind: 'command', label: 'Go to a place from a copied link', run: async () => { const t = await navigator.clipboard.readText().catch(() => ''); const ok = await teleportHash(t); if (!ok) notify('info', 'No place link on the clipboard', 'Use "Copy link to this place" from any right-click menu first.'); } });
   for (const f of FEATURES.filter((x) => x.render)) out.push({ id: `tool:${f.id}`, kind: 'tool', label: `Tools › ${f.title}`, hay: f.description || '', run: async () => { await switchView('tools'); renderTools($('#tools'), FBASE, f.id); } });
   for (const l of LIVE) {
     const t = LIVE_TARGET[l.id];
@@ -719,6 +782,9 @@ $('#btn-seed').onclick = async () => {
 $('#btn-paste').onclick = actions.paste;
 $('#btn-regex').onclick = toggleRegex;
 $('#btn-details').onclick = toggleDetails;
+$('#btn-dock').onclick = () => panels.setDock(panels.layout.details.dock === 'bottom' ? 'right' : 'bottom');
+$('#btn-filters').onclick = () => setFiltersCollapsed(!filtersCollapsed);
+$('#filter-note').addEventListener('click', (e) => { if (e.target.closest('#filter-show')) { setFiltersCollapsed(false); $('#search').focus(); } });
 $('#btn-select-all').onclick = actions.selectAll;
 $('#btn-select-menu').onclick = (e) => {
   const r = e.currentTarget.getBoundingClientRect();
@@ -743,6 +809,7 @@ document.querySelectorAll('[data-win]').forEach((b) => (b.onclick = () => api.wi
 $('#btn-bell').onclick = () => notifier.toggleDrawer();
 
 // ---------- views ----------
+addEventListener('mqb:open-tool', async (e) => { await switchView('tools'); renderTools($('#tools'), FBASE, e.detail?.id); });
 let MC = null;
 let F = null;
 function switchView(name) {
@@ -772,6 +839,51 @@ const confirmTwice = (btn, label = 'Press again to confirm') => { if (btn.datase
 const FBASE = { api, notify, esc, $, switchView, share: (ch, a) => window.mqb.share(ch, a), onEvent: (fn) => { engineListeners.push(fn); return () => { const i = engineListeners.indexOf(fn); if (i >= 0) engineListeners.splice(i, 1); }; }, t: (x) => (window.__mqbT ? window.__mqbT(x) : x), confirmTwice, refresh: () => refresh(), rerenderSettings: () => renderSettings() };
 // Tabs: every tab is open by default; closed tabs stay closed; see shell/tabs.js.
 const tabsUi = createTabs({ $, switchView, notify, menu: menuUi, attachRegexBuilder });
+
+// Settings tabs, panels, collapsible cards, update banner, quick add and deep links.
+const panels = createPanels({ $, announce });
+const settingsUi = createSettingsUi({ $, getSettings: () => S.settings, attachRegexBuilder, goto: (d) => (d === 'palette' ? openPalette() : switchView(d)), motion: () => document.documentElement.classList.contains('motion') });
+guardNumbers($('#settings'));
+const quickDeps = () => ({
+  call: (ch, ...a) => api.call(ch, ...a), notify, torrents: () => S.torrents, selected: () => [...S.selected], hosted: api.hosted,
+  pickFolder: () => api.torrents.pickFolder(), watchDir: () => S.watchDir || '', changed: () => { renderSettings(); },
+  openTool: async (id, title) => {
+    const host = document.createElement('div');
+    const scrim = document.createElement('div'); scrim.className = 'scrim'; scrim.id = 'qa-scrim';
+    scrim.innerHTML = `<div class="dialog qa-dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}" style="width:min(760px,100%);max-height:90vh;overflow:auto"><div id="qa-tool"></div><footer><button type="button" class="btn primary" id="qa-tool-done">Done</button></footer></div>`;
+    document.body.appendChild(scrim);
+    const opener = document.activeElement;
+    const close = () => { scrim.remove(); opener?.focus?.(); renderSettings(); };
+    scrim.querySelector('#qa-tool-done').onclick = close;
+    scrim.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    scrim.querySelector('#qa-tool-done').focus();
+    await renderTools(scrim.querySelector('#qa-tool'), FBASE, id);
+    scrim.querySelector('#tools-back')?.closest('.row2')?.remove();
+  },
+});
+async function teleport(w) {
+  if (!w) return false;
+  await switchView(w.view);
+  if (w.anchor?.type === 'sid') { await new Promise((r) => setTimeout(r, 30)); return settingsUi.reveal(settingsUi.findSid(w.anchor.value)); }
+  let el = null;
+  for (let i = 0; i < 15 && !el; i++) { el = w.anchor ? document.getElementById(w.anchor.value) : document.getElementById(`view-${w.view}`); if (!el) await new Promise((r) => setTimeout(r, 100)); }
+  if (!el) return false;
+  el = walkPath(el, w.path);
+  el.scrollIntoView({ block: 'center', behavior: document.documentElement.classList.contains('motion') ? 'smooth' : 'auto' });
+  el.classList.remove('pulse-hit'); void el.offsetWidth; el.classList.add('pulse-hit');
+  setTimeout(() => el.classList.remove('pulse-hit'), 3600);
+  return true;
+}
+const teleportHash = (h) => teleport(parseWhere(h, { views: TAB_ORDER }));
+addEventListener('hashchange', () => teleportHash(location.hash));
+window.__mqbTeleport = teleportHash;
+window.__mqbShell = { get settingsUi() { return settingsUi; }, get panels() { return panels; }, get updateBanner() { return updateBanner; } };
+const collapsibles = setupCollapsibles({ announce, summaries: { 'act-session': () => `${S.torrents.length} torrents`, 'act-engine': () => (S.engine.ok ? `${S.engine.name} running` : S.engine.error || 'Starting') } });
+const updateBanner = createUpdateBanner({
+  $, feature: api.feature ? (id, action, ...args) => api.feature(id, action, ...args) : null, onEvent: (fn) => FBASE.onEvent(fn), notify, announce, confirmTwice,
+  openUpdates: async () => { await switchView('tools'); renderTools($('#tools'), FBASE, 'auto-updates'); },
+});
+decorateEmptyStates({ $, clearNotifySearch: () => { const q = $('#drawer-q'); if (q) { q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); } }, go: (d) => { if (d.startsWith('settings:downloads')) { gotoSetting('Downloads', 'Notifications'); notifier.closeDrawer(); } else if (d === 'settings:machines') { switchView('settings').then(() => settingsUi.showTab('machines')); } else switchView(d); } });
 
 // Onboarding wizard and guided tour (src/renderer/onboarding.js, tour.js).
 const wizCtx = { api, notify, $, switchView, refresh: () => refresh(), t: (x) => (window.__mqbT ? window.__mqbT(x) : x), applyAppearance };
@@ -816,54 +928,102 @@ function renderActivity() {
 }
 
 // ---------- settings ----------
-const infoBtn = (text) => `<button class="info" type="button" aria-label="About this setting" title="${esc(text)}" data-info="${esc(text)}">${icon(I.info)}</button>`;
 const sw = (id, on, label) => `<button class="switch" role="switch" id="${id}" aria-checked="${!!on}" aria-label="${esc(label)}"></button>`;
+const segHtml = (attrs, val, opts) => `<div class="seg" ${attrs} role="group">${opts.map(([v, l, dis]) => `<button type="button" data-v="${v}" aria-pressed="${val === v}" ${dis ? `disabled title="${esc(dis)}"` : ''}>${l}</button>`).join('')}</div>`;
+const PROVIDER_NAMES = [['multipass', 'Multipass'], ['virtualbox', 'VirtualBox'], ['vmware', 'VMware'], ['hyperv', 'Hyper-V'], ['sandbox', 'Windows Sandbox']];
 let settingsRun = Promise.resolve();
 function renderSettings() { settingsRun = settingsRun.catch(() => {}).then(doRenderSettings); return settingsRun; }
+async function listCounts() {
+  const out = {};
+  try { const r = await api.call('rss:get'); out.feeds = r.config.feeds.length; out.rules = r.config.rules.length; } catch { out.feeds = 0; out.rules = 0; }
+  try { const r = await api.call('speed:get'); out.speed = r.rules.length; } catch { out.speed = 0; }
+  try { out.watch = (await api.call('auto:get')).watchDir || ''; } catch { out.watch = ''; }
+  try { out.scheduled = (JSON.parse(localStorage.getItem('mqb.f.scheduled-settings.rules') || '[]') || []).length; } catch { out.scheduled = 0; }
+  S.watchDir = out.watch;
+  out.cats = [...new Set(S.torrents.map((t) => t.category).filter(Boolean))];
+  out.tags = [...new Set(S.torrents.flatMap((t) => t.tags || []))];
+  return out;
+}
 async function doRenderSettings() {
   const s = S.settings = await api.settings.get();
-  const lim = (v) => (v > 0 ? Math.round(v / 1024) : '');
+  const a = s.appearance || {};
+  const lim = (v) => (v > 0 ? Math.round(v / 1024) : 0);
   const ACCENTS = ['#7C5CFF', '#00B3A4', '#FF8A3D', '#3D7BFF', '#E0457B'];
   const ftp = await api.ftp.status().catch(() => null);
+  const L = await listCounts();
+  const prov = provenanceOf(S.info);
+  const lay = panels.layout;
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const listRow = (k, help) => { const m = LIST_KINDS.find((x) => x.kind === k); return `<div class="setting"><span class="lbl">${esc(m.label)}</span><p class="help">${help}</p><div class="ctl"><button type="button" class="btn plus" data-qa="${k}" aria-label="${esc(m.plus)}" title="${esc(m.plus)}">${icon('M12 5v14M5 12h14')}Add</button>${m.where ? `<button type="button" class="btn ghost" data-open="${m.where}">Open</button>` : ''}</div></div>`; };
+  const mach = s.machines || {};
+  let tools = null; if (!api.hosted && api.machines) { try { tools = await api.machines.tools(); } catch { tools = {}; } }
+  const provOk = (p) => ({ multipass: tools?.multipass || tools?.autoInstall, virtualbox: tools?.virtualbox || tools?.autoInstall, vmware: tools?.vmware, hyperv: tools?.hyperv, sandbox: tools?.sandbox }[p]);
+  const machineCard = !api.hosted && api.machines ? `<div class="card" data-tab="machines"><h2>Download machines</h2><p>Throwaway Ubuntu or Windows machines that run torrents so only finished files reach your computer. Changes apply to the next torrent you add.</p>
+    <div class="setting"><span class="lbl">One machine or many</span><p class="help">One per download keeps torrents apart. A shared machine is faster for many small downloads.</p><div class="ctl">${segHtml('data-mc="mode"', mach.mode, [['per-download', 'One per download'], ['shared', 'One shared machine']])}</div></div>
+    <div class="setting"><span class="lbl">System</span><p class="help">The operating system inside the machine.</p><div class="ctl">${segHtml('data-mc="os"', mach.os, [['ubuntu', 'Ubuntu'], ['windows', 'Windows 11', mach.provider === 'multipass' ? 'Multipass only makes Ubuntu machines' : '']])}</div></div>
+    <div class="setting"><span class="lbl">After the download</span><p class="help">Disposable machines delete themselves once the files are copied out.</p><div class="ctl">${segHtml('data-mc="keep"', mach.disposable ? 'dispose' : 'keep', [['dispose', 'Delete it'], ['keep', 'Keep it', mach.provider === 'sandbox' ? 'Windows Sandbox is always wiped' : '']])}</div></div>
+    <div class="setting"><span class="lbl">NordVPN inside the download machine</span><p class="help">Connects to a P2P server and turns on its kill switch.</p><div class="ctl">${sw('set-mc-vpn', mach.nordvpn, 'NordVPN inside the download machine')}</div></div>
+    <div class="setting"><span class="lbl">Provider</span><p class="help">${provOk(mach.provider) ? 'Ready on this computer.' : 'This provider is not installed yet; some are installed for you.'}</p><div class="ctl">${segHtml('data-mc="provider"', mach.provider, PROVIDER_NAMES.map(([v, l]) => [v, l, provOk(v) ? '' : 'Not available on this computer']))}</div></div>
+    <div class="setting"><span class="lbl">Download images automatically</span><p class="help">Fetches the system image in the background before your first download needs it.</p><div class="ctl">${sw('set-mc-prefetch', mach.prefetch !== false, 'Download images automatically')}</div></div>
+    <div class="setting"><label for="set-mc-token">NordVPN access token</label><p class="help">${s.machineVpn?.hasToken ? 'A token is saved. Type to replace it.' : 'Nord Account, NordVPN, Access token. Used by Ubuntu machines.'}</p><div class="ctl"><input class="field" id="set-mc-token" type="password" autocomplete="off" spellcheck="false"></div></div>
+    <div class="setting" data-label="NordVPN service credentials"><span class="lbl">NordVPN service credentials</span><p class="help">${s.machineVpn?.hasService ? 'Saved. Type to replace them.' : 'Manual setup username and password. Used by Windows machines.'}</p><div class="ctl"><label class="sr-only" for="set-mc-suser">Service username</label><input class="field" id="set-mc-suser" autocomplete="off" placeholder="Username" style="min-width:150px"><label class="sr-only" for="set-mc-spass">Service password</label><input class="field" id="set-mc-spass" type="password" autocomplete="off" placeholder="Password" style="min-width:150px"></div></div>
+    <div class="setting"><label for="set-mc-country">NordVPN country</label><p class="help">Optional. Empty uses the fastest P2P server.</p><div class="ctl"><input class="field" id="set-mc-country" value="${esc(s.machineVpn?.country || '')}" placeholder="Canada"><button class="btn primary" type="button" id="set-mc-save">Save</button></div></div>
+  </div>` : '';
   $('#settings').innerHTML = `
-  <div class="card"><h2>Downloads</h2><p>Where new torrents go and how they start.</p>
-    <div class="setting"><label for="set-path">Default save folder ${infoBtn('New torrents are saved here unless you pick another folder when adding.')}</label><p class="help">Used for every new torrent.</p><div class="ctl"><input class="field" id="set-path" value="${esc(s.savePath)}">${api.hosted ? '' : '<button class="btn" id="set-path-browse">Browse</button>'}</div></div>
-    <div class="setting"><span class="lbl">Add torrents paused ${infoBtn('When on, new torrents wait until you press Resume.')}</span><p class="help">Gives you time to pick files first.</p><div class="ctl">${sw('set-paused', s.addPaused, 'Add torrents paused')}</div></div>
-    <div class="setting"><span class="lbl">Notifications ${infoBtn('Shows a system notification when a download finishes.')}</span><p class="help">Toasts in the window always appear.</p><div class="ctl">${sw('set-notify', s.notifications, 'Notifications')}</div></div>
+  <div class="card" data-tab="general"><h2>General</h2><p>The name this app shows for itself.</p>
+    <div class="setting"><label for="set-name">App name</label><p class="help">Shown in the title bar, window title, tray, notifications, About and the command palette. Empty means ${esc(SHIPPED)}.</p><div class="ctl"><input class="field" id="set-name" maxlength="60" value="${esc(a.displayName || '')}" placeholder="${esc(SHIPPED)}"><button class="btn" type="button" id="set-name-reset" ${a.displayName ? '' : 'disabled'}>Reset</button></div></div>
   </div>
-  <div class="card"><h2>Speed</h2><p>Global limits. Leave empty for unlimited.</p>
-    <div class="setting"><label for="set-dl">Download limit (KB/s) ${infoBtn('Caps the total download speed across all torrents.')}</label><p class="help">Unlimited when empty.</p><div class="ctl"><input class="field" style="min-width:140px" id="set-dl" type="number" min="0" value="${lim(s.limits.dl)}"></div></div>
-    <div class="setting"><label for="set-up">Upload limit (KB/s) ${infoBtn('Caps the total upload speed. Keep some upload for healthy swarms.')}</label><p class="help">Unlimited when empty.</p><div class="ctl"><input class="field" style="min-width:140px" id="set-up" type="number" min="0" value="${lim(s.limits.up)}"><button class="btn" id="set-lim-save">Apply</button></div></div>
+  <div class="card"><h2>Downloads</h2><p>Where new torrents go and how they start.</p>
+    <div class="setting"><label for="set-path">Default save folder</label><p class="help">Used for every new torrent. Typed and browsed paths are checked the same way.</p><div class="ctl"><input class="field" id="set-path" value="${esc(s.savePath)}">${api.hosted ? '' : '<button class="btn" id="set-path-browse">Browse</button>'}</div></div>
+    <div class="setting"><span class="lbl">Add torrents paused</span><p class="help">Gives you time to pick files first.</p><div class="ctl">${sw('set-paused', s.addPaused, 'Add torrents paused')}</div></div>
+    <div class="setting"><span class="lbl">Notifications</span><p class="help">Toasts in the window always appear.</p><div class="ctl">${sw('set-notify', s.notifications, 'Notifications')}</div></div>
+  </div>
+  <div class="card"><h2>Lists</h2><p>Everything Settings can point you at, with an Add button right here.</p>
+    ${listRow('rss-feed', L.feeds ? plural(L.feeds, 'feed', 'feeds') + ' followed.' : 'No feeds yet. Add one to see new items.')}
+    ${listRow('rss-rule', L.rules ? plural(L.rules, 'rule', 'rules') + ' saved.' : 'No download rules yet.')}
+    ${listRow('speed-rule', L.speed ? plural(L.speed, 'rule', 'rules') + ' saved.' : 'No smart speed rules yet.')}
+    ${listRow('category', L.cats.length ? `In use: ${esc(L.cats.slice(0, 5).join(', '))}${L.cats.length > 5 ? ' and more' : ''}.` : 'No categories yet. They come from your torrents.')}
+    ${listRow('tag', L.tags.length ? `In use: ${esc(L.tags.slice(0, 5).join(', '))}${L.tags.length > 5 ? ' and more' : ''}.` : 'No tags yet.')}
+    ${listRow('tracker', 'Added to a torrent you pick.')}
+    ${listRow('watch-folder', L.watch ? `Watching <span class="mono">${esc(L.watch)}</span>.` : 'No watched folder set.')}
+    ${listRow('scheduled', L.scheduled ? plural(L.scheduled, 'rule', 'rules') + ' saved.' : 'No scheduled rules yet.')}
+  </div>
+  <div class="card"><h2>Speed</h2><p>Global limits. The slider's left end, or an empty box, means unlimited.</p>
+    <div class="setting"><label for="set-dl">Download limit (KB/s)</label><p class="help">Unlimited when empty.</p><div class="ctl">${limitControl({ id: 'set-dl', valueKb: lim(s.limits.dl), label: 'Download limit' })}</div></div>
+    <div class="setting"><label for="set-up">Upload limit (KB/s)</label><p class="help">Unlimited when empty.</p><div class="ctl">${limitControl({ id: 'set-up', valueKb: lim(s.limits.up), label: 'Upload limit' })}<button class="btn primary" id="set-lim-save">Apply</button></div></div>
   </div>
   <div class="card" id="set-engine"><h2>Engine</h2><p>The built-in engine works out of the box. Or drive a qBittorrent (for example qbittorrent-nox built from this repository) through its Web API.</p>
-    <div class="setting"><span class="lbl">Engine ${infoBtn('Switching engines restarts the connection. Torrents stay in each engine.')}</span><p class="help">Now: ${esc(S.engine.name)}${S.engine.version ? ` ${esc(S.engine.version)}` : ''}</p><div class="ctl"><div class="seg" id="set-engine-seg"><button data-engine="builtin" aria-pressed="${s.engine === 'builtin'}">Built-in</button><button data-engine="qbittorrent" aria-pressed="${s.engine === 'qbittorrent'}">qBittorrent Web API</button></div></div></div>
+    <div class="setting"><span class="lbl">Engine</span><p class="help">Now: ${esc(S.engine.name)}${S.engine.version ? ` ${esc(S.engine.version)}` : ''}</p><div class="ctl"><div class="seg" id="set-engine-seg"><button data-engine="builtin" aria-pressed="${s.engine === 'builtin'}">Built-in</button><button data-engine="qbittorrent" aria-pressed="${s.engine === 'qbittorrent'}">qBittorrent Web API</button></div></div></div>
     <div id="qbt-fields" ${s.engine === 'qbittorrent' ? '' : 'hidden'}>
-      <div class="setting"><label for="qbt-url">Web UI address ${infoBtn('Address of the qBittorrent Web UI, including the port.')}</label><p class="help">For example http://127.0.0.1:8080</p><div class="ctl"><input class="field" id="qbt-url" value="${esc(s.qbt.url)}"></div></div>
+      <div class="setting"><label for="qbt-url">Web UI address</label><p class="help">For example http://127.0.0.1:8080</p><div class="ctl"><input class="field" id="qbt-url" value="${esc(s.qbt.url)}"></div></div>
       <div class="setting"><label for="qbt-user">Username</label><p class="help">The Web UI account.</p><div class="ctl"><input class="field" id="qbt-user" value="${esc(s.qbt.username)}" autocomplete="username"></div></div>
-      <div class="setting"><label for="qbt-pass">Password ${infoBtn('Stored encrypted with your system keychain. Never shown again.')}</label><p class="help">${s.qbt.hasPassword ? 'A password is saved. Type to replace it.' : 'Not saved yet.'}</p><div class="ctl"><input class="field" id="qbt-pass" type="password" autocomplete="current-password"></div></div>
+      <div class="setting"><label for="qbt-pass">Password</label><p class="help">${s.qbt.hasPassword ? 'A password is saved. Type to replace it.' : 'Not saved yet.'}</p><div class="ctl"><input class="field" id="qbt-pass" type="password" autocomplete="current-password"></div></div>
       <div class="setting"><span class="lbl">Connection</span><p class="help" id="qbt-result"></p><div class="ctl"><button class="btn" id="qbt-test">Test connection</button><button class="btn primary" id="qbt-save">Save and connect</button></div></div>
     </div>
   </div>
   ${api.hosted ? `<div class="card" id="set-ftp"><h2>FTP harvest</h2><p>Download finished files from any device on your network with an FTP client.</p>
-    ${ftp ? `<div class="setting"><span class="lbl">FTP server ${infoBtn('Serves the download folder over FTP on your LAN.')}</span><p class="help">${ftp.running ? `Running at <span class="mono">${esc(ftp.url)}</span>` : 'Stopped'}</p><div class="ctl">${sw('ftp-on', ftp.enabled, 'FTP server')}</div></div>
-    <div class="setting"><span class="lbl">Read only ${infoBtn('When on, FTP clients can list and download but never change or delete files.')}</span><p class="help">Recommended.</p><div class="ctl">${sw('ftp-ro', ftp.readOnly, 'Read only')}</div></div>
-    <div class="setting"><label for="ftp-host">Address for FTP clients ${infoBtn('FTP clients connect back to this address for file transfers. It is detected from the address you used to open this page.')}</label><p class="help">Detected: ${esc(ftp.detectedHost || 'not yet')}. Leave empty to use the detected address.</p><div class="ctl"><input class="field" id="ftp-host" style="min-width:180px" value="${esc(ftp.publicHost || '')}" placeholder="${esc(ftp.detectedHost || '192.168.1.20')}"><button class="btn" id="ftp-host-save">Apply</button></div></div>
+    ${ftp ? `<div class="setting"><span class="lbl">FTP server</span><p class="help">${ftp.running ? `Running at <span class="mono">${esc(ftp.url)}</span>` : 'Stopped'}</p><div class="ctl">${sw('ftp-on', ftp.enabled, 'FTP server')}</div></div>
+    <div class="setting"><span class="lbl">Read only</span><p class="help">Recommended.</p><div class="ctl">${sw('ftp-ro', ftp.readOnly, 'Read only')}</div></div>
+    <div class="setting"><label for="ftp-host">Address for FTP clients</label><p class="help">Detected: ${esc(ftp.detectedHost || 'not yet')}. Leave empty to use the detected address.</p><div class="ctl"><input class="field" id="ftp-host" style="min-width:180px" value="${esc(ftp.publicHost || '')}" placeholder="${esc(ftp.detectedHost || '192.168.1.20')}"><button class="btn" id="ftp-host-save">Apply</button></div></div>
     <div class="setting"><span class="lbl">Sign-in</span><p class="help">Use your owner account name and password. Passive ports ${esc(ftp.pasvRange)}.</p><div class="ctl"><button class="btn" id="ftp-copy">${icon(I.copy)}Copy FTP URL</button></div></div>` : '<p>FTP status is unavailable.</p>'}
-  </div>` : `<div class="card"><h2>Magnet links</h2><p>Open magnet links from your browser straight into Material qBittorrent.</p>
-    <div class="setting"><span class="lbl">Default app for magnet links ${infoBtn('Registers this app as the handler for magnet: links on this computer.')}</span><p class="help">${s.isMagnetHandler ? 'This app opens magnet links.' : 'Another app (or none) opens magnet links right now.'}</p><div class="ctl">${sw('set-magnet', s.isMagnetHandler, 'Default app for magnet links')}</div></div>
+  </div>` : `<div class="card"><h2>Magnet links</h2><p>Open magnet links from your browser straight into ${esc(brandName(a))}.</p>
+    <div class="setting"><span class="lbl">Default app for magnet links</span><p class="help">${s.isMagnetHandler ? 'This app opens magnet links.' : 'Another app (or none) opens magnet links right now.'}</p><div class="ctl">${sw('set-magnet', s.isMagnetHandler, 'Default app for magnet links')}</div></div>
   </div>`}
+  ${machineCard}
   <div class="card"><h2>Appearance</h2><p>Make it yours.</p>
-    <div class="setting"><span class="lbl">Accent colour</span><p class="help">Used for buttons, progress and highlights.</p><div class="ctl"><div class="swatches">${ACCENTS.map((c) => `<button class="swatch" style="background:${c}" data-accent="${c}" aria-label="Accent ${c}" aria-pressed="${s.appearance.accent.toLowerCase() === c.toLowerCase()}"></button>`).join('')}<input type="color" id="set-accent-custom" value="${esc(s.appearance.accent)}" aria-label="Custom accent colour" style="width:44px;height:34px;border:0;background:none"></div></div></div>
-    <div class="setting"><span class="lbl">Theme</span><p class="help">Follow the system, or pick one.</p><div class="ctl"><div class="seg" data-seg="theme">${['system', 'dark', 'light'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.theme === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
-    <div class="setting"><span class="lbl">Motion ${infoBtn('System follows your reduced-motion preference. Off stills every animation.')}</span><p class="help">Animations and transitions.</p><div class="ctl"><div class="seg" data-seg="motion">${['system', 'on', 'off'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.motion === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
-    <div class="setting"><label for="set-textsize">Text size</label><p class="help">Makes all text and controls larger or smaller, from 85% up to 200%.</p><div class="ctl"><input type="range" id="set-textsize" min="85" max="200" step="5" value="${s.appearance.textSize ?? 100}" aria-valuetext="${s.appearance.textSize ?? 100}%"><span class="mono" id="set-textsize-v">${s.appearance.textSize ?? 100}%</span></div></div>
-    <div class="setting"><span class="lbl" id="hc-l">High contrast ${infoBtn('Stronger borders and text colours for easier reading.')}</span><p class="help">Uses brighter text and heavier outlines.</p><div class="ctl">${sw('set-hc', s.appearance.highContrast, 'High contrast')}</div></div>
-    <div class="setting"><span class="lbl">Larger touch targets ${infoBtn('Makes buttons, tabs and rows bigger so they are easier to hit.')}</span><p class="help">Good for touch screens and shaky hands.</p><div class="ctl">${sw('set-touch', s.appearance.largeTargets, 'Larger touch targets')}</div></div>
-    <div class="setting"><label for="set-name">App name</label><p class="help">Shown in the title bar and the window title.</p><div class="ctl"><input class="field" id="set-name" value="${esc(s.appearance.displayName || '')}" placeholder="Material qBittorrent"></div></div>
-    <div class="setting"><span class="lbl">Sounds</span><p class="help">Short sounds for added, finished and failed.</p><div class="ctl">${sw('set-sounds', s.appearance.sounds !== false, 'Sounds')}<input type="range" id="set-volume" min="0" max="100" value="${s.appearance.volume ?? 60}" aria-label="Volume"></div></div>
-    <div class="setting"><span class="lbl">Density</span><p class="help">Row height in the transfer list.</p><div class="ctl"><div class="seg" data-seg="density">${['comfortable', 'compact'].map((v) => `<button data-v="${v}" aria-pressed="${s.appearance.density === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
+    <div class="setting"><span class="lbl">Accent colour</span><p class="help">Used for buttons, progress and highlights.</p><div class="ctl"><div class="swatches">${ACCENTS.map((c) => `<button class="swatch" style="background:${c}" data-accent="${c}" aria-label="Accent ${c}" aria-pressed="${a.accent.toLowerCase() === c.toLowerCase()}"></button>`).join('')}<input type="color" id="set-accent-custom" value="${esc(a.accent)}" aria-label="Custom accent colour" style="width:44px;height:34px;border:0;background:none"></div></div></div>
+    <div class="setting"><span class="lbl">Theme</span><p class="help">Follow the system, or pick one.</p><div class="ctl"><div class="seg" data-seg="theme">${['system', 'dark', 'light'].map((v) => `<button data-v="${v}" aria-pressed="${a.theme === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
+    <div class="setting"><span class="lbl">Density</span><p class="help">Row height in the transfer list.</p><div class="ctl"><div class="seg" data-seg="density">${['comfortable', 'compact'].map((v) => `<button data-v="${v}" aria-pressed="${a.density === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
+    <div class="setting"><span class="lbl">Panel layout</span><p class="help">Details panel: ${lay.details.dock === 'bottom' ? `bottom, ${lay.details.h} px tall` : `right, ${lay.details.w} px wide`}. Notification centre: ${lay.drawer.w} px wide. Drag a panel edge or use the arrow keys on it to resize.</p><div class="ctl"><div class="seg" data-dock>${[['right', 'Dock right'], ['bottom', 'Dock bottom']].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${lay.details.dock === v}">${l}</button>`).join('')}</div><button class="btn" type="button" id="set-panels-reset">Reset sizes</button></div></div>
   </div>
-  <div class="card"><h2>About</h2><dl class="kv"><dt>Version</dt><dd>${esc(S.info?.version)}</dd><dt>Built</dt><dd>${esc(S.info?.builtAt || 'Development build')}</dd><dt>Source</dt><dd class="mono">${esc(S.info?.sourceCommit || 'local checkout')}</dd><dt>Licence</dt><dd>GPL-2.0-or-later, based on qBittorrent</dd></dl></div>`;
+  <div class="card"><h2>Accessibility</h2><p>Sizing, contrast, motion and sound.</p>
+    <div class="setting"><label for="set-textsize">Text size</label><p class="help">Makes all text and controls larger or smaller, from 85% up to 200%.</p><div class="ctl">${rangeControl({ id: 'set-textsize', value: clampText(a.textSize ?? 100), min: 85, max: 200, step: 5, unit: '%', label: 'Text size' })}</div></div>
+    <div class="setting"><span class="lbl">High contrast</span><p class="help">Uses brighter text and heavier outlines.</p><div class="ctl">${sw('set-hc', a.highContrast, 'High contrast')}</div></div>
+    <div class="setting"><span class="lbl">Larger touch targets</span><p class="help">Good for touch screens and shaky hands.</p><div class="ctl">${sw('set-touch', a.largeTargets, 'Larger touch targets')}</div></div>
+    <div class="setting"><span class="lbl">Motion</span><p class="help">Animations and transitions.</p><div class="ctl"><div class="seg" data-seg="motion">${['system', 'on', 'off'].map((v) => `<button data-v="${v}" aria-pressed="${a.motion === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div></div></div>
+    <div class="setting"><span class="lbl">Sounds</span><p class="help">Short sounds for added, finished and failed.</p><div class="ctl">${sw('set-sounds', a.sounds !== false, 'Sounds')}${rangeControl({ id: 'set-volume', value: a.volume ?? 60, min: 0, max: 100, step: 5, unit: '%', label: 'Volume' })}</div></div>
+  </div>
+  <div class="card" data-tab="about"><h2>About</h2><dl class="kv"><dt>App</dt><dd data-brand>${esc(brandName(a))}</dd><dt>Version</dt><dd>${esc(prov.version || 'unavailable')}</dd><dt>Code name</dt><dd>${esc(prov.codeName || 'none recorded for this build')}</dd><dt>Build</dt><dd class="mono" title="${esc(prov.commitFull || '')}">${esc(prov.commit || 'local checkout, no build record')}</dd><dt>Updated</dt><dd>${esc(prov.updated || 'unavailable (development build)')}</dd><dt>Licence</dt><dd>GPL-2.0-or-later, based on qBittorrent</dd></dl><footer style="justify-content:flex-start"><button class="btn" type="button" id="about-copy">${icon(I.copy)}Copy build details</button></footer></div>`;
   wireSettings();
   if (api.hosted && api.vpn) {
     const anchor = document.createElement('div');
@@ -878,8 +1038,22 @@ async function doRenderSettings() {
   const vc = document.createElement('div');
   vc.className = 'card';
   vc.id = 'set-vocab';
+  vc.dataset.tab = 'general';
   $('#settings').appendChild(vc);
   drawVocabCard();
+  wireRich($('#settings'));
+  guardExternal($('#settings'));
+  settingsUi.organize($('#settings'));
+  applyVocab($('#settings'));
+}
+// Validation for forms whose markup belongs to other modules (VPN, rotation).
+function guardExternal(root) {
+  const g = (fields, buttons) => guard({ root, fields, buttons });
+  if (root.querySelector('#vpn-dns')) g([{ sel: '#vpn-dns', kind: 'dns', optional: true }], ['#vpn-dns-save']);
+  if (root.querySelector('#vpn-subnet')) g([{ sel: '#vpn-subnet', kind: 'cidr', opts: { label: 'Subnet' } }], ['#vpn-subnet-add']);
+  if (root.querySelector('#vpn-port')) g([{ sel: '#vpn-port', kind: 'port' }], ['#vpn-port-add']);
+  if (root.querySelector('#vpn-token')) g([{ sel: '#vpn-token', kind: 'secret', opts: { label: 'The access token', min: 16 } }], ['#vpn-token-save']);
+  for (const [id, max] of [['#rot-gb', 100000], ['#rot-min', 525600]]) { const el = root.querySelector(id); if (el) { el.min = 0; el.max = max; } }
 }
 // States: none (no file), loaded (N entries), invalid (why), confirm (replace?).
 const vocabUi = { kind: 'none', reason: '', pending: null };
@@ -903,17 +1077,25 @@ function drawVocabCard() {
   $('#vc-keep') && ($('#vc-keep').onclick = () => { vocabUi.kind = vocab.entries ? 'loaded' : 'none'; vocabUi.pending = null; drawVocabCard(); $('#vc-up')?.focus(); });
 }
 function wireSettings() {
+  const root = $('#settings');
   const set = async (patch) => { S.settings = await api.settings.set(patch); applyAppearance(S.settings.appearance); };
   const toggle = (id, fn) => { const b = $(`#${id}`); if (b) b.onclick = async () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); await fn(v); }; };
-  $('#set-path').onchange = (e) => set({ savePath: e.target.value }).then(() => notify('ok', 'Save folder updated', e.target.value));
-  $('#set-path-browse') && ($('#set-path-browse').onclick = async () => { const p = await api.torrents.pickFolder(); if (p) { $('#set-path').value = p; set({ savePath: p }); } });
+  // Path: typed or browsed, one rule. Saved only when valid.
+  const path = $('#set-path');
+  const savePath = (val) => { const r = checkField(path, 'path', { required: true, label: 'The save folder' }); if (r.ok) set({ savePath: val.trim() }).then(() => notify('ok', 'Save folder updated', val.trim())); };
+  path.oninput = () => checkField(path, 'path', { required: true, label: 'The save folder' });
+  path.onchange = (e) => savePath(e.target.value);
+  $('#set-path-browse') && ($('#set-path-browse').onclick = async () => { const p = await api.torrents.pickFolder(); if (p) { path.value = p; savePath(p); } });
   toggle('set-paused', (v) => set({ addPaused: v }));
   toggle('set-notify', (v) => set({ notifications: v }));
   toggle('set-magnet', async (v) => { await set({ magnetHandler: v }); notify(S.settings.isMagnetHandler === v ? 'ok' : 'bad', v ? 'Magnet links registered' : 'Magnet links released', S.settings.isMagnetHandler === v ? 'Your system will use this choice.' : 'The system did not accept the change.'); renderSettings(); });
   toggle('ftp-on', async (v) => { const r = await api.ftp.set({ enabled: v }); notify(r?.running === v ? 'ok' : 'bad', v ? 'FTP server started' : 'FTP server stopped', r?.url || r?.error || ''); renderSettings(); });
   toggle('ftp-ro', (v) => api.ftp.set({ readOnly: v }));
+  if ($('#ftp-host')) guard({ root, fields: [{ sel: '#ftp-host', kind: 'host', optional: true, opts: { label: 'The FTP address' } }], buttons: ['#ftp-host-save'] });
   $('#ftp-host-save') && ($('#ftp-host-save').onclick = async () => { const r = await api.ftp.set({ publicHost: $('#ftp-host').value.trim() }); notify(r?.running ? 'ok' : 'bad', 'FTP address saved', r?.url || r?.error || ''); renderSettings(); });
   $('#ftp-copy') && ($('#ftp-copy').onclick = async () => { const f = await api.ftp.status(); await navigator.clipboard.writeText(f.url).catch(() => {}); notify('ok', 'FTP URL copied', f.url); });
+  guard({ root, fields: [{ sel: '#set-dl', kind: 'number', optional: true, opts: { ...RANGES.limitKb, label: 'The download limit' } }, { sel: '#set-up', kind: 'number', optional: true, opts: { ...RANGES.limitKb, label: 'The upload limit' } }], buttons: ['#set-lim-save'] });
+  $('#set-dl').dataset.guarded = $('#set-up').dataset.guarded = '1';
   $('#set-lim-save').onclick = () => { const k = (id) => (+$(id).value > 0 ? +$(id).value * 1024 : -1); set({ limits: { dl: k('#set-dl'), up: k('#set-up') } }).then(() => notify('ok', 'Speed limits applied', '')); };
   $('#set-engine-seg').onclick = async (e) => {
     const b = e.target.closest('[data-engine]'); if (!b) return;
@@ -921,19 +1103,49 @@ function wireSettings() {
     await set({ engine: 'builtin' }); notify('ok', 'Switched engine', 'Built-in engine'); refresh(); renderSettings();
   };
   const qbtVals = () => ({ url: $('#qbt-url').value.trim(), username: $('#qbt-user').value, password: $('#qbt-pass').value });
+  guard({ root, fields: [{ sel: '#qbt-url', kind: 'url', opts: { label: 'The Web UI address' } }, { sel: '#qbt-user', kind: 'name', opts: { label: 'The username', max: 100 } }], buttons: ['#qbt-test', '#qbt-save'] });
   $('#qbt-test') && ($('#qbt-test').onclick = async () => { const r = await api.engine.testQbt(qbtVals()); const el = $('#qbt-result'); el.className = `help result ${r.ok ? 'ok' : 'bad'}`; el.textContent = r.ok ? `Connected to qBittorrent ${r.version}` : r.error; });
   $('#qbt-save') && ($('#qbt-save').onclick = async () => { await set({ engine: 'qbittorrent', qbt: qbtVals() }); refresh(); renderSettings(); });
+  // Download machines, in place.
+  root.querySelectorAll('[data-mc]').forEach((g) => (g.onclick = async (e) => {
+    const b = e.target.closest('[data-v]'); if (!b || b.disabled) return;
+    const k = g.dataset.mc; const v = b.dataset.v;
+    await api.machines.setOptions(k === 'keep' ? { disposable: v === 'dispose' } : { [k]: v });
+    renderSettings();
+  }));
+  toggle('set-mc-vpn', async (v) => { await api.machines.setOptions({ nordvpn: v }); renderSettings(); });
+  toggle('set-mc-prefetch', (v) => api.images.prefetch(v));
+  if ($('#set-mc-save')) {
+    guard({ root, fields: [{ sel: '#set-mc-token', kind: 'secret', optional: true, opts: { label: 'The access token', min: 16 } }, { sel: '#set-mc-suser', kind: 'name', optional: true, opts: { label: 'The service username', max: 100 } }, { sel: '#set-mc-spass', kind: 'secret', optional: true, opts: { label: 'The service password', min: 8 } }, { sel: '#set-mc-country', kind: 'name', optional: true, opts: { label: 'The country', max: 60 } }], buttons: ['#set-mc-save'] });
+    $('#set-mc-save').onclick = async () => { await api.machines.setVpn({ token: $('#set-mc-token').value, serviceUser: $('#set-mc-suser').value, servicePass: $('#set-mc-spass').value, country: $('#set-mc-country').value }); notify('ok', 'NordVPN details saved', 'New download machines connect automatically.'); renderSettings(); };
+  }
+  // Lists: quick add and open.
+  root.addEventListener('click', (e) => {
+    const q = e.target.closest('[data-qa]');
+    if (q) return openQuickAdd(q.dataset.qa, quickDeps(), q);
+    const o = e.target.closest('[data-open]');
+    if (o) switchView(o.dataset.open);
+  });
   document.querySelectorAll('[data-accent]').forEach((b) => (b.onclick = () => set({ appearance: { accent: b.dataset.accent } }).then(renderSettings)));
   $('#set-accent-custom').onchange = (e) => set({ appearance: { accent: e.target.value } }).then(renderSettings);
   document.querySelectorAll('[data-seg]').forEach((g) => (g.onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); set({ appearance: { [g.dataset.seg]: b.dataset.v } }); }));
-  document.querySelectorAll('[data-info]').forEach((b) => (b.onclick = () => notify('info', 'About this setting', b.dataset.info)));
-  $('#set-textsize').oninput = (e) => { $('#set-textsize-v').textContent = `${e.target.value}%`; applyAppearance({ ...S.settings.appearance, textSize: +e.target.value }); };
-  $('#set-textsize').onchange = (e) => set({ appearance: { textSize: +e.target.value } });
-  $('#set-name').onchange = (e) => set({ appearance: { displayName: e.target.value.trim() } });
+  root.querySelector('[data-dock]').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; panels.setDock(b.dataset.v); renderSettings(); };
+  $('#set-panels-reset').onclick = () => { panels.reset(); renderSettings(); notify('ok', 'Panel sizes reset', 'The details panel is docked on the right at its default size.'); };
+  // Text size: slider and number box, live preview, saved when valid.
+  const ts = $('#set-textsize'); ts.dataset.guarded = '1';
+  ts.oninput = (e) => { const r = checkField(ts, 'number', { ...RANGES.textSize, label: 'Text size', required: true }); if (r.ok) applyAppearance({ ...S.settings.appearance, textSize: r.value }); };
+  ts.onchange = () => { const r = checkField(ts, 'number', { ...RANGES.textSize, label: 'Text size', required: true }); if (r.ok) set({ appearance: { textSize: r.value } }); };
+  // App name: validated, applied everywhere, one-action reset.
+  const nm = $('#set-name');
+  nm.oninput = () => { checkField(nm, 'name', { required: false, max: 60, label: 'The name' }); };
+  nm.onchange = () => { const r = checkField(nm, 'name', { required: false, max: 60, label: 'The name' }); if (r.ok) set({ appearance: { displayName: r.value } }).then(() => { notify('ok', r.value ? 'App name changed' : 'App name reset', r.value || SHIPPED); renderSettings(); }); };
+  $('#set-name-reset').onclick = () => set({ appearance: { displayName: '' } }).then(() => { notify('ok', 'App name reset', SHIPPED); renderSettings(); });
   toggle('set-sounds', (v) => set({ appearance: { sounds: v } }));
   toggle('set-hc', (v) => set({ appearance: { highContrast: v } }));
   toggle('set-touch', (v) => set({ appearance: { largeTargets: v } }));
-  $('#set-volume').onchange = (e) => set({ appearance: { volume: +e.target.value } }).then(() => Sound.play('add'));
+  const vol = $('#set-volume'); vol.dataset.guarded = '1';
+  vol.onchange = (e) => { const r = checkField(vol, 'number', { ...RANGES.volume, label: 'Volume', required: true }); if (r.ok) set({ appearance: { volume: r.value } }).then(() => Sound.play('add')); };
+  $('#about-copy').onclick = async () => { const p = provenanceOf(S.info); const t = [brandName(S.settings.appearance), p.version, p.codeName, p.commitFull && `build ${p.commitFull}`, `Updated ${p.updated || 'unavailable'}`].filter(Boolean).join('\n'); await navigator.clipboard.writeText(t).catch(() => {}); notify('ok', 'Build details copied', ''); };
 }
 
 // ---------- engine events ----------
@@ -992,7 +1204,12 @@ function renderAll(animate) {
   const l = S.stats.limits || {};
   $('#st-limits').textContent = l.dl > 0 || l.up > 0 ? `Limits ↓${l.dl > 0 ? speed(l.dl) : '∞'} ↑${l.up > 0 ? speed(l.up) : '∞'}` : 'No speed limits';
   $('#st-engine').textContent = S.engine.ok ? S.engine.name : S.engine.error ? 'Engine stopped' : 'Starting engine';
-  $('#st-version').textContent = `· v${S.info?.version ?? ''}${S.info?.builtAt ? ` · updated ${new Date(S.info.builtAt).toLocaleDateString()}` : ' · development build'}`;
+  const pv = provenanceOf(S.info || {});
+  const stv = $('#st-version');
+  const line = `· ${statusLine(pv)}`;
+  if (stv.textContent !== line) { stv.textContent = line; stv.title = pv.commitFull ? `Build ${pv.commitFull}` : 'No build record: this looks like a development build.'; }
+  renderFilterNote();
+  collapsibles.refresh();
   $('#st-dot').classList.toggle('bad', !S.engine.ok);
   drawSeries($('#spark'), 160, 26, [{ color: '--accent', data: S.history.slice(-60).map((h) => h.dl) }, { color: '--up', data: S.history.slice(-60).map((h) => h.up) }]);
   if ($('#view-activity').classList.contains('active')) renderActivity();
@@ -1085,6 +1302,7 @@ window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, moti
   S.settings = await api.settings.get();
   applyAppearance(S.settings.appearance);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyAppearance(S.settings.appearance));
+  if (api.hosted) document.documentElement.dataset.hosted = '1';
   if (api.hosted) { $('#tab-machines').remove(); document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true)); $('#btn-logout').hidden = false; $('#btn-logout').onclick = api.logout; }
   if (S.info.platform === 'darwin') document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true));
   tabsUi.init();
@@ -1094,6 +1312,7 @@ window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, moti
   api.call('auto:get').then((a) => $('#btn-alt').setAttribute('aria-pressed', !!(a?.altEnabled || a?.altActive))).catch(() => {});
   setInterval(refresh, 1000);
   if (api.hosted) { updateVpnBanner(api); setInterval(() => updateVpnBanner(api), 5000); document.getElementById('vpn-banner').addEventListener('click', (e) => { if (e.target.closest('[data-go-vpn]')) { switchView('settings'); setTimeout(() => document.getElementById('set-vpn')?.scrollIntoView({ behavior: 'smooth' }), 300); } }); }
+  if (location.hash.includes('where=')) teleportHash(location.hash);
   const pending = await api.ready();
   for (const item of pending || []) (item.kind === 'magnet' ? magnetCaught(item) : addTorrentPath(item.path));
   if (!pending?.length) startOnboarding(wizCtx);

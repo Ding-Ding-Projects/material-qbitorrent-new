@@ -1,10 +1,14 @@
 // RSS, search, execution log, automation settings, backups, torrent creator,
 // help (changelog, docs, shortcuts) and the guided tour.
+import { limitControl, rangeControl, timeWindow, wireRich } from './shell/richctl.js';
+import { guard, checkField } from './shell/guard.js';
+import { RANGES } from './shell/validate.js';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const info = (t) => `<button class="info" type="button" aria-label="About this setting" title="${esc(t)}" data-info="${esc(t)}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16v-5m0-3h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18"/></svg></button>`;
 const sw = (id, on, label) => `<button class="switch" role="switch" id="${id}" aria-checked="${!!on}" aria-label="${esc(label)}"></button>`;
 const row = (label, help, ctl, tip = '') => `<div class="setting"><span class="lbl">${label} ${tip ? info(tip) : ''}</span><p class="help">${help}</p><div class="ctl">${ctl}</div></div>`;
 const bytes = (n) => { n = +n || 0; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return `${n.toFixed(n < 10 && i ? 1 : 0)} ${u[i]}`; };
+const empty = (title, body, acts = '') => `<div class="empty" style="padding:28px 12px"><div><h2 style="font-size:20px">${esc(title)}</h2><p>${esc(body)}</p>${acts ? `<div class="acts">${acts}</div>` : ''}</div></div>`;
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const esc2 = esc;
 
@@ -20,13 +24,13 @@ export function setupFeatures(ctx) {
     const el = document.createElement('div');
     el.innerHTML = `
     <div class="card" id="set-auto"><h2>Automation</h2><p>Share limits, the download queue, alternative speeds and a watched folder.</p>
-      ${row('Stop seeding at ratio', '0 means no limit. For example 2 stops after uploading twice the size.', `<input class="field" style="min-width:110px" id="au-ratio" type="number" step="0.1" min="0" value="${a.maxRatio}">`, 'Like qBittorrent\'s share ratio limit.')}
-      ${row('Stop seeding after (minutes)', '0 means no limit.', `<input class="field" style="min-width:110px" id="au-mins" type="number" min="0" value="${a.maxSeedMinutes}">`)}
+      ${row('Stop seeding at ratio', '0 means no limit. For example 2 stops after uploading twice the size.', rangeControl({ id: 'au-ratio', value: a.maxRatio, min: 0, max: 10, numMax: RANGES.ratio.max, step: 0.1, label: 'Stop seeding at ratio', emptyText: '' }), 'Like qBittorrent\'s share ratio limit.')}
+      ${row('Stop seeding after (minutes)', '0 means no limit.', rangeControl({ id: 'au-mins', value: a.maxSeedMinutes, min: 0, max: 1440, numMax: RANGES.minutes.max, step: 15, unit: 'min', label: 'Stop seeding after' }))}
       ${row('When a limit is reached', 'Pause keeps the files and the torrent. Remove keeps the files and drops the torrent.', `<div class="seg" id="au-action">${['pause', 'remove'].map((v) => `<button data-v="${v}" aria-pressed="${a.limitAction === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div>`)}
-      ${row('Download at most', 'Torrents beyond this wait in the queue. 0 means no limit.', `<input class="field" style="min-width:110px" id="au-queue" type="number" min="0" value="${a.maxActiveDownloads}"> <span>at once</span>`, 'The qBittorrent engine uses its own queue settings.')}
+      ${row('Download at most', 'Torrents beyond this wait in the queue. 0 means no limit.', rangeControl({ id: 'au-queue', value: a.maxActiveDownloads, min: 0, max: 20, numMax: RANGES.queue.max, step: 1, unit: 'at once', label: 'Download at most' }), 'The qBittorrent engine uses its own queue settings.')}
       ${row('Alternative speed limits', `${a.altActive ? '<b style="color:var(--up)">Active now.</b> ' : ''}Slower limits you can switch on, or schedule.`, `${sw('au-alt', a.altEnabled, 'Alternative speed limits')}`)}
-      ${row('Alternative limits (KB/s)', 'Download / upload while alternative limits are on.', `<input class="field" style="min-width:100px" id="au-altdl" type="number" min="1" value="${kb(a.altLimits.dl)}" aria-label="Alternative download limit"><input class="field" style="min-width:100px" id="au-altup" type="number" min="1" value="${kb(a.altLimits.up)}" aria-label="Alternative upload limit">`)}
-      ${row('Schedule', `Turn alternative limits on automatically.${a.scheduleActive ? ' <b style="color:var(--up)">In the scheduled window now.</b>' : ''}`, `${sw('au-sched', a.schedule.enabled, 'Use the schedule')}<input class="field" style="min-width:110px" id="au-from" type="time" value="${esc(a.schedule.from)}" aria-label="From"><input class="field" style="min-width:110px" id="au-to" type="time" value="${esc(a.schedule.to)}" aria-label="To">`)}
+      ${row('Alternative limits (KB/s)', 'Download / upload while alternative limits are on.', `${limitControl({ id: 'au-altdl', valueKb: kb(a.altLimits.dl), label: 'Alternative download limit', minKb: 1 })}${limitControl({ id: 'au-altup', valueKb: kb(a.altLimits.up), label: 'Alternative upload limit', minKb: 1 })}`)}
+      ${row('Schedule', `Turn alternative limits on automatically.${a.scheduleActive ? ' <b style="color:var(--up)">In the scheduled window now.</b>' : ''}`, `${sw('au-sched', a.schedule.enabled, 'Use the schedule')}${timeWindow({ fromId: 'au-from', toId: 'au-to', from: a.schedule.from, to: a.schedule.to })}`)}
       ${row('Days', 'Days the schedule applies.', `<div class="chips" id="au-days">${DAYS.map((d, i) => `<button class="chip" data-d="${i}" aria-pressed="${a.schedule.days.includes(i)}">${d}</button>`).join('')}</div>`)}
       ${row('Watched folder', 'Any .torrent file saved here is added automatically, then renamed to .added.', `<input class="field" id="au-watch" value="${esc(a.watchDir)}" placeholder="${api.hosted ? '/downloads/watch' : 'Choose a folder'}">${api.hosted ? '' : '<button class="btn" id="au-watch-browse">Browse</button>'}`)}
       ${row('Default download goal', 'New torrents stop part-way and pause; press Resume to finish the rest. Each torrent can change it.', `<div class="seg" id="au-goal">${[['none', 'Everything'], ['percent', 'Percent'], ['bytes', 'Gigabytes']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${(a.defaultGoal?.type || 'none') === v}">${l}</button>`).join('')}</div><input class="field" style="min-width:90px;width:100px" id="au-goal-v" type="number" min="0.5" step="0.5" aria-label="Default goal amount" value="${a.defaultGoal ? (a.defaultGoal.type === 'percent' ? a.defaultGoal.value : a.defaultGoal.value / 1073741824) : ''}">`, 'For example 50 percent, or 10 gigabytes. Downloaded data is always kept.')}
@@ -47,6 +51,19 @@ export function setupFeatures(ctx) {
     </div>`;
     host.append(...el.children);
     await renderSpeedRules(host);
+    wireRich(host);
+    const dayCheck = () => (host.querySelectorAll('#au-days [aria-pressed="true"]').length || !$('#au-sched') || $('#au-sched').getAttribute('aria-checked') !== 'true' ? '' : 'Pick at least one day, or turn the schedule off.');
+    const gs = guard({ root: host, reasonLabel: 'Save is off', buttons: ['#au-save'], fields: [
+      { sel: '#au-ratio', kind: 'number', opts: { ...RANGES.ratio, label: 'The ratio' } }, { sel: '#au-mins', kind: 'number', opts: { ...RANGES.minutes, label: 'The seeding time' } },
+      { sel: '#au-queue', kind: 'number', opts: { ...RANGES.queue, label: 'The download count' } },
+      { sel: '#au-altdl', kind: 'number', opts: { ...RANGES.altKb, label: 'The alternative download limit' } }, { sel: '#au-altup', kind: 'number', opts: { ...RANGES.altKb, label: 'The alternative upload limit' } },
+      { sel: '#au-from', kind: 'time', opts: { label: 'The start time' } }, { sel: '#au-to', kind: 'time', opts: { label: 'The end time' } },
+      { sel: '#au-watch', kind: 'path', optional: true, opts: { label: 'The watched folder' } },
+    ] });
+    host.querySelectorAll('#au-ratio, #au-mins, #au-queue, #au-altdl, #au-altup, #au-watch, #au-goal-v').forEach((n) => { n.dataset.guarded = '1'; });
+    const goalCheck = () => { const v = $('#au-goal-v'); const t = $('#au-goal [aria-pressed="true"]').dataset.v; if (t === 'none' || !v.value.trim()) return checkField(v, 'number', { emptyOk: true, label: 'The goal' }); return checkField(v, 'number', { ...(t === 'percent' ? RANGES.goalPercent : RANGES.goalGb), required: true, label: 'The goal' }); };
+    $('#au-goal-v').addEventListener('input', goalCheck);
+    host.querySelector('#au-days').addEventListener('click', () => { const m = dayCheck(); $('#au-save').disabled = !!m || !!gs.problem(); $('#au-save').title = m; });
 
     const toggle = (id, fn) => { const b = $(`#${id}`); if (b) b.onclick = async () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); await fn(v); }; };
     toggle('au-alt', (v) => call('auto:set', { altEnabled: v }).then(() => notify('ok', v ? 'Alternative speed limits on' : 'Alternative speed limits off', '')));
@@ -63,6 +80,7 @@ export function setupFeatures(ctx) {
     $('#au-days').onclick = (e) => { const b = e.target.closest('[data-d]'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };
     $('#au-watch-browse') && ($('#au-watch-browse').onclick = async () => { const p = await api.torrents.pickFolder(); if (p) $('#au-watch').value = p; });
     $('#au-save').onclick = async () => {
+      if (!goalCheck().ok) return $('#au-goal-v').focus();
       const num = (id) => Math.max(0, +$(id).value || 0);
       await call('auto:set', {
         maxRatio: num('#au-ratio'), maxSeedMinutes: Math.round(num('#au-mins')), maxActiveDownloads: Math.round(num('#au-queue')),
@@ -119,18 +137,18 @@ export function setupFeatures(ctx) {
       ${sp.rules.map((r) => `<div class="item" style="display:flex;gap:10px;align-items:center;margin-bottom:6px;${sp.active.includes(r.name) ? 'outline:2px solid var(--up)' : ''}"><span style="flex:1;min-width:0"><b>${esc(r.name)}</b> <small style="color:var(--muted)">${esc(WHEN[r.when?.type] || '')}</small><br><small>${esc(describe(r))}</small></span>${sw(`sr-on-${btoa(unescape(encodeURIComponent(r.name))).replace(/=/g, '')}`, r.enabled, `Enable ${r.name}`).replace('<button', `<button data-srtoggle="${esc(r.name)}"`)}<button class="btn" data-sredit="${esc(r.name)}">Edit</button><button class="iconbtn" data-srdel="${esc(r.name)}" aria-label="Delete rule ${esc(r.name)}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('') || '<p style="color:var(--muted)">No rules yet. Add one below.</p>'}
       <h3 style="margin:18px 0 8px">Add or edit a rule</h3>
       <div class="grid2">
-        <label>Name<input class="field" id="sr-name" style="width:100%" placeholder="Gaming time"></label>
-        <label>When<select class="field" id="sr-type" style="width:100%">${Object.entries(WHEN).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+        <label data-sid="smart-speed-limits.rule-name" data-label="Rule name">Name<input class="field" id="sr-name" style="width:100%" placeholder="Gaming time"></label>
+        <label data-sid="smart-speed-limits.when" data-label="When">When<select class="field" id="sr-type" style="width:100%">${Object.entries(WHEN).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
       </div>
       <div id="sr-cond" style="margin-top:10px"></div>
       <div class="grid2" style="margin-top:10px">
-        <label>Download cap (KB/s, 0 = no cap)<input class="field" id="sr-dl" type="number" min="0" style="width:100%" value="500"></label>
-        <label>Upload cap (KB/s, 0 = no cap)<input class="field" id="sr-up" type="number" min="0" style="width:100%" value="100"></label>
+        <label data-sid="smart-speed-limits.download-cap" data-label="Download cap">Download cap (KB/s, 0 = no cap)<input class="field" id="sr-dl" type="number" min="0" style="width:100%" value="500"></label>
+        <label data-sid="smart-speed-limits.upload-cap" data-label="Upload cap">Upload cap (KB/s, 0 = no cap)<input class="field" id="sr-up" type="number" min="0" style="width:100%" value="100"></label>
       </div>
       <footer style="justify-content:flex-start"><button class="btn primary" id="sr-save">Save rule</button></footer>
       <h3 style="margin:18px 0 8px">Home Assistant</h3>
       <p class="help">${sp.ha.connected ? `Connected to ${esc(sp.ha.url)}.` : 'Connect Home Assistant to use its people, devices and helpers in rules. Create a long-lived access token in your Home Assistant profile.'}</p>
-      <div class="row2"><label class="sr-only" for="ha-url">Home Assistant address</label><input class="field" id="ha-url" placeholder="http://homeassistant.local:8123" value="${esc(sp.ha.url)}"><label class="sr-only" for="ha-token">Long-lived access token</label><input class="field" id="ha-token" type="password" placeholder="${sp.ha.connected ? 'Saved. Type to replace.' : 'Long-lived access token'}" autocomplete="off"><button class="btn" id="ha-connect">Connect</button></div>`;
+      <div class="row2"><label class="fldlbl" for="ha-url" data-sid="smart-speed-limits.home-assistant-address" data-label="Home Assistant address">Home Assistant address</label><input class="field" id="ha-url" placeholder="http://homeassistant.local:8123" value="${esc(sp.ha.url)}"><label class="fldlbl" for="ha-token" data-sid="smart-speed-limits.home-assistant-access-token" data-label="Home Assistant access token">Long-lived access token</label><input class="field" id="ha-token" type="password" placeholder="${sp.ha.connected ? 'Saved. Type to replace.' : 'Long-lived access token'}" autocomplete="off"><button class="btn" id="ha-connect">Connect</button></div>`;
     host.appendChild(el);
     const cond = (type, w = {}) => {
       const box = el.querySelector('#sr-cond');
@@ -145,6 +163,8 @@ export function setupFeatures(ctx) {
     };
     el.querySelector('#sr-type').onchange = (e) => cond(e.target.value);
     cond('schedule');
+    guard({ root: el, reasonLabel: 'Save is off', buttons: ['#sr-save'], fields: [{ sel: '#sr-name', kind: 'name', opts: { label: 'The rule name' } }, { sel: '#sr-dl', kind: 'number', opts: { ...RANGES.limitKb, label: 'The download cap' } }, { sel: '#sr-up', kind: 'number', opts: { ...RANGES.limitKb, label: 'The upload cap' } }] });
+    guard({ root: el, reasonLabel: 'Connect is off', buttons: ['#ha-connect'], fields: [{ sel: '#ha-url', kind: 'url', opts: { label: 'The Home Assistant address' } }] });
     el.querySelector('#sr-save').onclick = async () => {
       const type = el.querySelector('#sr-type').value;
       const v = (id) => el.querySelector(id)?.value;
@@ -181,14 +201,14 @@ export function setupFeatures(ctx) {
     <div class="card"><h2>RSS feeds</h2><p>Follow feeds and download new items automatically with rules.</p>
       <div class="row2"><label class="sr-only" for="rss-url">Feed address</label><input class="field" id="rss-url" placeholder="https://example.org/feed.xml"><button class="btn primary" id="rss-add">Add feed</button><button class="btn" id="rss-refresh">Refresh all</button></div>
       ${row('Auto-download with rules', 'New items that match a rule are added right away.', sw('rss-auto', config.autoDownload, 'Auto-download'))}
-      ${row('Check every (minutes)', 'How often feeds are refreshed.', `<input class="field" style="min-width:100px" id="rss-every" type="number" min="5" value="${config.refreshMinutes}">`)}
+      ${row('Check every (minutes)', 'How often feeds are refreshed.', rangeControl({ id: 'rss-every', value: config.refreshMinutes, min: 5, max: 240, numMax: RANGES.rssMinutes.max, step: 5, unit: 'min', label: 'Check every' }))}
     </div>
     <div class="grid2" style="grid-template-columns:minmax(260px,1fr) 2fr">
-      <div class="card"><h2>Feeds</h2>${feeds.length ? feeds.map((f) => `<div class="item" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;${f.url === sel ? 'outline:2px solid var(--accent)' : ''}"><button class="btn ghost" style="flex:1;justify-content:flex-start;height:auto;padding:6px 8px;text-align:left" data-feed="${esc(f.url)}">${esc(f.name || f.url)}<br><small style="color:var(--muted);font-weight:400">${state[f.url]?.error ? `Error: ${esc(state[f.url].error)}` : `${state[f.url]?.items?.length ?? 0} items`}</small></button><button class="iconbtn" data-rmfeed="${esc(f.url)}" aria-label="Remove feed"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('') : '<p style="color:var(--muted)">No feeds yet. Add one above.</p>'}</div>
-      <div class="card"><h2>${esc(st?.title || 'Items')}</h2>${st?.items?.length ? st.items.slice(0, 100).map((it) => `<div class="item" style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><span style="flex:1;min-width:0"><b style="display:block;word-break:break-word">${esc(it.title)}</b><small style="color:var(--muted)">${esc(it.date)}${it.size ? ` · ${bytes(it.size)}` : ''}</small></span><button class="btn" data-dl="${esc(it.link)}">Download</button></div>`).join('') : '<p style="color:var(--muted)">Pick a feed to see its items.</p>'}</div>
+      <div class="card"><h2>Feeds</h2>${feeds.length ? feeds.map((f) => `<div class="item" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;${f.url === sel ? 'outline:2px solid var(--accent)' : ''}"><button class="btn ghost" style="flex:1;justify-content:flex-start;height:auto;padding:6px 8px;text-align:left" data-feed="${esc(f.url)}">${esc(f.name || f.url)}<br><small style="color:var(--muted);font-weight:400">${state[f.url]?.error ? `Error: ${esc(state[f.url].error)}` : `${state[f.url]?.items?.length ?? 0} items`}</small></button><button class="iconbtn" data-rmfeed="${esc(f.url)}" aria-label="Remove feed"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('') : empty('No feeds yet', 'Add a feed address above and its items show up here.', '<button class="btn primary" type="button" id="rss-first">Add your first feed</button>')}</div>
+      <div class="card"><h2>${esc(st?.title || 'Items')}</h2>${st?.items?.length ? st.items.slice(0, 100).map((it) => `<div class="item" style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><span style="flex:1;min-width:0"><b style="display:block;word-break:break-word">${esc(it.title)}</b><small style="color:var(--muted)">${esc(it.date)}${it.size ? ` · ${bytes(it.size)}` : ''}</small></span><button class="btn" data-dl="${esc(it.link)}">Download</button></div>`).join('') : (feeds.length ? empty('No items to show', st?.error ? `This feed could not be read: ${st.error}` : 'This feed has no items yet, or it has not been refreshed.', '<button class="btn" type="button" id="rss-refresh2">Refresh all feeds</button>') : empty('Nothing to read yet', 'Items appear here once you follow a feed.'))}</div>
     </div>
     <div class="card"><h2>Download rules</h2><p>Patterns are regular expressions, matched without case. Leave "must not contain" empty to skip it.</p>
-      ${config.rules.map((r) => `<div class="item" style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><span style="flex:1"><b>${esc(r.name)}</b> ${r.enabled ? '' : '<span class="state paused">off</span>'}<br><small class="mono">+ ${esc(r.mustContain || '(anything)')}${r.mustNotContain ? `  − ${esc(r.mustNotContain)}` : ''}${r.category ? ` → ${esc(r.category)}` : ''}</small></span><button class="btn" data-editrule="${esc(r.name)}">Edit</button><button class="iconbtn" data-rmrule="${esc(r.name)}" aria-label="Delete rule"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('') || '<p style="color:var(--muted)">No rules yet.</p>'}
+      ${config.rules.map((r) => `<div class="item" style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><span style="flex:1"><b>${esc(r.name)}</b> ${r.enabled ? '' : '<span class="state paused">off</span>'}<br><small class="mono">+ ${esc(r.mustContain || '(anything)')}${r.mustNotContain ? `  − ${esc(r.mustNotContain)}` : ''}${r.category ? ` → ${esc(r.category)}` : ''}</small></span><button class="btn" data-editrule="${esc(r.name)}">Edit</button><button class="iconbtn" data-rmrule="${esc(r.name)}" aria-label="Delete rule"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('') || empty('No download rules yet', 'A rule downloads feed items by pattern. Fill in the form below to write the first one.', '<button class="btn" type="button" id="rule-first">Write the first rule</button>')}
       <div class="grid2" style="margin-top:12px">
         <label>Name<input class="field" id="rr-name" style="width:100%"></label><label>Must contain<input class="field mono" id="rr-must" style="width:100%" placeholder="ubuntu.*desktop"></label>
         <label>Must not contain<input class="field mono" id="rr-not" style="width:100%" placeholder="beta|rc"></label><label>Category<input class="field" id="rr-cat" style="width:100%"></label>
@@ -204,11 +224,17 @@ export function setupFeatures(ctx) {
       const hits = all.filter((i) => (!re || re.test(i.title)) && !(not && not.test(i.title)));
       $('#rr-test').textContent = re || not ? `Matches ${hits.length} of ${all.length} current items${hits[0] ? `, for example "${hits[0].title}"` : ''}.` : '';
     };
+    guard({ root: host, reasonLabel: 'Add is off', buttons: ['#rss-add'], fields: [{ sel: '#rss-url', kind: 'url', opts: { label: 'The feed address' } }] });
+    guard({ root: host, reasonLabel: 'Save is off', buttons: ['#rr-save'], fields: [{ sel: '#rr-name', kind: 'name', opts: { label: 'The rule name' } }, { sel: '#rr-must', kind: 'regex', optional: true, opts: { label: '"Must contain"' } }, { sel: '#rr-not', kind: 'regex', optional: true, opts: { label: '"Must not contain"' } }, { sel: '#rr-cat', kind: 'name', optional: true, opts: { label: 'The category', max: 40 } }, { sel: '#rr-path', kind: 'path', optional: true, opts: { label: 'The save folder' } }] });
+    $('#rss-first') && ($('#rss-first').onclick = () => $('#rss-url').focus());
+    $('#rule-first') && ($('#rule-first').onclick = () => $('#rr-name').focus());
+    $('#rss-refresh2') && ($('#rss-refresh2').onclick = () => $('#rss-refresh').click());
     ['#rr-must', '#rr-not'].forEach((id) => { $(id).oninput = testRule; ctx.attachRegexBuilder?.($(id), { sample: () => Object.values(state).flatMap((s) => s.items || []).map((i) => i.title) }); });
     $('#rss-add').onclick = async () => { const r = await call('rss:add-feed', { url: $('#rss-url').value.trim() }); notify(r.ok ? 'ok' : 'bad', r.ok ? 'Feed added' : 'Could not add the feed', r.error || r.warning || `${r.title || ''} · ${r.items ?? 0} items`); rssSel = $('#rss-url').value.trim(); renderRss(); };
     $('#rss-refresh').onclick = async () => { notify('info', 'Refreshing feeds…', ''); await call('rss:refresh'); renderRss(); };
     $('#rss-auto').onclick = async () => { const b = $('#rss-auto'); const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); await call('rss:set', { autoDownload: v }); };
-    $('#rss-every').onchange = (e) => call('rss:set', { refreshMinutes: Math.max(5, +e.target.value || 30) });
+    wireRich(host);
+    $('#rss-every').onchange = (e) => !checkField(e.target, 'number', { ...RANGES.rssMinutes, required: true, label: 'The interval' }).ok ? null : call('rss:set', { refreshMinutes: Math.max(5, +e.target.value || 30) });
     host.querySelectorAll('[data-feed]').forEach((b) => (b.onclick = () => { rssSel = b.dataset.feed; renderRss(); }));
     host.querySelectorAll('[data-rmfeed]').forEach((b) => (b.onclick = async () => { await call('rss:remove-feed', { url: b.dataset.rmfeed }); renderRss(); }));
     host.querySelectorAll('[data-dl]').forEach((b) => (b.onclick = async () => { const r = await call('rss:download', { link: b.dataset.dl }); notify(r.ok ? 'ok' : 'bad', r.ok ? 'Added from RSS' : 'Could not add', r.error || ''); }));
@@ -238,7 +264,8 @@ export function setupFeatures(ctx) {
       <form class="row2" id="sr-form"><label class="sr-only" for="sr-q">Search</label><input class="field" id="sr-q" placeholder="Search torrents" style="flex:3 1 300px"><select class="field" id="sr-cat" aria-label="Category" style="min-width:150px">${['all', 'movies', 'tv', 'music', 'games', 'anime', 'software', 'pictures', 'books'].map((c) => `<option>${c}</option>`).join('')}</select><button class="btn primary" type="submit">Search</button><button class="btn" type="button" id="sr-stop">Stop</button></form>
       ${enabled.length ? '' : '<p class="err-msg">No search plugins are enabled. Install one below.</p>'}
       <div class="row2"><label class="sr-only" for="sr-plugin">Plugin address</label><input class="field" id="sr-plugin" placeholder="https://…/plugin.py"><button class="btn" id="sr-install">Install plugin</button></div></div>
-      <div class="card"><h2 id="sr-title">Results</h2><div id="sr-results"><p style="color:var(--muted)">Nothing searched yet.</p></div></div>`;
+      <div class="card"><h2 id="sr-title">Results</h2><div id="sr-results">${empty('Nothing searched yet', 'Type what you are looking for above and press Search. Results from your enabled plugins appear here.', '<button class="btn primary" type="button" id="sr-first">Start a search</button>')}</div></div>`;
+    $('#sr-first').onclick = () => $('#sr-q').focus();
     $('#sr-install').onclick = async () => { const r = await call('search:install-plugin', { url: $('#sr-plugin').value.trim() }); notify(r.ok ? 'ok' : 'bad', r.ok ? 'Plugin installing' : 'Could not install', r.error || 'It appears once qBittorrent has fetched it.'); };
     $('#sr-stop').onclick = () => { clearInterval(searchTimer); if (searchId != null) call('search:stop', { id: searchId }); };
     $('#sr-form').onsubmit = async (e) => {
@@ -251,7 +278,8 @@ export function setupFeatures(ctx) {
         const res = await call('search:results', { id: searchId });
         const items = (res.results || []).sort((a, b) => (b.nbSeeders || 0) - (a.nbSeeders || 0));
         $('#sr-title').textContent = `Results · ${items.length}${res.status === 'Running' ? ' · searching…' : ''}`;
-        $('#sr-results').innerHTML = items.slice(0, 300).map((it) => `<div class="item" style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><span style="flex:1;min-width:0"><b style="display:block;word-break:break-word">${esc(it.fileName)}</b><small style="color:var(--muted)">${bytes(it.fileSize)} · ${it.nbSeeders ?? 0} seeds · ${it.nbLeechers ?? 0} peers · ${esc(it.siteUrl || '')}</small></span><button class="btn" data-get="${esc(it.fileUrl)}">Download</button></div>`).join('') || '<p style="color:var(--muted)">No results yet.</p>';
+        $('#sr-results').innerHTML = items.slice(0, 300).map((it) => `<div class="item" style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><span style="flex:1;min-width:0"><b style="display:block;word-break:break-word">${esc(it.fileName)}</b><small style="color:var(--muted)">${bytes(it.fileSize)} · ${it.nbSeeders ?? 0} seeds · ${it.nbLeechers ?? 0} peers · ${esc(it.siteUrl || '')}</small></span><button class="btn" data-get="${esc(it.fileUrl)}">Download</button></div>`).join('') || (res.status === 'Running' ? empty('Searching…', 'Results appear here as plugins answer.') : empty('No results', 'No plugin found a match. Try fewer words or another category.', '<button class="btn" type="button" id="sr-again">Change the search</button>'));
+        $('#sr-again') && ($('#sr-again').onclick = () => $('#sr-q').select());
         $('#sr-results').querySelectorAll('[data-get]').forEach((b) => (b.onclick = async () => { const x = await call('torrents:add-url', { url: b.dataset.get }); notify(x.ok ? 'ok' : 'bad', x.ok ? 'Added from search' : 'Could not add', x.error || ''); }));
         if (res.status !== 'Running') clearInterval(searchTimer);
       };
@@ -265,7 +293,9 @@ export function setupFeatures(ctx) {
     const q = $('#log-filter')?.value || '';
     let re = null; try { re = q ? new RegExp(q, 'i') : null; } catch { /* keep all */ }
     const rows = log.filter((l) => !re || re.test(l.message)).reverse();
-    $('#log-list').innerHTML = rows.map((l) => `<div class="item" style="display:flex;gap:10px"><span class="state ${l.level === 'error' ? 'error' : l.level === 'warn' ? 'seeding' : 'completed'}">${esc(l.level)}</span><span class="mono" style="color:var(--muted)">${new Date(l.at).toLocaleTimeString()}</span><span style="flex:1">${esc(l.message)}</span></div>`).join('') || '<p style="color:var(--muted)">Nothing logged yet.</p>';
+    $('#log-list').innerHTML = rows.map((l) => `<div class="item" style="display:flex;gap:10px"><span class="state ${l.level === 'error' ? 'error' : l.level === 'warn' ? 'seeding' : 'completed'}">${esc(l.level)}</span><span class="mono" style="color:var(--muted)">${new Date(l.at).toLocaleTimeString()}</span><span style="flex:1">${esc(l.message)}</span></div>`).join('') || (log.length ? empty('Nothing matches this filter', 'No log line matches the text or pattern you typed.', '<button class="btn" type="button" id="log-clear">Clear the filter</button>') : empty('Nothing logged yet', 'The log fills in as the app works: automation, RSS rules, VPN and engine events.', '<button class="btn" type="button" id="log-go">Go to Transfers</button>'));
+    $('#log-clear') && ($('#log-clear').onclick = () => { $('#log-filter').value = ''; renderLog(); });
+    $('#log-go') && ($('#log-go').onclick = () => ctx.switchView('transfers'));
   }
 
   // ---------- Torrent creator ----------
@@ -305,16 +335,12 @@ export function setupFeatures(ctx) {
         <p><b>Automation.</b> Share limits, the queue, alternative speeds with a schedule and a watched folder live in Settings › Automation. RSS rules download new feed items for you.</p>
         <p><b>No account needed.</b> The desktop app never asks you to sign up. Only the self-hosted web version has an owner account, created by whoever sets it up.</p></div>
     </div>
-    <div class="card"><h2>What's new</h2>
-      <h3 style="margin:12px 0 4px">0.1.0</h3><ul style="margin:0;padding-left:20px;line-height:1.7">
-        <li>New Material Expressive interface with motion that respects reduced motion.</li>
-        <li>Magnet link handler, live magnet parsing, .torrent drag and drop, add from URL.</li>
-        <li>Built-in engine and qBittorrent Web API engine.</li>
-        <li>RSS feeds with auto-download rules; search with qBittorrent plugins.</li>
-        <li>File priorities, categories, tags, sequential download, recheck, reannounce, trackers, .torrent export.</li>
-        <li>Share ratio and seeding time limits, download queue, alternative speeds with a schedule, watched folder.</li>
-        <li>Torrent creator, execution log, tray icon, keep-awake while downloading, settings and list export.</li>
-        <li>Self-hosted web app with FTP harvest, NordVPN with kill switch, appliance image and one-click deployer.</li></ul></div>`;
+    <div class="card"><h2>Documentation and changes</h2>
+      <p>Version 0.1.0 brings the Material Expressive interface, magnet handling, two engines, RSS rules, automation and a self-hosted web app. The full list lives in the changelog.</p>
+      <footer style="justify-content:flex-start"><button class="btn primary" id="help-docs">Open documentation</button><button class="btn" id="help-changelog">Changelog</button></footer></div>`;
+    const openTool = (id) => window.dispatchEvent(new CustomEvent('mqb:open-tool', { detail: { id } }));
+    $('#help-docs').onclick = () => openTool('offline-docs');
+    $('#help-changelog').onclick = () => openTool('changelog');
     $('#help-tour').onclick = () => (window.__mqbStartTour ? window.__mqbStartTour() : startTour());
   }
 

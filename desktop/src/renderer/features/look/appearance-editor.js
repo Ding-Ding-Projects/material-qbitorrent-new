@@ -95,6 +95,8 @@ export default {
 
   async init(ctx) {
     ctxRef = ctx;
+    // Hook for the shell's "Edit appearance of this element" menu item.
+    window.__mqbAppearancePick = (el) => { if (el && el.nodeType === 1) openElementEditor(ctx, el, () => {}); };
     const t = validateTheme(ctx.store.get('active', null) || emptyTheme()).theme;
     if (t && (Object.keys(t.colors).length || t.font || t.density || t.radiusScale !== 1 || Object.keys(t.elements).length)) applyTheme(t);
   },

@@ -93,7 +93,12 @@ export default {
   icon: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
   category: 'safety',
   description: 'Lock buttons and switches so they cannot be changed by accident. Just for fun, not security.',
-  async init(ctx) { getLocks(ctx).init(); },
+  async init(ctx) {
+    const L = getLocks(ctx);
+    L.init();
+    // Hook for the shell's "Lock this element" menu item: accepts an element id or the element itself.
+    window.__mqbLocks = { toggle: (x) => { const id = typeof x === 'string' ? x : x?.id; return id ? L.toggle(id) : undefined; }, get mode() { return L.mode; } };
+  },
   async settings(host, ctx) {
     const L = getLocks(ctx);
     host.innerHTML = `<div class="mqb-pane" data-mqb-nolock>

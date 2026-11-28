@@ -124,7 +124,10 @@ jobs:
         working-directory: desktop
       - name: Stamp build info
         shell: bash
-        run: echo "{\"builtAt\":\"$(date -u +%FT%TZ)\",\"commit\":\"${GITHUB_SHA}\"}" > desktop/src/build-info.json
+        env:
+          CODENAME: ${{ needs.meta.outputs.codename }}
+          TAG: ${{ needs.meta.outputs.tag }}
+        run: echo "{\"builtAt\":\"$(date -u +%FT%TZ)\",\"commit\":\"${GITHUB_SHA}\",\"codeName\":\"${CODENAME//-/ }\",\"tag\":\"${TAG}\",\"run\":${GITHUB_RUN_NUMBER}}" > desktop/src/build-info.json
       - name: Build installers (icon URL pinned to this commit)
         shell: bash
         working-directory: desktop

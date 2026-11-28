@@ -36,6 +36,7 @@
       <button data-win="close" class="close" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
   </header>
+  <div class="update-banner" id="update-banner" role="status" aria-live="polite" hidden></div>
 
   <!-- Transfers -->
   <section class="view active" id="view-transfers" role="tabpanel" aria-labelledby="tab-transfers">
@@ -44,6 +45,7 @@
       <div class="toolbar">
         <button class="btn primary" id="btn-add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button>
         <button class="btn" id="btn-paste"><svg class="i" viewBox="0 0 24 24"><path d="M6 15V7a6 6 0 0 1 12 0v8M6 11h4M14 11h4M6 15a6 6 0 0 0 12 0"/></svg>Paste magnet</button>
+        <button class="iconbtn" id="btn-filters" aria-pressed="false" aria-expanded="true" aria-controls="search" aria-label="Hide search and sort" title="Hide search and sort"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg></button>
         <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">Search torrents</span><input id="search" placeholder="Search name, tag or hash" autocomplete="off"><span class="bad" id="regex-bad" hidden>Invalid regex</span><button class="iconbtn" id="btn-regex" aria-pressed="false" aria-label="Use regular expression" title="Regex (Alt+R)"><svg class="i" viewBox="0 0 24 24"><path d="M17 3v10M12.7 5.5l8.6 5M12.7 10.5l8.6-5M4 21a2 2 0 1 0 4 0 2 2 0 0 0-4 0"/></svg></button></label>
         <div class="chips" id="sort-chips" role="group" aria-label="Sort by"></div>
         <button class="iconbtn" id="btn-select-menu" aria-haspopup="menu" aria-label="Selection options" title="Selection options"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -54,8 +56,10 @@
         <button class="btn seedbtn" id="btn-seed" aria-pressed="false" title="Seed finished torrents"><svg class="i" viewBox="0 0 24 24"><path d="M12 20V4m0 0-6 6m6-6 6 6"/></svg><span>Seeding off</span></button>
         <button class="iconbtn" id="btn-create" aria-label="Create a torrent" title="Create a torrent"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M6 9l6-6 6 6M5 21h14"/></svg></button>
         <button class="iconbtn" id="btn-alt" aria-pressed="false" aria-label="Alternative speed limits" title="Alternative speed limits"><svg class="i" viewBox="0 0 24 24"><path d="M12 13l4-4M3.3 19a10 10 0 1 1 17.4 0"/></svg></button>
+        <button class="iconbtn" id="btn-dock" aria-pressed="false" aria-label="Dock the details panel at the bottom" title="Dock the details panel at the bottom"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 14h18"/></svg></button>
         <button class="iconbtn" id="btn-details" aria-pressed="true" aria-label="Show details panel"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
       </div>
+      <p class="filter-note" id="filter-note" role="status" hidden></p>
       <div class="vpn-banner" id="vpn-banner" hidden role="status"></div>
       <div class="list" id="list" role="listbox" aria-label="Torrents" aria-multiselectable="true"></div>
     </div>
@@ -66,13 +70,13 @@
   <section class="view page" id="view-activity" role="tabpanel" aria-labelledby="tab-activity">
     <div class="wrap">
       <div class="grid2">
-        <div class="card"><h2>Download</h2><p>Live speed across every torrent.</p><div class="big" id="act-dl">0 B/s</div></div>
-        <div class="card"><h2>Upload</h2><p>What you give back to the swarm.</p><div class="big" id="act-up" style="color:var(--up)">0 B/s</div></div>
+        <div class="card" data-collapsible="act-down" data-summary="#act-dl"><h2>Download</h2><p>Live speed across every torrent.</p><div class="big" id="act-dl">0 B/s</div></div>
+        <div class="card" data-collapsible="act-up" data-summary="#act-up"><h2>Upload</h2><p>What you give back to the swarm.</p><div class="big" id="act-up" style="color:var(--up)">0 B/s</div></div>
       </div>
-      <div class="card"><h2>Speed over the last five minutes</h2><p>Download in your accent colour, upload in orange.</p><canvas class="chart" id="chart" aria-label="Speed chart" role="img"></canvas></div>
+      <div class="card" data-collapsible="act-chart"><h2>Speed over the last five minutes</h2><p>Download in your accent colour, upload in orange.</p><canvas class="chart" id="chart" aria-label="Speed chart" role="img"></canvas></div>
       <div class="grid2">
-        <div class="card"><h2>Session</h2><dl class="kv" id="act-session"></dl></div>
-        <div class="card"><h2>Engine</h2><dl class="kv" id="act-engine"></dl></div>
+        <div class="card" data-collapsible="act-session" data-collapsed-default="true"><h2>Session</h2><dl class="kv" id="act-session"></dl></div>
+        <div class="card" data-collapsible="act-engine" data-collapsed-default="true"><h2>Engine</h2><dl class="kv" id="act-engine"></dl></div>
       </div>
     </div>
   </section>
@@ -95,7 +99,7 @@
     <canvas id="spark" width="320" height="52" aria-hidden="true"></canvas>
     <span id="st-dht">DHT 0 nodes</span>
     <span id="st-limits">No speed limits</span>
-    <span class="eng"><span class="dot" id="st-dot"></span><span id="st-engine">Starting engine</span><span id="st-version"></span></span>
+    <span class="eng"><span class="dot" id="st-dot"></span><span id="st-engine">Starting engine</span><span id="st-version" tabindex="0" role="note" aria-label="Version and build details"></span></span>
   </footer>
 </div>
 
@@ -125,7 +129,7 @@
       <label class="sr-only" for="add-goal-v">Goal amount</label><input class="field" id="add-goal-v" type="number" min="1" step="1" style="min-width:110px;width:120px" hidden><span id="add-goal-unit" hidden></span>
       <p class="help" id="add-goal-help">Download the whole torrent.</p>
     </fieldset>
-    <footer><button type="button" class="btn ghost" id="add-cancel">Cancel</button><button type="submit" class="btn primary" id="add-submit" disabled>Add torrent</button></footer>
+    <footer><span class="why" id="add-why" role="status"></span><button type="button" class="btn ghost" id="add-cancel">Cancel</button><button type="submit" class="btn primary" id="add-submit" disabled>Add torrent</button></footer>
   </form>
 </div>
 
@@ -143,6 +147,7 @@
 <!-- Command palette -->
 <div class="scrim" id="pal-scrim" hidden>
   <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="pal-name" id="pal-name" aria-hidden="true">Material qBittorrent</div>
     <div class="pal-head"><input id="pal-input" placeholder="Type a command, setting or tab. Start with / for a regex" aria-label="Command" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" autocomplete="off" spellcheck="false"></div>
     <div class="pal-msg" id="pal-msg" role="status" aria-live="polite"></div>
     <ul id="pal-list" role="listbox" aria-label="Results"></ul>

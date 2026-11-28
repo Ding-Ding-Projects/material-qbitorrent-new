@@ -20,6 +20,12 @@ const SMOKE = process.env.MQB_SMOKE === '1';
 let BUILD = {};
 try { BUILD = JSON.parse(fssync.readFileSync(path.join(here, '../build-info.json'), 'utf8')); } catch { /* development build */ }
 
+// The name shown to the person using the app. Renaming changes display text only: the data folder,
+// installer identity, update feed and crash/diagnostic strings keep the shipped name.
+const SHIPPED_NAME = 'Material qBittorrent';
+let settings = null;
+const displayName = () => { const n = String(settings?.appearance?.displayName ?? '').replace(/[\u0000-\u001f]/g, '').trim(); return n ? n.slice(0, 60) : SHIPPED_NAME; };
+
 if (process.env.MQB_USER_DATA) app.setPath('userData', process.env.MQB_USER_DATA);
 
 // ---------- single instance + magnet protocol ----------
@@ -42,7 +48,6 @@ function isMagnetHandler() {
 let win = null;
 let engine = null;
 let engineInfo = { name: 'Starting', version: '' };
-let settings = null;
 const pending = []; // magnet links or files that arrived before the window was ready
 let rendererReady = false;
 
@@ -116,7 +121,7 @@ function send(channel, payload) {
 function onEngineEvent(evt) {
   send('engine:event', evt);
   if (evt.type === 'finished' && settings.notifications && Notification.isSupported()) {
-    new Notification({ title: 'Download finished', body: evt.name ?? 'A torrent finished downloading.' }).show();
+    new Notification({ title: `${displayName()}: Download finished`, body: evt.name ?? 'A torrent finished downloading.' }).show();
   }
 }
 async function startEngine() {
@@ -150,7 +155,7 @@ function updateTrayAndSleep() {
   const active = list.filter((t) => t.progress < 1 && t.state !== 'paused' && t.state !== 'error');
   const st = engine?.stats() ?? { dl: 0, up: 0 };
   const fmt = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB/s` : `${Math.round(n / 1024)} KB/s`);
-  if (tray) tray.setToolTip(`Material qBittorrent\n↓ ${fmt(st.dl)}  ↑ ${fmt(st.up)}\n${active.length} downloading`);
+  if (tray) tray.setToolTip(`${displayName()}\n↓ ${fmt(st.dl)}  ↑ ${fmt(st.up)}\n${active.length} downloading`);
   const want = settings.preventSleep && active.length > 0;
   if (want && sleepBlock == null) sleepBlock = powerSaveBlocker.start('prevent-app-suspension');
   if (!want && sleepBlock != null) { powerSaveBlocker.stop(sleepBlock); sleepBlock = null; }
@@ -159,9 +164,16 @@ function createTray() {
   if (tray || SMOKE) return;
   try {
     tray = new Tray(nativeImage.createFromPath(path.join(here, '../../assets/icon.png')).resize({ width: 16, height: 16 }));
-    const all = () => (engine?.list() ?? []).map((t) => t.id);
+    buildTrayMenu();
+    tray.on('click', () => { if (win?.isVisible()) win.focus(); else win?.show(); });
+  } catch { tray = null; }
+}
+function buildTrayMenu() {
+  if (!tray) return;
+  const all = () => (engine?.list() ?? []).map((t) => t.id);
+  try {
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: 'Show Material qBittorrent', click: () => { win?.show(); win?.focus(); } },
+      { label: `Show ${displayName()}`, click: () => { win?.show(); win?.focus(); } },
       { type: 'separator' },
       { label: 'Resume all', click: () => engine?.resume(all()) },
       { label: 'Pause all', click: () => engine?.pause(all()) },
@@ -169,8 +181,7 @@ function createTray() {
       { type: 'separator' },
       { label: 'Quit', click: () => app.quit() },
     ]));
-    tray.on('click', () => { if (win?.isVisible()) win.focus(); else win?.show(); });
-  } catch { tray = null; }
+  } catch { /* the tray menu is optional */ }
 }
 
 // ---------- arrivals (magnet links and .torrent files from the OS) ----------
@@ -235,8 +246,8 @@ async function confirmQuit(source) {
     const buttons = canHide ? ['Keep running in the tray', 'Quit anyway', 'Cancel'] : ['Quit anyway', 'Cancel'];
     const { response, checkboxChecked } = await dialog.showMessageBox(win && !win.isDestroyed() && win.isVisible() ? win : undefined, {
       type: 'warning',
-      title: 'Quit Material qBittorrent?',
-      message: source === 'close' ? 'Closing the window will quit the app.' : 'Quit Material qBittorrent?',
+      title: `Quit ${displayName()}?`,
+      message: source === 'close' ? 'Closing the window will quit the app.' : `Quit ${displayName()}?`,
       detail: `Still running: ${reasons.join(', ')}.\nEverything resumes the next time you open the app.`,
       buttons,
       defaultId: 0,
@@ -281,7 +292,7 @@ function createWindow() {
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
     backgroundColor: '#0E0F14',
     show: false,
-    title: 'Material qBittorrent',
+    title: displayName(),
     icon: path.join(here, '../../assets/icon.png'),
     webPreferences: {
       preload: path.join(here, 'preload.cjs'),
@@ -301,7 +312,7 @@ function createWindow() {
       e.preventDefault();
       win.hide();
       if (!settings.trayHintShown && Notification.isSupported()) {
-        new Notification({ title: 'Still running in the tray', body: 'Downloads keep going. Click the tray icon to open the app, or choose Quit from its menu.' }).show();
+        new Notification({ title: `${displayName()}: still running in the tray`, body: 'Downloads keep going. Click the tray icon to open the app, or choose Quit from its menu.' }).show();
         settings.trayHintShown = true; saveSettings().catch(() => {});
       }
       return;
@@ -351,6 +362,9 @@ ipcMain.handle('app:info', () => ({
   platform: process.platform,
   builtAt: BUILD.builtAt ?? process.env.MQB_BUILT_AT ?? null,
   sourceCommit: BUILD.commit ?? process.env.MQB_COMMIT ?? null,
+  codeName: BUILD.codeName ?? BUILD.dimSum?.en ?? null,
+  codeNameZh: BUILD.codeNameZh ?? BUILD.dimSum?.zhHant ?? null,
+  shippedName: SHIPPED_NAME,
   engine: { kind: engine?.kind ?? settings.engine, ...engineInfo, ok: !!engine },
   dark: nativeTheme.shouldUseDarkColors,
 }));
@@ -368,9 +382,12 @@ ipcMain.handle('settings:set', async (_e, patch = {}) => {
     if (typeof password === 'string' && password.length) settings.qbt.passwordEnc = encryptPassword(password);
     delete patch.qbt;
   }
+  let renamed = false;
   if (patch.appearance) {
+    const before = displayName();
     settings.appearance = { ...settings.appearance, ...patch.appearance };
     delete patch.appearance;
+    renamed = displayName() !== before;
   }
   if ('startMode' in patch && !START_MODES.includes(patch.startMode)) delete patch.startMode;
   const loginChanged = 'startWithSystem' in patch || 'startMode' in patch;
@@ -387,6 +404,7 @@ ipcMain.handle('settings:set', async (_e, patch = {}) => {
   Object.assign(settings, patch);
   await saveSettings();
   if (loginChanged) await applyLoginItem();
+  if (renamed) { if (win && !win.isDestroyed()) win.setTitle(displayName()); buildTrayMenu(); updateTrayAndSleep(); }
   if (restart) await startEngine();
   return publicSettings();
 });
