@@ -24,7 +24,7 @@ The design canvas for the new interface lives in `design/canvas/`. `canvas.json`
 | Personal wording drop | `VocabDrop` (celebrating / invalid-file / settings-fallback) |
 | Docs site | `SiteHome`, `SiteFeature` |
 
-38 boards on 17 pages. Every board has the Material 3 Expressive layer: tonal surfaces, a glass title bar and status strip, an ambient backdrop, ripple, gradient primary buttons, glowing focus, staggered entrances, large page headers and progress rings, all stilled by the motion Tweak or reduced motion. The canvas opens on the download machines page.
+78 boards on 24 pages. Every board has the Material 3 Expressive layer: tonal surfaces, a glass title bar and status strip, an ambient backdrop, ripple, gradient primary buttons, glowing focus, staggered entrances, large page headers and progress rings, all stilled by the motion Tweak or reduced motion. The canvas opens on the download machines page.
 
 ## Tweaks
 
@@ -64,3 +64,17 @@ The Stageshow craft rules that fit app screens were applied: restraint, one acce
 - `Transfers` and `Settings` have more markup than the target size.
 - `MagnetCaught` has no stage for a bad link.
 - The NordVPN sign-in URL shown on the boards is illustrative. The real app uses the URL the NordVPN client returns.
+
+## Product features (added 2026-11-28)
+
+| Page | Boards |
+| --- | --- |
+| Tools page | `ToolsHome`, `ToolBase64`, `ToolConverter`, `ToolJsonTypes`, `ToolColour`, `ToolEditor` |
+| Personal: language, comfort, look | `LanguageModes`, `FunLevel`, `SchoolMode`, `FocusModes`, `Narrator`, `DimSumSurprise`, `AppearanceEditor`, `LogoPicker` |
+| Safety: confirmations, locks, two-step | `TwoKeyConfirm`, `LocksLadder`, `Authenticator`, `QrPairing`, `SupportDesk`, `VersionHistory` |
+| System: Ollama, disks, Minecraft, updates, extensions | `Ollama`, `VirtualDisks`, `Minecraft`, `Updates`, `Extensions`, `ScheduledSettings` |
+| App shell | `CommandPalette`, `TabStrip`, `ContextMenus`, `NotificationCentre`, `BulkSelection`, `AccessibilityMenu`, `RegexWorkbench` |
+| Share a torrent as a link | `ShareDialog`, `SharePage` |
+| Start-up, setup and fail safes | `QuitGuard`, `StartupSettings`, `CrashRecovery`, `SetupWizard`, `PageTours` |
+
+Each board uses the real labels and states from the code, with a `stage` Tweak for its states. Where a board shows something the app doesn't do yet (for example a School mode PIN dialog or palette group headings), its sticky says so: treat those as proposals.

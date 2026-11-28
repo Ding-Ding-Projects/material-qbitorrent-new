@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - school mode</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px;white-space:nowrap}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.lbl{font-size:13px;font-weight:600}
+.input{height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px 'JetBrains Mono',monospace;box-sizing:border-box;width:100%}
+.input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.pill{min-height:52px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:progress}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.motion-on button,.motion-on a,.motion-on .input,.motion-on .ta,.motion-on .tcard{transition:background .2s,box-shadow .25s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s,opacity .25s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+.card .hd2{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:24px;font-weight:700}
+.help{font-size:14px;color:var(--muted);line-height:1.45}
+.ta{width:100%;min-height:200px;padding:12px 14px;border-radius:16px;border:1px solid var(--outline);background:var(--bg);color:var(--text);font:500 13px/1.6 'JetBrains Mono',monospace;resize:vertical;box-sizing:border-box;display:block}
+.ta:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.err{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45;background:color-mix(in srgb,#FF5470 16%,var(--surface));color:var(--text)}
+.drop{border:2px dashed var(--outline);border-radius:20px;padding:22px;text-align:center;color:var(--muted);font-size:14px}
+.drop.hot{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--text)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:16px 0;border-top:1px solid var(--outline)}
+.srow:first-of-type{border-top:0}
+.stext{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.stext .lbl{font-size:15px}
+.range{width:220px;accent-color:var(--accent);height:32px}
+.file{font:500 14px Inter,sans-serif;color:var(--muted)}
+.file::file-selector-button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--high);color:var(--text);margin-right:12px;cursor:pointer}
+.ticon{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none}
+.toasts{position:fixed;right:24px;bottom:60px;z-index:30;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.toast{display:flex;gap:12px;align-items:flex-start;width:380px;box-sizing:border-box;padding:14px 8px 14px 14px;border-radius:20px;background:var(--high);box-shadow:inset 0 0 0 1px var(--outline),0 18px 50px rgba(0,0,0,.35)}
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(8,9,12,.62);display:grid;place-items:center;padding:24px}
+.dialog{width:min(560px,100%);box-sizing:border-box;background:var(--surface);border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:inset 0 0 0 1px var(--outline),0 30px 80px rgba(0,0,0,.5)}
+.back{min-height:44px;padding:0 16px 0 10px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;align-self:flex-start}
+.ghost{min-height:44px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--text);display:inline-flex;align-items:center;gap:6px}
+.ghost:hover{background:var(--high)}
+@keyframes toastIn{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes dlgIn{0%{opacity:0;transform:translateY(20px) scale(.92)}70%{transform:translateY(-3px) scale(1.01)}100%{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.motion-on .toast{animation:toastIn .55s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on .scrim{animation:fadeIn .25s ease-out backwards}
+.motion-on .dialog{animation:dlgIn .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--i, 0) * 70ms)}
+.snav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.snav:hover{background:var(--high);color:var(--text)}
+.snav.on{background:color-mix(in srgb,var(--accent) 20%,var(--surface));color:var(--text)}
+.crumb{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+.root.school{--bg:#FFFFFF;--surface:#FFFFFF;--high:#F4F4F4;--outline:#555555;--text:#111111;--muted:#333333;font-size:17px}
+.root.school::before,.root.school::after{display:none}
+.root.school *{animation:none!important;transition:none!important}
+.root.school .card,.root.school .dialog{box-shadow:none!important;border:2px solid #333;background-image:none!important}
+.root.school > header,.root.school > footer[style*="height: 44px"]{background:#FFFFFF;-webkit-backdrop-filter:none;backdrop-filter:none}
+.root.school .help{font-size:16px}
+.root.school .lbl{font-size:17px}
+.root.school .snav.on{background:#DBE7FB}
+.root.school .sw input:checked + .track{background:#0B57D0}
+.root.school .sw input:checked + .track .knob{background:#FFFFFF}
+.schip{display:inline-flex;align-items:center;height:28px;padding:0 12px;margin:0 6px;border-radius:999px;font:700 13px Inter,system-ui,sans-serif;background:#0B57D0;color:#FFFFFF;border:2px solid #FFFFFF;box-shadow:0 0 0 1px #0B57D0;flex:none}
+.mini{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline)}
+.pinbox{width:200px;height:64px;text-align:center;font:700 32px 'JetBrains Mono',monospace;letter-spacing:.5em;padding-left:.5em;border-radius:16px;border:2px solid var(--outline);background:var(--bg);color:var(--text);box-sizing:border-box}
+.pinbox[aria-invalid="true"]{border-color:#B3261E}
+.root.school .err{background:#FDECEA;color:#5F1410;border:2px solid #B3261E}
+.root.school .pill:not(.stop):not(:disabled){background:#0B57D0;background-image:none;color:#FFFFFF}
+.root.school .small{background:#F4F4F4;border:2px solid #333}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.motion-on .err{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
+</style>
+</helmet>
+<div class="{{rootClass}}" lang="{{lang}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header class="" style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="9"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="Reopen closed tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div><sc-if value="{{school}}" hint-placeholder-val="{{ false }}"><span class="schip">School mode</span></sc-if>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Maximize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"></rect></svg></button>
+    <button class="icon-btn" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+  <div class="view" style="flex: 1; display: flex; flex-wrap: wrap; gap: 28px; padding: 28px 40px 56px; max-width: 1320px; width: 100%; box-sizing: border-box; margin: 0 auto; align-content: flex-start">
+    <div class="pagehead view"><span class="ptile"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-5 9 5-9 5-9-5zM7 12v5c0 1 2.2 2 5 2s5-1 5-2v-5"></path></svg></span><div style="display: flex; flex-direction: column; min-width: 0"><div class="ptitle">School mode</div><div class="psub">A calm, simple, high-contrast look with bigger text.</div></div></div>
+    <nav aria-label="Settings, Extras" style="flex: 0 1 230px; display: flex; flex-direction: column; gap: 2px">
+      <span class="crumb" style="padding: 0 16px 8px">Settings › Extras</span>
+        <a class="snav on" href="SchoolMode.dc.html" aria-current="page">School mode</a>
+        <a class="snav" href="LanguageModes.dc.html">Language</a>
+        <a class="snav" href="FunLevel.dc.html">Fun level</a>
+        <a class="snav" href="FocusModes.dc.html">Focus modes</a>
+        <a class="snav" href="Narrator.dc.html">Narrator</a>
+        <a class="snav" href="DimSumSurprise.dc.html">Dim sum surprise</a>
+        <a class="snav" href="AppearanceEditor.dc.html">Appearance editor</a>
+        <a class="snav" href="LogoPicker.dc.html">Logo</a>
+    </nav>
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <section class="card" style="--i: 0" aria-labelledby="sm-h">
+        <div id="sm-h" class="hd2">School mode</div>
+        <p class="help" style="margin: 0">A calm, simple, high-contrast look with bigger text. It can be locked with a 4-digit PIN.</p>
+        <div class="srow"><div class="stext"><span class="lbl">School mode</span><span class="help">Hides gaming and VPN wording, uses English only and a calm high-contrast theme with bigger text.</span></div><span class="sw"><input type="checkbox" role="switch" aria-label="School mode" checked="{{school}}" onChange="{{onSchool}}"><span class="track"><span class="knob"></span></span></span></div>
+        <div class="srow"><div class="stext"><span class="lbl">PIN</span><span class="help">{{pinHelp}}</span></div><div class="row"><input class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN" aria-label="Current PIN" style="width: 110px"><input class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="New PIN" aria-label="New PIN" style="width: 110px"><button class="small" onClick="{{setPin}}">{{pinBtn}}</button><sc-if value="{{pinSet}}" hint-placeholder-val="{{ true }}"><button class="small" onClick="{{rmPin}}">Remove PIN</button></sc-if></div></div>
+        <p class="help" role="status" style="margin: 0">{{msg}}</p>
+      </section>
+      <section class="card" style="--i: 1" aria-labelledby="sm-other">
+        <div id="sm-other" class="hd2" style="font-size: 20px">Other extras</div>
+        <sc-for list="{{others}}" as="o" hint-placeholder-count="5"><div class="mini"><span class="ticon" style="background: color-mix(in srgb, var(--accent) 20%, var(--surface)); color: var(--text)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{o.icon}}"></path></svg></span><span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px">{{o.title}}</b><span class="help" style="font-size: 14px">{{o.desc}}</span></span></div></sc-for>
+        <sc-if value="{{school}}" hint-placeholder-val="{{ false }}"><p class="help" style="margin: 0">Language, Fun level and Dim sum surprise are hidden while School mode is on.</p></sc-if>
+      </section>
+    </main>
+  </div>
+  <sc-if value="{{dialog}}" hint-placeholder-val="{{ false }}">
+    <div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="pin-h" aria-describedby="pin-d">
+      <div id="pin-h" class="hd" style="font-size: 26px; font-weight: 700">Turn off School mode</div>
+      <p id="pin-d" class="help" style="margin: 0; color: var(--text)">School mode is locked. Enter the 4-digit PIN to turn it off.</p>
+      <label class="lbl" for="pin-in">PIN</label>
+      <input id="pin-in" class="pinbox" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-invalid="{{pinBad}}" aria-describedby="pin-err" value="{{pin}}" onChange="{{onPin}}">
+      <sc-if value="{{hasPinErr}}" hint-placeholder-val="{{ false }}"><div id="pin-err" class="err" role="alert"><span>{{pinErr}}</span></div></sc-if>
+      <p class="help" style="margin: 0">This is a convenience lock, not a security boundary.</p>
+      <div class="row" style="justify-content: flex-end"><button class="small" onClick="{{cancel}}">Cancel</button><button class="pill" onClick="{{tryOff}}">Turn off</button></div>
+    </div></div>
+  </sc-if>
+  <footer class="" style="height: 44px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-top: 1px solid var(--outline); font-size: 13px; color: var(--muted); white-space: nowrap; overflow-x: auto"><span>{{vpnText}}</span><span>Speed</span><span class="mono" style="color: var(--text)">↓ 4.2 MB/s ↑ 812 KB/s</span><span style="flex: 1"></span><span>{{footMode}}</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"on","options":["off","on","pin-locked"]},"$preview":{"width":1440,"height":1100}}'>
+var TABS = [['Transfers', 'Transfers.dc.html'], ['Download machines', 'Machines.dc.html'], ['Activity', 'Toasts.dc.html'], ['Tools', 'ToolsHome.dc.html'], ['RSS', 'Rss.dc.html'], ['Search', 'Search.dc.html'], ['Log', 'Log.dc.html'], ['Help', 'Help.dc.html'], ['Settings', 'Settings.dc.html']];
+var tabsFor = function (active, tr) { return TABS.map(function (p) { var on = p[0] === active; return { label: tr ? tr(p[0]) : p[0], href: p[1], cls: on ? 'on' : '', cur: on ? 'page' : 'false' }; }); };
+var onColor = function (hex) {
+  var h = String(hex || '#7C5CFF').replace('#', '');
+  var c = [0, 2, 4].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  var L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+};
+var OK_ICON = 'm5 12 5 5 9-10';
+var INFO_ICON = 'M12 11v5M12 8h.01';
+var BAD_ICON = 'M12 8v5M12 16h.01';
+var toastList = function (self, list) { return list.map(function (n, i) { return { title: n[0], body: n[1], tint: n[2] === 'bad' ? '#FF5470' : n[2] === 'info' ? '#A3A7B7' : '#2FD38F', icon: n[2] === 'bad' ? BAD_ICON : n[2] === 'info' ? INFO_ICON : OK_ICON, close: function () { var t = (self.state.toasts || list).slice(); t.splice(i, 1); self.setState({ toasts: t }); } }; }); };
+var PIN = '2468';
+var OTHERS = [
+  ['Language', 'English, playful Cantonese, or both together. The change applies at once.', 'M3 5h12M9 3v2m1.5 14L15 9l4.5 10M12 15h6M5 9c1 3 3.5 5.5 7 7', true],
+  ['Fun level', 'Friendlier wording in notifications and empty states, and emoji on dialog titles.', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01', true],
+  ['Focus modes', 'Focus, Calm and a focus timer. Each one is separate and off by default.', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01', false],
+  ['Narrator', 'Reads notifications aloud. Pick a voice, speed and pitch.', 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3', false],
+  ['Dim sum surprise', 'Now and then, a dim sum dish pops up with a short description.', 'M4 12h16a8 8 0 0 1-16 0zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4', true]
+];
+var STAGES = { off: { school: false, pinSet: false, dialog: false, pin: '' }, on: { school: true, pinSet: true, dialog: false, pin: '' }, 'pin-locked': { school: true, pinSet: true, dialog: true, pin: '1357', tried: true } };
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { school: null, pinSet: null, dialog: null, pin: null, tried: null, msg: '' }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const stage = this.props.stage ?? 'on';
+    const st = STAGES[stage] || STAGES.on;
+    const s = this.state;
+    const school = s.school ?? st.school, pinSet = s.pinSet ?? st.pinSet, dialog = s.dialog ?? st.dialog, pin = s.pin ?? st.pin, tried = s.tried ?? !!st.tried;
+    const bad = tried && pin !== PIN;
+    const acc = school ? '#0B57D0' : accent;
+    const vpn = 'NordVPN is on';
+    return {
+      accent: acc, onAccent: onColor(acc), lang: 'en',
+      rootClass: 'root ' + (school ? 'light school' : (dark ? 'dark' : 'light') + (motion ? ' motion-on' : '')),
+      tabs: tabsFor('Settings'),
+      school, pinSet,
+      onSchool: (e) => { if (e.target.checked) this.setState({ school: true, msg: '' }); else if (pinSet) this.setState({ dialog: true, pin: '', tried: false }); else this.setState({ school: false, msg: '' }); },
+      pinHelp: pinSet ? 'A PIN is set. Turning School mode off asks for it.' : 'Optional. Four digits that must be entered to turn School mode off. This is a convenience lock, not a security boundary.',
+      pinBtn: pinSet ? 'Change PIN' : 'Set PIN',
+      setPin: () => this.setState({ pinSet: true, msg: 'PIN saved.' }), rmPin: () => this.setState({ pinSet: false, msg: 'PIN removed.' }),
+      msg: s.msg,
+      others: OTHERS.filter((o) => !(school && o[3])).map((o) => ({ title: o[0], desc: o[1], icon: o[2] })),
+      dialog, pin, onPin: (e) => this.setState({ pin: String(e.target.value).replace(/\D/g, '').slice(0, 4), tried: false }),
+      pinBad: bad ? 'true' : 'false', hasPinErr: bad, pinErr: 'That PIN is not right.',
+      cancel: () => this.setState({ dialog: false, pin: '', tried: false }),
+      tryOff: () => pin === PIN ? this.setState({ school: false, dialog: false, pin: '', tried: false, msg: '' }) : this.setState({ tried: true }),
+      vpnText: school ? vpn.replace(/NordVPN/g, 'secure network') : vpn,
+      footMode: school ? 'School mode · English only · bigger text' : 'School mode off'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - Minecraft servers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px;white-space:nowrap}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.lbl{font-size:13px;font-weight:600}
+.input{height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px 'JetBrains Mono',monospace;box-sizing:border-box;width:100%}
+.input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.pill{min-height:52px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:progress}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on button,.motion-on a,.motion-on .input,.motion-on .rule,.motion-on .when{transition:background .2s,box-shadow .25s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+.root.dark{--errT:#FF7A90;--okT:#3FE09C;--warnT:#FFA466}
+.root.light{--errT:#B0102C;--okT:#0A7A49;--warnT:#9A4600}
+.subnav{display:flex;gap:6px;flex-wrap:wrap}
+.subnav a{min-height:40px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--muted);box-shadow:inset 0 0 0 1px var(--outline)}
+.subnav a:hover{color:var(--text);background:var(--high)}
+.subnav a[aria-current="page"]{background:var(--accent);color:var(--on);box-shadow:none}
+.h2{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:24px;font-weight:700;margin:0;line-height:1.2}
+.h3{font-size:16px;font-weight:700;margin:0}
+.lead{font-size:15px;line-height:1.5;color:var(--muted);margin:0}
+.note{font-size:13px;line-height:1.5;color:var(--muted);margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+textarea.input{height:auto;min-height:120px;padding:12px 14px;font-family:Inter,sans-serif;line-height:1.5;resize:vertical}
+select.input{font-family:Inter,sans-serif}
+.small.primary{background:var(--accent);color:var(--on);background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+.small.danger{background:#FF5470;color:#0E0F14}
+.small.ghost{background:none;box-shadow:inset 0 0 0 1px var(--outline)}
+.small.tonal{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.small:disabled{opacity:.5;cursor:not-allowed}
+.scrim{position:relative;border-radius:32px;background:color-mix(in srgb,#05060A 55%,transparent);box-shadow:inset 0 0 0 1px var(--outline);padding:36px;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
+.dialog{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline),0 24px 60px rgba(0,0,0,.45);padding:28px;width:min(540px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:14px}
+.dialog.back{opacity:.72;transform:scale(.95);filter:saturate(.7)}
+.dfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center;margin-top:4px}
+.phrase{font:600 15px 'JetBrains Mono',monospace;padding:5px 12px;border-radius:10px;background:var(--high);display:inline-block}
+.check{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--accent);margin:0;flex:none}
+.bar{height:10px;border-radius:999px;background:var(--high);overflow:hidden}
+.bar>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 70%,#FF8A3D))}
+.console{font:500 12.5px/1.65 'JetBrains Mono',monospace;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);border-radius:16px;padding:12px 14px;overflow:auto;white-space:pre-wrap;margin:0}
+.toast{display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:18px;background:var(--high);box-shadow:inset 0 0 0 1px var(--outline),0 12px 32px rgba(0,0,0,.35);font-size:14px;line-height:1.4;align-self:flex-start}
+.warnbox{border-left:4px solid #FF8A3D;padding:10px 14px;background:var(--high);border-radius:12px;font-size:14px;line-height:1.5}
+.err{color:var(--errT);font-size:14px;line-height:1.45;margin:0}
+.okt{color:var(--okT)}
+.item{border-radius:20px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+:where(.item,.toast){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)}
+.ring circle{fill:none}
+.ring .bg{stroke:var(--high)}
+.ring .fg{stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+@keyframes m3xPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:none}}
+@keyframes m3xShake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes m3xIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes m3xSheen{from{background-position:-240px 0,0 0}to{background-position:480px 0,0 0}}
+@keyframes m3xPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+@keyframes m3xBlink{50%{opacity:.25}}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--i, 0) * 70ms)}
+.motion-on .dialog,.motion-on .toast{animation:m3xIn .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .dialog.back{animation:none}
+.motion-on .pop{animation:m3xPop .55s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on .shake{animation:m3xShake .5s cubic-bezier(.36,.07,.19,.97) both}
+.motion-on .pulse{animation:m3xPulse 1.4s ease-out infinite}
+.motion-on .blink{animation:m3xBlink 1s steps(2) infinite}
+.motion-on .bar>span{transition:width .35s linear}
+.motion-on .bar.live>span{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent),linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 70%,#FF8A3D));background-size:240px 100%,100% 100%;background-repeat:no-repeat;animation:m3xSheen 1.3s linear infinite}
+.motion-on .ring .fg{transition:stroke-dashoffset .95s linear,stroke .3s}
+.motion-on .dialog.back{transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .4s}
+.form{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+.srv{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:16px}
+.srv.on{box-shadow:inset 0 0 0 2px #2FD38F}
+.block{width:56px;height:56px;border-radius:16px;flex:none;display:grid;grid-template-columns:repeat(4,1fr);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.block span:nth-child(-n+4){background:#5DBB3F}
+.block span{background:#8B5A2B}
+.block span:nth-child(odd){filter:brightness(1.12)}
+.state{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;background:var(--high)}
+.state.on{background:color-mix(in srgb,#2FD38F 22%,var(--surface))}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.pane{border-radius:22px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);padding:18px;display:flex;flex-direction:column;gap:12px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.range{width:100%;accent-color:var(--accent);height:28px}
+.lan{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:color-mix(in srgb,#2FD38F 14%,var(--surface))}
+.lan .mono{font-size:18px;font-weight:700}
+.cons{height:230px}
+.cons .ln{display:block}
+.motion-on .cons .ln.new{animation:m3xIn .35s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .srv{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:.14s}
+.motion-on .srv.on .state .dot{animation:m3xBlink 1.2s steps(2) infinite}
+/* stop */
+.pill.stop{background:#FF5470;color:#0E0F14}
+a.link{text-decoration:underline;text-underline-offset:3px;font-weight:600}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="9"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="Reopen closed tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+
+  <div style="flex: 1; max-width: 1240px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+    <div class="pagehead view"><span class="ptile"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM9 9h2v2H9zM13 9h2v2h-2zM10 14h4"></path></svg></span><div style="display: flex; flex-direction: column; min-width: 0"><div class="ptitle">Minecraft servers</div><div class="psub">Create and run Minecraft Java servers, with world options.</div></div></div>
+    <nav class="subnav" aria-label="System pages"><a href="Ollama.dc.html">Ollama</a><a href="VirtualDisks.dc.html">Virtual disks</a><a href="Minecraft.dc.html" aria-current="page">Minecraft servers</a><a href="Updates.dc.html">Updates</a><a href="Extensions.dc.html">Extensions</a><a href="ScheduledSettings.dc.html">Scheduled settings</a></nav>
+
+    <section class="card" style="--i: 0" aria-labelledby="ns-h">
+      <h2 id="ns-h" class="h2">New server</h2>
+      <sc-if value="{{javaOk}}" hint-placeholder-val="{{ true }}"><p class="lead"><span class="okt" style="font-weight: 700">Java 21 found.</span> New servers run with it.</p></sc-if>
+      <sc-if value="{{javaMissing}}" hint-placeholder-val="{{ false }}"><div class="warnbox" role="alert">Java was not found. Install a current Java runtime (Temurin or similar) to run servers.</div></sc-if>
+      <div class="form">
+        <div class="field"><label class="lbl" for="mc-name">Server name</label><input id="mc-name" class="input" style="font-family: Inter, sans-serif" placeholder="Server name" maxlength="40" value="{{newName}}" onChange="{{onNewName}}"></div>
+        <div class="field"><label class="lbl" for="mc-ver">Version</label><select id="mc-ver" class="input" value="{{newVer}}" onChange="{{onNewVer}}"><sc-for list="{{versions}}" as="v" hint-placeholder-count="5"><option value="{{v}}">{{v}}</option></sc-for></select></div>
+        <label class="check"><input type="checkbox" checked="{{snaps}}" onChange="{{onSnaps}}">Show snapshots</label>
+      </div>
+      <label class="check"><input type="checkbox" checked="{{newEula}}" onChange="{{onNewEula}}"><span>I accept the Minecraft EULA (<a class="link" href="https://aka.ms/MinecraftEULA">read it</a>)</span></label>
+      <div class="row"><button class="pill" onClick="{{create}}" disabled="{{downloading}}">Create server</button><span class="note" role="status" style="font-size: 14px; color: var(--text)">{{dlText}}</span></div>
+      <sc-if value="{{downloading}}" hint-placeholder-val="{{ false }}"><div class="bar live" aria-hidden="true"><span style="width: {{dlPct}}"></span></div></sc-if>
+      <sc-if value="{{createErr}}" hint-placeholder-val="{{ false }}"><p class="err shake" role="alert">{{createErrText}}</p></sc-if>
+      <p class="note">The server file comes from Mojang and is checked against its published SHA-1 before it is kept.</p>
+    </section>
+
+    <sc-for list="{{servers}}" as="s" hint-placeholder-count="1">
+      <section class="srv {{s.cls}}" aria-label="Server {{s.name}}">
+        <div class="row" style="gap: 16px">
+          <span class="block" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><h2 class="h2">{{s.name}}</h2><span class="note" style="font-size: 14px">Minecraft {{s.version}} · needs Java 21</span></div>
+          <span class="state {{s.cls}}"><span class="dot" style="background: {{s.dot}}"></span>{{s.stateText}}</span>
+        </div>
+        <label class="check"><input type="checkbox" checked="{{s.eula}}" onChange="{{s.onEula}}"><span>I accept the Minecraft EULA (<a class="link" href="https://aka.ms/MinecraftEULA">read it</a>)</span></label>
+        <div class="row">
+          <button class="pill {{s.stopCls}}" onClick="{{s.toggleRun}}">{{s.runLabel}}</button>
+          <button class="small" onClick="{{s.folder}}">Open folder</button>
+        </div>
+        <sc-if value="{{s.running}}" hint-placeholder-val="{{ true }}"><div class="lan" role="status"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"></path></svg><span>Running. Friends on your network join at</span><span class="mono">192.168.1.42:{{port}}</span></div></sc-if>
+        <sc-if value="{{s.startErr}}" hint-placeholder-val="{{ false }}"><p class="err shake" role="alert">{{s.startErrText}}</p></sc-if>
+
+        <div class="cols">
+          <div class="pane" role="group" aria-labelledby="set-h">
+            <h3 id="set-h" class="h3">Server settings</h3>
+            <div class="g2">
+              <div class="field"><label class="lbl" for="p-gm">Game mode</label><select id="p-gm" class="input" value="{{gamemode}}" onChange="{{onGamemode}}"><option>survival</option><option>creative</option><option>adventure</option><option>spectator</option></select></div>
+              <div class="field"><label class="lbl" for="p-df">Difficulty</label><select id="p-df" class="input" value="{{difficulty}}" onChange="{{onDifficulty}}"><option>easy</option><option>peaceful</option><option>normal</option><option>hard</option></select></div>
+              <div class="field"><label class="lbl" for="p-mp">Max players</label><input id="p-mp" class="input" type="number" min="1" max="1000" value="{{maxPlayers}}" onChange="{{onMaxPlayers}}"></div>
+              <div class="field"><label class="lbl" for="p-port">Port</label><input id="p-port" class="input" type="number" min="1024" max="65535" value="{{port}}" onChange="{{onPort}}"></div>
+            </div>
+            <label class="check"><input type="checkbox" checked="{{pvp}}" onChange="{{onPvp}}">Players can fight (PvP)</label>
+            <div class="field"><label class="lbl" for="p-motd">Message of the day</label><input id="p-motd" class="input" style="font-family: Inter, sans-serif" maxlength="120" value="{{motd}}" onChange="{{onMotd}}"></div>
+          </div>
+          <div class="pane" role="group" aria-labelledby="world-h">
+            <h3 id="world-h" class="h3">World options</h3>
+            <p class="note">The world is made the first time the server starts. Changing these on a server that already has a world affects new worlds only.</p>
+            <div class="row" style="flex-wrap: nowrap; align-items: end"><div class="field" style="flex: 1"><label class="lbl" for="p-seed">Seed</label><input id="p-seed" class="input" placeholder="Empty for random" value="{{seed}}" onChange="{{onSeed}}"></div><button class="small tonal" onClick="{{randomSeed}}">Random seed</button></div>
+            <div class="field"><label class="lbl" for="p-lt">World type</label><select id="p-lt" class="input" value="{{levelType}}" onChange="{{onLevelType}}"><option>minecraft:normal</option><option>minecraft:flat</option><option>minecraft:large_biomes</option><option>minecraft:amplified</option></select></div>
+            <label class="check"><input type="checkbox" checked="{{structures}}" onChange="{{onStructures}}">Generate structures</label>
+            <div class="field"><label class="lbl" for="p-sp">Spawn protection: <b class="mono">{{spawn}}</b> blocks</label><input id="p-sp" class="range" type="range" min="0" max="64" value="{{spawn}}" onChange="{{onSpawn}}"></div>
+          </div>
+        </div>
+        <div class="row"><button class="small primary" onClick="{{saveProps}}">Save settings</button><span class="note" role="status" style="font-size: 14px">{{savedText}}</span></div>
+        <pre class="console cons" tabindex="0" aria-label="Console" role="log"><sc-for list="{{s.log}}" as="l" hint-placeholder-count="6"><span class="ln {{l.cls}}">{{l.text}}</span></sc-for></pre>
+        <div class="row" style="flex-wrap: nowrap"><input class="input" placeholder="Command, for example say hello" aria-label="Server command" disabled="{{s.stopped}}" value="{{cmd}}" onChange="{{onCmd}}" onKeyDown="{{cmdKey}}"><button class="small" disabled="{{s.stopped}}" onClick="{{sendCmd}}">Send</button></div>
+      </section>
+    </sc-for>
+    <sc-if value="{{noServers}}" hint-placeholder-val="{{ false }}"><p class="note">No servers yet.</p></sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"running","options":["servers","create","running","java-missing"]},"$preview":{"width":1440,"height":1720}}'>
+var SELF = 'Minecraft.dc.html';
+var TABS = [['Transfers', 'Transfers.dc.html'], ['Download machines', 'Machines.dc.html'], ['Activity', 'Toasts.dc.html'], ['Tools', SELF], ['RSS', 'Rss.dc.html'], ['Search', 'Search.dc.html'], ['Log', 'Log.dc.html'], ['Help', 'Help.dc.html'], ['Settings', 'Settings.dc.html']];
+function mqOn(hex) {
+  const h = (hex || '#7C5CFF').replace('#', '');
+  const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+}
+function mqBase(props) {
+  const accent = props.accent ?? '#7C5CFF';
+  const motion = props.motion ?? true;
+  const dark = props.dark ?? true;
+  return {
+    accent,
+    onAccent: mqOn(accent),
+    rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+    tabs: TABS.map(([label, href]) => ({ label, href, cls: label === 'Tools' ? 'on' : '', cur: label === 'Tools' ? 'page' : 'false' }))
+  };
+}
+// Local state belongs to the current stage lever: changing the lever starts that stage fresh.
+function mqLocal(c, def) { const p = c.props.stage ?? def; const l = c.state.loc; return l && l.for === p ? l : { for: p }; }
+function mqPut(c, def, obj) { c.setState({ loc: Object.assign({}, mqLocal(c, def), obj) }); }
+var DEF = 'running';
+var RELEASES = ['1.21.10', '1.21.9', '1.21.8', '1.21.7', '1.21.6'];
+var SNAPS = ['25w46a', '1.21.11-pre2', '1.21.10', '1.21.9', '1.21.8'];
+var BOOT = [
+  '[14:02:11] [Server thread/INFO]: Starting minecraft server version 1.21.10',
+  '[14:02:11] [Server thread/INFO]: Loading properties',
+  '[14:02:11] [Server thread/INFO]: Default game type: SURVIVAL',
+  '[14:02:12] [Server thread/INFO]: Preparing level "world"',
+  '[14:02:15] [Server thread/INFO]: Preparing spawn area: 83%',
+  '[14:02:16] [Server thread/INFO]: Done (4.812s)! For help, type "help"',
+  '[14:03:40] [Server thread/INFO]: Alex joined the game'
+];
+var MORE = ['[14:04:02] [Server thread/INFO]: <Alex> anyone want to build a bridge?', '[14:04:31] [Server thread/INFO]: Sam joined the game', '[14:05:10] [Server thread/INFO]: Alex has made the advancement [Stone Age]', '[14:05:44] [Server thread/INFO]: <Sam> on my way'];
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { loc: null }; }
+  componentWillUnmount() { clearInterval(this.dl); clearInterval(this.lg); }
+  renderVals() {
+    const b = mqBase(this.props);
+    const L = mqLocal(this, DEF);
+    const stage = L.for;
+    const put = (o) => mqPut(this, DEF, o);
+    const java = stage !== 'java-missing';
+    const running = L.running ?? (stage === 'running');
+    const hasServer = L.hasServer ?? (stage !== 'create' || !!L.made);
+    const log = L.log ?? (stage === 'running' ? BOOT : ['[13:40:02] [Server thread/INFO]: Stopping server', '[13:40:03] [Server thread/INFO]: Saving worlds']);
+    if (this.lg && this.lgFor !== stage) { clearInterval(this.lg); this.lg = null; }
+    if (running && !this.lg) { this.lgFor = stage; this.lg = setInterval(() => { const cur = mqLocal(this, DEF); const lines = cur.log ?? (cur.for === 'running' ? BOOT : []); const i = (cur.more ?? 0); if (i >= MORE.length) { clearInterval(this.lg); this.lg = null; return; } put({ log: lines.concat([MORE[i]]), more: i + 1, fresh: lines.length }); }, 3200); }
+    if (!running && this.lg) { clearInterval(this.lg); this.lg = null; }
+    const snaps = !!L.snaps;
+    const downloading = L.dlPct !== undefined ? L.dlPct < 100 : stage === 'create';
+    const dlPct = L.dlPct ?? (stage === 'create' ? 37 : 0);
+    const P = Object.assign({ gamemode: 'survival', difficulty: 'normal', 'max-players': '10', 'server-port': '25565', pvp: true, motd: 'Weekend world, be kind', 'level-seed': '-4172144997902289642', 'level-type': 'minecraft:normal', 'generate-structures': true, 'spawn-protection': '16' }, L.p || {});
+    const setP = (k, chk) => (e) => put({ p: Object.assign({}, L.p || {}, { [k]: chk ? e.target.checked : e.target.value }), saved: '' });
+    const startErr = L.startErr ?? '';
+    const sendCmd = () => { const t = String(L.cmd ?? '').trim(); if (!t) { put({ startErr: '' }); return; } put({ log: log.concat(['> ' + t, '[14:06:00] [Server thread/INFO]: [Server] ' + t.replace(/^say\s+/, '')]), cmd: '', fresh: log.length }); };
+    const fresh = L.fresh ?? -1;
+    return Object.assign(b, {
+      javaOk: java, javaMissing: !java,
+      newName: L.newName ?? (stage === 'create' ? 'Friday night' : ''), onNewName: (e) => put({ newName: e.target.value, cerr: '' }),
+      versions: snaps ? SNAPS : RELEASES,
+      newVer: L.newVer ?? '1.21.10', onNewVer: (e) => put({ newVer: e.target.value }),
+      snaps, onSnaps: (e) => put({ snaps: e.target.checked }),
+      newEula: L.newEula ?? (stage === 'create'), onNewEula: (e) => put({ newEula: e.target.checked }),
+      downloading,
+      dlPct: dlPct + '%',
+      dlText: downloading ? 'Downloading server… ' + Math.round(57 * dlPct / 100) + ' MB of 57 MB' : (L.made ? 'Server created: ' + L.made : ''),
+      create: () => {
+        const n = String(L.newName ?? (stage === 'create' ? 'Friday night' : '')).trim();
+        if (!/^[A-Za-z0-9 ._-]{1,40}$/.test(n)) { put({ cerr: 'Use a name of up to 40 letters, digits, spaces, dot, dash or underscore.' }); return; }
+        if (n === 'Weekend world' && hasServer) { put({ cerr: 'A server with that name already exists.' }); return; }
+        clearInterval(this.dl); let p = 0; put({ dlPct: 0, cerr: '' });
+        this.dl = setInterval(() => { p = Math.min(100, p + 9); if (p >= 100) { clearInterval(this.dl); this.dl = null; put({ dlPct: 100, made: n, hasServer: true }); } else put({ dlPct: p }); }, 150);
+      },
+      createErr: !!L.cerr, createErrText: L.cerr || '',
+      servers: hasServer ? [{
+        name: 'Weekend world', version: '1.21.10',
+        cls: running ? 'on' : '', dot: running ? '#2FD38F' : '#A3A7B7', stateText: running ? 'Running' : 'Stopped',
+        eula: L.eula ?? true, onEula: (e) => put({ eula: e.target.checked }),
+        running, stopped: !running,
+        stopCls: running ? 'stop' : '',
+        runLabel: running ? 'Stop server' : 'Start server',
+        toggleRun: () => {
+          if (running) { put({ running: false, log: log.concat(['[14:06:30] [Server thread/INFO]: Stopping server', '[14:06:31] [Server thread/INFO]: Saving worlds']), fresh: log.length }); return; }
+          if (!(L.eula ?? true)) { put({ startErr: 'Accept the Minecraft EULA first.' }); return; }
+          if (!java) { put({ startErr: 'Java was not found. This version needs Java 21 or newer.' }); return; }
+          put({ running: true, startErr: '', log: BOOT.slice(0, 6), more: 0, fresh: 0 });
+        },
+        folder: () => put({ saved: 'Opened the server folder.' }),
+        startErr: !!startErr, startErrText: startErr,
+        log: log.map((text, i) => ({ text, cls: i >= fresh && fresh >= 0 ? 'new' : '' }))
+      }] : [],
+      noServers: !hasServer,
+      gamemode: P.gamemode, onGamemode: setP('gamemode'),
+      difficulty: P.difficulty, onDifficulty: setP('difficulty'),
+      maxPlayers: P['max-players'], onMaxPlayers: setP('max-players'),
+      port: P['server-port'], onPort: setP('server-port'),
+      pvp: !!P.pvp, onPvp: setP('pvp', true),
+      motd: P.motd, onMotd: setP('motd'),
+      seed: P['level-seed'], onSeed: setP('level-seed'),
+      randomSeed: () => put({ p: Object.assign({}, L.p || {}, { 'level-seed': String(Math.floor(Math.random() * Math.pow(2, 31)) * (Math.random() < 0.5 ? -1 : 1)) }) }),
+      levelType: P['level-type'], onLevelType: setP('level-type'),
+      structures: !!P['generate-structures'], onStructures: setP('generate-structures', true),
+      spawn: P['spawn-protection'], onSpawn: setP('spawn-protection'),
+      saveProps: () => put({ saved: running ? 'Saved. Restart the server to apply.' : 'Saved.' }),
+      savedText: L.saved ?? '',
+      cmd: L.cmd ?? '', onCmd: (e) => put({ cmd: e.target.value }),
+      cmdKey: (e) => { if (e.key === 'Enter') sendCmd(); },
+      sendCmd
+    });
+  }
+}
+</script>
+</body>
+</html>

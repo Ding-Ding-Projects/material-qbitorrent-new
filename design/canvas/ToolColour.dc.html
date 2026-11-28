@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - colour picker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px;white-space:nowrap}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.lbl{font-size:13px;font-weight:600}
+.input{height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px 'JetBrains Mono',monospace;box-sizing:border-box;width:100%}
+.input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.pill{min-height:52px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:progress}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.motion-on button,.motion-on a,.motion-on .input,.motion-on .ta,.motion-on .tcard{transition:background .2s,box-shadow .25s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s,opacity .25s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+.card .hd2{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:24px;font-weight:700}
+.help{font-size:14px;color:var(--muted);line-height:1.45}
+.ta{width:100%;min-height:200px;padding:12px 14px;border-radius:16px;border:1px solid var(--outline);background:var(--bg);color:var(--text);font:500 13px/1.6 'JetBrains Mono',monospace;resize:vertical;box-sizing:border-box;display:block}
+.ta:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.err{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45;background:color-mix(in srgb,#FF5470 16%,var(--surface));color:var(--text)}
+.drop{border:2px dashed var(--outline);border-radius:20px;padding:22px;text-align:center;color:var(--muted);font-size:14px}
+.drop.hot{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--text)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:16px 0;border-top:1px solid var(--outline)}
+.srow:first-of-type{border-top:0}
+.stext{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.stext .lbl{font-size:15px}
+.range{width:220px;accent-color:var(--accent);height:32px}
+.file{font:500 14px Inter,sans-serif;color:var(--muted)}
+.file::file-selector-button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--high);color:var(--text);margin-right:12px;cursor:pointer}
+.ticon{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none}
+.toasts{position:fixed;right:24px;bottom:60px;z-index:30;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.toast{display:flex;gap:12px;align-items:flex-start;width:380px;box-sizing:border-box;padding:14px 8px 14px 14px;border-radius:20px;background:var(--high);box-shadow:inset 0 0 0 1px var(--outline),0 18px 50px rgba(0,0,0,.35)}
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(8,9,12,.62);display:grid;place-items:center;padding:24px}
+.dialog{width:min(560px,100%);box-sizing:border-box;background:var(--surface);border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:inset 0 0 0 1px var(--outline),0 30px 80px rgba(0,0,0,.5)}
+.back{min-height:44px;padding:0 16px 0 10px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;align-self:flex-start}
+.ghost{min-height:44px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--text);display:inline-flex;align-items:center;gap:6px}
+.ghost:hover{background:var(--high)}
+@keyframes toastIn{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes dlgIn{0%{opacity:0;transform:translateY(20px) scale(.92)}70%{transform:translateY(-3px) scale(1.01)}100%{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.motion-on .toast{animation:toastIn .55s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on .scrim{animation:fadeIn .25s ease-out backwards}
+.motion-on .dialog{animation:dlgIn .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--i, 0) * 70ms)}
+.sv{position:relative;height:240px;border-radius:20px;cursor:crosshair;touch-action:none}
+.sv .wl{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(to right,#fff,rgba(255,255,255,0))}
+.sv .bl{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(to top,#000,rgba(0,0,0,0))}
+.sv .dot{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 4px 12px rgba(0,0,0,.4);pointer-events:none;box-sizing:border-box}
+.hue{width:100%;height:32px;margin:0;-webkit-appearance:none;appearance:none;border-radius:999px;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.hue::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--hue);border:4px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.hue::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--hue);border:4px solid #fff}
+.bigsw{height:64px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--outline)}
+.fld{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center}
+.wc{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700}
+.wc.pass{background:color-mix(in srgb,#2FD38F 22%,var(--surface))}
+.wc.fail{background:color-mix(in srgb,#FF5470 24%,var(--surface))}
+.wc.ratio{background:var(--high);font-family:'JetBrains Mono',monospace}
+.swb{min-height:44px;padding:0 14px;border-radius:999px;font:600 13px 'JetBrains Mono',monospace;box-shadow:inset 0 0 0 1px var(--outline)}
+.swx{width:44px;height:44px;border-radius:999px;display:grid;place-items:center;color:var(--muted)}
+.swx:hover{background:var(--high);color:var(--text)}
+.cpick{width:48px;height:46px;border:0;padding:0;background:none;cursor:pointer}
+.wash{position:fixed;inset:0;z-index:25;pointer-events:none;background:radial-gradient(circle at 70% 40%,color-mix(in srgb,var(--accent) 45%,transparent),transparent 60%);opacity:0}
+@keyframes washIn{0%{opacity:.95;transform:scale(.2)}100%{opacity:0;transform:scale(1.6)}}
+.motion-on .wash{animation:washIn 1.2s cubic-bezier(.2,.8,.3,1)}
+@keyframes chipPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:none;opacity:1}}
+.motion-on .wc{animation:chipPop .4s cubic-bezier(.34,1.56,.64,1) backwards;animation-delay:calc(var(--c) * 50ms)}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header class="" style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="9"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="Reopen closed tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Maximize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"></rect></svg></button>
+    <button class="icon-btn" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+  <main class="view" style="flex: 1; max-width: 1240px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+    <a class="back" href="ToolsHome.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>All tools</a>
+    <div class="pagehead view"><span class="ptile"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 003-3c0-6-4-11-8-11zM7.5 11h.01M10 7.5h.01M14 7.5h.01"></path></svg></span><div style="display: flex; flex-direction: column; min-width: 0"><div class="ptitle">Colour picker</div><div class="psub">Edit any field and the others follow.</div></div></div>
+    <section class="card" style="--i: 0" aria-label="Colour picker">
+      <div class="grid2" style="gap: 28px">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div class="sv" role="slider" tabindex="0" aria-label="Saturation and brightness" aria-valuetext="{{svText}}" style="background: {{hueBg}}" onClick="{{svClick}}" onKeyDown="{{svKey}}"><div class="wl"></div><div class="bl"></div><span class="dot" style="left: {{dotX}}; top: {{dotY}}; background: {{hex}}"></span></div>
+          <label for="cp-hue" class="lbl">Hue <span class="mono" style="color: var(--muted)">{{hueText}}</span></label>
+          <input type="range" id="cp-hue" class="hue" min="0" max="360" step="1" value="{{hue}}" style="--hue: {{hueBg}}" onChange="{{onHue}}">
+          <div class="bigsw" style="background: {{hex}}" role="img" aria-label="Current colour {{hex}}"></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <sc-for list="{{fields}}" as="f" hint-placeholder-count="4"><div class="fld"><label for="{{f.id}}" class="lbl">{{f.label}}</label><input id="{{f.id}}" class="input" spellcheck="false" value="{{f.value}}" onChange="{{f.edit}}"><button class="small" aria-label="Copy {{f.label}}" onClick="{{f.copy}}">Copy</button></div></sc-for>
+          <sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}"><div class="err" role="alert"><span>{{err}}</span></div></sc-if>
+          <div class="row" style="margin-top: 6px"><button class="pill" onClick="{{useAccent}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-1.1.9-2 2-2h2.3A3.7 3.7 0 0 0 21 8.7C21 5.4 17 3 12 3Z"></path></svg>Use as app accent</button><button class="small" onClick="{{saveSwatch}}">Save swatch</button></div>
+          <div class="help">App accent now: <span class="mono" style="color: var(--text)">{{appAccent}}</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="card" style="--i: 1" aria-labelledby="ct-h">
+      <div id="ct-h" class="hd2">Contrast checker</div>
+      <div class="row">
+        <label class="row" style="gap: 8px"><span class="lbl">Second colour</span><input class="input" style="width: 130px" aria-label="Second colour HEX" value="{{other}}" onChange="{{onOther}}"></label>
+        <input type="color" class="cpick" aria-label="Pick second colour" value="{{other}}" onChange="{{onOther}}">
+        <button class="small" onClick="{{swapCols}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10l-3-3M17 17H7l3 3"></path></svg>Swap colours</button>
+      </div>
+      <div style="padding: 20px; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--outline); background: {{other}}; color: {{hex}}"><b style="font-size: 20px">Sample text</b> <span style="font-size: 15px">The quick brown fox jumps over the lazy dog.</span></div>
+      <sc-for list="{{wKey}}" as="wk" hint-placeholder-count="1"><div class="row" aria-live="polite"><sc-for list="{{wcag}}" as="w" hint-placeholder-count="6"><span class="wc {{w.cls}}" style="--c: {{$index}}" role="status"><sc-if value="{{w.isPass}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></sc-if><sc-if value="{{w.isFail}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></sc-if>{{w.label}}</span></sc-for></div></sc-for>
+    </section>
+    <section class="card" style="--i: 2" aria-labelledby="sw-h">
+      <div id="sw-h" class="hd2">Saved swatches</div>
+      <div class="row" style="gap: 6px 14px">
+        <sc-for list="{{swatches}}" as="w" hint-placeholder-count="5"><span style="display: inline-flex; gap: 2px; align-items: center"><button class="swb" style="background: {{w.hex}}; color: {{w.ink}}" aria-label="Use colour {{w.hex}}" onClick="{{w.use}}">{{w.hex}}</button><button class="swx" aria-label="Remove swatch {{w.hex}}" onClick="{{w.rm}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+        <sc-if value="{{noSw}}" hint-placeholder-val="{{ false }}"><span class="help">No saved swatches yet.</span></sc-if>
+      </div>
+    </section>
+  </main>
+  <sc-for list="{{washKey}}" as="wk" hint-placeholder-count="1"><div class="{{washCls}}" aria-hidden="true"></div></sc-for>
+  <div class="toasts" aria-live="polite">
+    <sc-for list="{{toasts}}" as="n" hint-placeholder-count="1">
+      <div class="toast" role="status"><span class="ticon" style="background: {{n.tint}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg></span><div style="flex: 1; min-width: 0; padding-top: 1px"><b style="display: block; font-size: 15px">{{n.title}}</b><span style="display: block; font-size: 13px; color: var(--muted); word-break: break-word; margin-top: 2px">{{n.body}}</span></div><button class="icon-btn" aria-label="Dismiss notification" onClick="{{n.close}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+    </sc-for>
+  </div>
+  <footer style="height: 44px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-top: 1px solid var(--outline); font-size: 13px; color: var(--muted); white-space: nowrap; overflow-x: auto"><span>Accent</span><span style="width: 14px; height: 14px; border-radius: 4px; background: var(--accent)"></span><span class="mono" style="color: var(--text)">{{appAccent}}</span><span style="flex: 1"></span><span>Runs offline on this computer.</span></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"pick","options":["pick","contrast-fail","accent-applied"]},"$preview":{"width":1440,"height":1360}}'>
+var TABS = [['Transfers', 'Transfers.dc.html'], ['Download machines', 'Machines.dc.html'], ['Activity', 'Toasts.dc.html'], ['Tools', 'ToolsHome.dc.html'], ['RSS', 'Rss.dc.html'], ['Search', 'Search.dc.html'], ['Log', 'Log.dc.html'], ['Help', 'Help.dc.html'], ['Settings', 'Settings.dc.html']];
+var tabsFor = function (active, tr) { return TABS.map(function (p) { var on = p[0] === active; return { label: tr ? tr(p[0]) : p[0], href: p[1], cls: on ? 'on' : '', cur: on ? 'page' : 'false' }; }); };
+var onColor = function (hex) {
+  var h = String(hex || '#7C5CFF').replace('#', '');
+  var c = [0, 2, 4].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  var L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+};
+var OK_ICON = 'm5 12 5 5 9-10';
+var INFO_ICON = 'M12 11v5M12 8h.01';
+var BAD_ICON = 'M12 8v5M12 16h.01';
+var toastList = function (self, list) { return list.map(function (n, i) { return { title: n[0], body: n[1], tint: n[2] === 'bad' ? '#FF5470' : n[2] === 'info' ? '#A3A7B7' : '#2FD38F', icon: n[2] === 'bad' ? BAD_ICON : n[2] === 'info' ? INFO_ICON : OK_ICON, close: function () { var t = (self.state.toasts || list).slice(); t.splice(i, 1); self.setState({ toasts: t }); } }; }); };
+var clamp = function (x, a, b) { return Math.min(b, Math.max(a, x)); };
+var round = function (x, d) { var p = Math.pow(10, d || 0); return Math.round(x * p) / p; };
+var parseHex = function (s) { var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(s).trim()); if (!m) return null; var h = m[1]; if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join(''); return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) }; };
+var rgbToHex = function (c) { return '#' + [c.r, c.g, c.b].map(function (v) { return clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0'); }).join(''); };
+var rgbToHsl = function (c) { var r = c.r / 255, g = c.g / 255, b = c.b / 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2, h = 0, s = 0; if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; } return { h: round(h, 1), s: round(s * 100, 1), l: round(l * 100, 1) }; };
+var hslToRgb = function (o) { var s = o.s / 100, l = o.l / 100, h = ((o.h % 360) + 360) % 360; var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2; var t = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return { r: Math.round((t[0] + m) * 255), g: Math.round((t[1] + m) * 255), b: Math.round((t[2] + m) * 255) }; };
+var rgbToHsv = function (c) { var r = c.r / 255, g = c.g / 255, b = c.b / 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; } return { h: h, s: mx ? d / mx : 0, v: mx }; };
+var hsvToRgb = function (o) { var c = o.v * o.s, x = c * (1 - Math.abs(((o.h / 60) % 2) - 1)), m = o.v - c; var hh = ((o.h % 360) + 360) % 360; var t = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x]; return { r: Math.round((t[0] + m) * 255), g: Math.round((t[1] + m) * 255), b: Math.round((t[2] + m) * 255) }; };
+var toLin = function (c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+var fromLin = function (c) { var v = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; return v * 255; };
+var rgbToOklch = function (c) { var lr = toLin(c.r), lg = toLin(c.g), lb = toLin(c.b); var l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb), m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb), s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb); var L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s; var C = Math.hypot(A, B), H = Math.atan2(B, A) * 180 / Math.PI; if (H < 0) H += 360; return { l: round(L, 4), c: round(C, 4), h: C < 1e-4 ? 0 : round(H, 2) }; };
+var oklchToRgb = function (o) { var a = o.c * Math.cos(o.h * Math.PI / 180), b = o.c * Math.sin(o.h * Math.PI / 180); var l_ = Math.pow(o.l + 0.3963377774 * a + 0.2158037573 * b, 3), m_ = Math.pow(o.l - 0.1055613458 * a - 0.0638541728 * b, 3), s_ = Math.pow(o.l - 0.0894841775 * a - 1.291485548 * b, 3); var f = function (v) { return clamp(Math.round(fromLin(clamp(v, 0, 1))), 0, 255); }; return { r: f(4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_), g: f(-1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_), b: f(-0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_) }; };
+var lum = function (c) { return 0.2126 * toLin(c.r) + 0.7152 * toLin(c.g) + 0.0722 * toLin(c.b); };
+var ratio = function (a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+var nums = function (s) { return String(s).match(/-?\d*\.?\d+(?:e[-+]?\d+)?%?/gi) || []; };
+var parseRgbText = function (s) { var n = nums(s); if (n.length < 3) return null; var v = n.slice(0, 3).map(function (t) { return t.endsWith('%') ? parseFloat(t) / 100 * 255 : parseFloat(t); }); return v.every(function (x) { return isFinite(x) && x >= 0 && x <= 255; }) ? { r: Math.round(v[0]), g: Math.round(v[1]), b: Math.round(v[2]) } : null; };
+var parseHslText = function (s) { var n = nums(s); if (n.length < 3) return null; var v = n.slice(0, 3).map(parseFloat); return v.every(isFinite) && v[1] >= 0 && v[1] <= 100 && v[2] >= 0 && v[2] <= 100 ? hslToRgb({ h: v[0], s: v[1], l: v[2] }) : null; };
+var parseOklchText = function (s) { var n = nums(s); if (n.length < 3) return null; var v = n.slice(0, 3).map(parseFloat); if (n[0].endsWith('%')) v[0] /= 100; return v.every(isFinite) && v[0] >= 0 && v[0] <= 1 && v[1] >= 0 ? oklchToRgb({ l: v[0], c: v[1], h: v[2] }) : null; };
+var fmtRgb = function (c) { return 'rgb(' + c.r + ', ' + c.g + ', ' + c.b + ')'; };
+var fmtHsl = function (c) { var o = rgbToHsl(c); return 'hsl(' + o.h + ', ' + o.s + '%, ' + o.l + '%)'; };
+var fmtOklch = function (c) { var o = rgbToOklch(c); return 'oklch(' + round(o.l * 100, 2) + '% ' + o.c + ' ' + o.h + ')'; };
+var STAGES = {
+  pick: { cur: '#e8590c', other: '#0e0f14', applied: null },
+  'contrast-fail': { cur: '#e8590c', other: '#ffffff', applied: null },
+  'accent-applied': { cur: '#e8590c', other: '#0e0f14', applied: '#e8590c' }
+};
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { hsv: null, other: null, applied: undefined, swatches: ['#7c5cff', '#ff8a3d', '#2fa6a0', '#0b57d0', '#ffc83d'], err: '', toasts: null, n: 0, w: 0 }; }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const stage = this.props.stage ?? 'pick';
+    const st = STAGES[stage] || STAGES.pick;
+    const s = this.state;
+    const hsv = s.hsv || rgbToHsv(parseHex(st.cur));
+    const rgb = hsvToRgb(hsv), hex = rgbToHex(rgb);
+    const otherHex = s.other || st.other, other = parseHex(otherHex) || { r: 255, g: 255, b: 255 };
+    const applied = s.applied === undefined ? st.applied : s.applied;
+    const appAccent = applied || accent;
+    const r = ratio(rgb, other);
+    const setRgb = (c, key) => { const h = rgbToHsv(c); if (h.s === 0 || h.v === 0) h.h = hsv.h; this.setState({ hsv: h, err: '', n: s.n + 1 }); };
+    const edit = (key, parse) => (e) => { const c = parse(e.target.value); if (!c) this.setState({ err: key.toUpperCase() + ': not a valid colour' }); else setRgb(c, key); };
+    const copy = (label) => () => this.setState({ toasts: [['Copied', label + ' copied to the clipboard.', 'ok']] });
+    const vals = { hex: hex, rgb: fmtRgb(rgb), hsl: fmtHsl(rgb), oklch: fmtOklch(rgb) };
+    const chip = (label, ok) => ({ label: label + ': ' + (ok ? 'Pass' : 'Fail'), cls: ok ? 'pass' : 'fail', isPass: ok, isFail: !ok });
+    const defToasts = stage === 'accent-applied' ? [['Accent updated', 'The app accent is now ' + st.applied + '.', 'ok']] : [];
+    return {
+      accent: appAccent, onAccent: onColor(appAccent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      tabs: tabsFor('Tools'),
+      hueBg: 'hsl(' + Math.round(hsv.h) + ', 100%, 50%)', hue: Math.round(hsv.h), hueText: Math.round(hsv.h) + '°',
+      dotX: (hsv.s * 100).toFixed(1) + '%', dotY: ((1 - hsv.v) * 100).toFixed(1) + '%', hex,
+      svText: 'saturation ' + Math.round(hsv.s * 100) + '%, brightness ' + Math.round(hsv.v * 100) + '%',
+      svClick: (e) => { const t = e && e.currentTarget; if (!t || !t.getBoundingClientRect) return; const b = t.getBoundingClientRect(); this.setState({ hsv: { h: hsv.h, s: clamp((e.clientX - b.left) / b.width, 0, 1), v: 1 - clamp((e.clientY - b.top) / b.height, 0, 1) }, n: s.n + 1 }); },
+      svKey: (e) => { const step = e.shiftKey ? 0.1 : 0.02; const d = { ArrowLeft: ['s', -step], ArrowRight: ['s', step], ArrowUp: ['v', step], ArrowDown: ['v', -step] }[e.key]; if (!d) return; e.preventDefault && e.preventDefault(); const h = Object.assign({}, hsv); h[d[0]] = clamp(h[d[0]] + d[1], 0, 1); this.setState({ hsv: h, n: s.n + 1 }); },
+      onHue: (e) => this.setState({ hsv: { h: +e.target.value, s: hsv.s, v: hsv.v }, n: s.n + 1 }),
+      fields: [['hex', 'HEX', parseHex], ['rgb', 'RGB', parseRgbText], ['hsl', 'HSL', parseHslText], ['oklch', 'OKLCH', parseOklchText]].map((f) => ({ id: 'cp-' + f[0], label: f[1], value: vals[f[0]], edit: edit(f[0], f[2]), copy: copy(f[1]) })),
+      hasErr: !!s.err, err: s.err,
+      useAccent: () => this.setState({ applied: hex, w: s.w + 1, toasts: [['Accent updated', 'The app accent is now ' + hex + '.', 'ok']] }),
+      saveSwatch: () => s.swatches.indexOf(hex) >= 0 ? this.setState({ toasts: [['Already saved', hex, 'info']] }) : this.setState({ swatches: [hex].concat(s.swatches).slice(0, 24), toasts: [['Swatch saved', hex, 'ok']] }),
+      appAccent,
+      other: rgbToHex(other), onOther: (e) => { const c = parseHex(e.target.value); if (c) this.setState({ other: rgbToHex(c), n: s.n + 1 }); },
+      swapCols: () => { const h = rgbToHsv(other); if (h.s === 0 || h.v === 0) h.h = hsv.h; this.setState({ hsv: h, other: hex, n: s.n + 1 }); },
+      wKey: [{ k: s.n }],
+      wcag: [{ label: r.toFixed(2) + ':1', cls: 'ratio', isPass: false, isFail: false }, chip('AA text', r >= 4.5), chip('AA large', r >= 3), chip('AAA text', r >= 7), chip('AAA large', r >= 4.5), chip('UI 3:1', r >= 3)],
+      swatches: s.swatches.map((h) => ({ hex: h, ink: lum(parseHex(h)) > 0.4 ? '#000000' : '#FFFFFF', use: () => setRgb(parseHex(h)), rm: () => this.setState({ swatches: s.swatches.filter((x) => x !== h) }) })),
+      noSw: !s.swatches.length,
+      washKey: [{ k: s.w }], washCls: applied ? 'wash' : '',
+      toasts: toastList(this, s.toasts || defToasts)
+    };
+  }
+}
+</script>
+</body>
+</html>

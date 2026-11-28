@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - start-up settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.root.dark{--okT:#5BE3A8;--warnT:#FFB37A;--errT:#FF8095}
+.root.light{--okT:#11734A;--warnT:#9A4500;--errT:#B3123A}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none;position:relative}
+.icon-btn:hover,.icon-btn.on{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px;white-space:nowrap}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#FF5470;color:#0E0F14;font:700 11px/18px Inter,sans-serif;text-align:center}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.lbl{font-size:13px;font-weight:600}
+.input{height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px Inter,sans-serif;box-sizing:border-box;width:100%}
+.input.mono{font-family:'JetBrains Mono',monospace}
+.input:focus,.input.focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.pill{min-height:52px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:not-allowed}
+.pill.danger{background:#FF5470;background-image:none!important;color:#0E0F14}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.small.ghost{background:none;box-shadow:inset 0 0 0 1px var(--outline)}
+.small.danger{background:color-mix(in srgb,#FF5470 22%,var(--surface))}
+.small:disabled{opacity:.55;cursor:not-allowed}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+kbd{font:500 12px 'JetBrains Mono',monospace;padding:3px 8px;border-radius:8px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);color:var(--muted);white-space:nowrap}
+.scrim{position:absolute;inset:0;z-index:30;background:rgba(6,7,10,.55);display:flex;justify-content:center;align-items:flex-start}
+.root.light .scrim{background:rgba(20,22,30,.32)}
+.dialog{background:var(--surface);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+.dialog h2{margin:0;font:700 26px 'Space Grotesk',sans-serif;letter-spacing:-0.01em}
+.lead{margin:0;font-size:15px;color:var(--muted);line-height:1.45}
+.menu{position:absolute;z-index:40;width:300px;padding:8px;border-radius:20px;background:var(--high);box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);display:flex;flex-direction:column;gap:2px}
+.mi{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:12px;font-size:14px;text-align:left;width:100%;box-sizing:border-box;color:var(--text)}
+.mi:hover,.mi.hl{background:color-mix(in srgb,var(--accent) 20%,var(--high))}
+.mi.hl{box-shadow:inset 0 0 0 2px var(--accent)}
+.mi .ml{flex:1}
+.mi[aria-disabled="true"]{color:var(--muted)}
+.sep{height:1px;background:var(--outline);margin:4px 8px;border:0}
+.toasts{position:absolute;right:20px;bottom:64px;z-index:35;display:flex;flex-direction:column;gap:10px;width:420px}
+.toast{display:grid;grid-template-columns:40px minmax(0,1fr) 44px;gap:12px;padding:14px 8px 14px 14px;border-radius:24px;background:var(--high);box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 1px var(--outline);position:relative;overflow:hidden}
+.toast .ti{width:40px;height:40px;border-radius:14px;display:grid;place-items:center}
+.toast.ok .ti{background:color-mix(in srgb,#2FD38F 22%,var(--surface));color:var(--okT)}
+.toast.info .ti{background:color-mix(in srgb,var(--accent) 24%,var(--surface));color:var(--text)}
+.toast.warn{box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 2px #FF8A3D}
+.toast.warn .ti{background:color-mix(in srgb,#FF8A3D 24%,var(--surface));color:var(--warnT)}
+.toast.bad{box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 2px #FF5470}
+.toast.bad .ti{background:color-mix(in srgb,#FF5470 24%,var(--surface));color:var(--errT)}
+.toast b{display:block;font-size:15px}
+.toast .tb{font-size:13px;color:var(--muted);line-height:1.4}
+.tact{display:flex;gap:8px;margin-top:8px}
+.tact button{min-height:36px;padding:0 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);font-weight:600;font-size:13px}
+.timer{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:100%;transform-origin:left}
+.stays{font-size:12px;color:var(--errT);font-weight:600;margin-top:6px;display:inline-flex;gap:6px;align-items:center}
+.app{flex:1;display:grid;grid-template-columns:232px minmax(0,1fr) 360px;min-height:0;position:relative}
+.rail{padding:16px 12px;border-right:1px solid var(--outline);display:flex;flex-direction:column;gap:2px}
+.rl{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:999px;font-size:14px;color:var(--text)}
+.rl.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface));font-weight:600}
+.rl .n{margin-left:auto;font:500 12px 'JetBrains Mono',monospace;color:var(--muted)}
+.rhead{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:14px 12px 6px}
+.center{display:flex;flex-direction:column;min-width:0}
+.toolbar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--outline);flex-wrap:wrap}
+.searchbox{flex:1;min-width:220px;display:flex;align-items:center;gap:4px;height:46px;padding:0 4px 0 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);color:var(--muted)}
+.searchbox input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:500 14px Inter,sans-serif;height:40px;outline:none}
+.searchbox .icon-btn{width:38px;height:38px}
+.trow{display:grid;grid-template-columns:28px minmax(0,1fr) 110px 120px;gap:4px 14px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--outline);font-size:14px}
+.trow.sel{background:color-mix(in srgb,var(--accent) 14%,var(--bg))}
+.trow .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .sub{grid-column:2;font-size:12px;color:var(--muted)}
+.bar{height:6px;border-radius:999px;background:var(--high);overflow:hidden;grid-column:2}
+.bar span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.bar span.up{background:#FF8A3D}
+.box{width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--outline);display:grid;place-items:center;grid-row:span 2}
+.box.on{background:var(--accent);box-shadow:none;color:var(--on)}
+.details{border-left:1px solid var(--outline);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dropIn{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateX(60px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.motion-on .dialog,.motion-on .menu{animation:dropIn .35s cubic-bezier(.2,.9,.3,1.15) backwards}
+.motion-on .toast{animation:toastIn .45s cubic-bezier(.2,.9,.3,1.15) backwards;animation-delay:calc(var(--i, 0) * 120ms)}
+.motion-on .timer{animation:drain var(--life, 5s) linear forwards}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--i, 0) * 70ms)}
+.motion-on button,.motion-on a,.motion-on .input,.motion-on .mi{transition:background .2s,box-shadow .25s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.snav{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:500}
+.snav:hover{background:var(--high)}
+.snav.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface));font-weight:600}
+.section{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:28px 28px 12px}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:16px 0;border-top:1px solid var(--outline)}
+.srow:first-of-type{border-top:0}
+.srow.changed{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:16px;padding:16px 12px;margin:0 -12px}
+.srow .ctl{flex:0 1 340px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.preview{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--bg);font-size:14px;margin:4px 0 16px}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column; position: relative">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 2px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="9"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="New tab" title="New tab (Ctrl+T)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn {{palBtn}}" aria-label="Command palette" title="Command palette (Ctrl+Shift+F)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg></button>
+    <button class="icon-btn {{a11yBtn}}" aria-label="Accessibility menu" title="Accessibility (Alt+Shift+A)" aria-haspopup="dialog" aria-expanded="{{a11yOpen}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="1.7"></circle><path d="M5 8.5l7 1.5 7-1.5M12 10v4m0 0-3 6m3-6 3 6"></path></svg></button>
+    <button class="icon-btn {{bellBtn}}" aria-label="{{bellLabel}}" title="Notifications (Ctrl+Shift+N)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg><sc-if value="{{bellHas}}" hint-placeholder-val="{{ true }}"><span class="badge" aria-hidden="true">{{bellCount}}</span></sc-if></button>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+  <div class="view" style="flex: 1; display: flex; flex-wrap: wrap; gap: 32px; padding: 32px 40px 64px; max-width: 1280px; width: 100%; box-sizing: border-box; margin: 0 auto; align-content: flex-start">
+    <div class="pagehead view"><span class="ptile"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></span><div style="display: flex; flex-direction: column; min-width: 0"><div class="ptitle">Settings</div><div class="psub">Changes save as you make them.</div></div></div>
+    <nav aria-label="Settings sections" style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px">
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="9"><a class="snav {{n.cls}}" href="#" aria-current="{{n.cur}}">{{n.label}}</a></sc-for>
+    </nav>
+    <main style="flex: 999 1 680px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <section class="section" aria-labelledby="pc-h">
+        <div id="pc-h" class="hd" style="font-size: 24px; font-weight: 700">This computer</div>
+        <div style="font-size: 14px; color: var(--muted); margin: 4px 0 8px">How the app behaves on your desktop.</div>
+        <div class="preview" role="status"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v8M6.3 7a8 8 0 1 0 11.4 0"></path></svg><span>{{signIn}}</span></div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+          <div class="srow {{r.cls}}">
+            <div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 2px"><label for="{{r.id}}" style="font-size: 15px; font-weight: 600">{{r.label}}</label><span id="{{r.hid}}" style="font-size: 14px; color: var(--muted); line-height: 1.45">{{r.help}}</span></div>
+            <div class="ctl">
+              <sc-if value="{{r.isSwitch}}" hint-placeholder-val="{{ true }}"><span class="sw"><input id="{{r.id}}" type="checkbox" role="switch" aria-describedby="{{r.hid}}" checked="{{r.on}}" onChange="{{r.toggle}}"><span class="track"><span class="knob"></span></span></span></sc-if>
+              <sc-if value="{{r.isSeg}}" hint-placeholder-val="{{ false }}"><div class="seg" role="group" id="{{r.id}}" aria-describedby="{{r.hid}}"><sc-for list="{{r.segs}}" as="g" hint-placeholder-count="2"><button class="{{g.cls}}" aria-pressed="{{g.pressed}}" onClick="{{g.pick}}">{{g.label}}</button></sc-for></div></sc-if>
+              <sc-if value="{{r.isButton}}" hint-placeholder-val="{{ false }}"><button class="small" id="{{r.id}}" aria-describedby="{{r.hid}}">{{r.button}}</button></sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+      <section class="section" aria-labelledby="bk-h">
+        <div id="bk-h" class="hd" style="font-size: 24px; font-weight: 700">Backup</div>
+        <div style="font-size: 14px; color: var(--muted); margin: 4px 0 8px">Move your settings to another computer or keep a copy. Passwords are never included.</div>
+        <div class="srow"><div style="flex: 1 1 340px"><div style="font-size: 15px; font-weight: 600">Settings</div><div style="font-size: 14px; color: var(--muted)">Export to a JSON file, or import one.</div></div><div class="ctl"><button class="small">Export settings</button><button class="small">Import settings</button></div></div>
+        <div class="srow"><div style="flex: 1 1 340px"><div style="font-size: 15px; font-weight: 600">Torrent list</div><div style="font-size: 14px; color: var(--muted)">Export every torrent as JSON, CSV or a list of magnet links.</div></div><div class="ctl"><button class="small">JSON</button><button class="small">CSV</button><button class="small">Magnet links</button></div></div>
+      </section>
+    </main>
+  </div>
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{ true }}">
+  <div class="toasts" style="bottom: 24px"><div class="toast ok" role="status"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><div><b>{{toastTitle}}</b><div class="tb">{{toastBody}}</div></div><button class="icon-btn" aria-label="Dismiss" onClick="{{dismiss}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button><span class="timer" style="--life: 5s" aria-hidden="true"></span></div></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"minimized-hint","options":["default","minimized-hint","starts-at-sign-in"]},"$preview":{"width":1440,"height":1100}}'>
+var TABS = [['transfers', 'Transfers', 'Transfers.dc.html'], ['machines', 'Download machines', 'Machines.dc.html'], ['activity', 'Activity', 'Toasts.dc.html'], ['tools', 'Tools', 'CreateTorrent.dc.html'], ['rss', 'RSS', 'Rss.dc.html'], ['searchv', 'Search', 'Search.dc.html'], ['log', 'Log', 'Log.dc.html'], ['help', 'Help', 'Help.dc.html'], ['settings', 'Settings', 'Settings.dc.html']];
+var TORRENTS = [
+  { id: 'u', name: 'ubuntu-24.04.1-desktop-amd64.iso', size: '5.7 GB', pct: 64, state: 'Downloading · 3 min left', speed: '↓ 4.1 MB/s' },
+  { id: 'f', name: 'Fedora-Workstation-Live-x86_64-41.iso', size: '2.2 GB', pct: 100, state: 'Seeding · ratio 1.4', speed: '↑ 640 KB/s' },
+  { id: 'd', name: 'debian-12.8.0-amd64-netinst.iso', size: '631 MB', pct: 38, state: 'Paused', speed: '—' },
+  { id: 'b', name: 'Big Buck Bunny (2008) 1080p', size: '885 MB', pct: 100, state: 'Seeding · ratio 2.1', speed: '↑ 310 KB/s' },
+  { id: 'a', name: 'archlinux-2026.11.01-x86_64.iso', size: '1.2 GB', pct: 91, state: 'Downloading · 20 s left', speed: '↓ 3.3 MB/s' },
+  { id: 's', name: 'Sintel.2010.4k.mkv', size: '4.5 GB', pct: 12, state: 'Paused', speed: '—' },
+  { id: 'l', name: 'LibreOffice_25.8_Win_x86-64.msi', size: '350 MB', pct: 100, state: 'Finished', speed: '—' }
+];
+var RAIL = [['All', 14], ['Downloading', 3], ['Seeding', 6], ['Paused', 3], ['Finished', 8], ['Errors', 0]];
+var NAV = ['Downloads', 'Connection', 'Speed', 'BitTorrent', 'Engine', 'Automation', 'Appearance', 'This computer', 'Backup'];
+var PRESET = {
+  default: { sleep: true, login: false, mode: 'normal', tray: true, confirm: true, crash: true, toast: null, changed: null },
+  'minimized-hint': { sleep: true, login: false, mode: 'minimized', tray: true, confirm: true, crash: true, toast: 'minimized', changed: 'mode' },
+  'starts-at-sign-in': { sleep: true, login: true, mode: 'minimized', tray: true, confirm: true, crash: true, toast: null, changed: 'login' }
+};
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { v: null }; }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  base(o) {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = o.motion ?? this.props.motion ?? true;
+    const dark = o.dark ?? this.props.dark ?? true;
+    const sel = o.sel || {};
+    const bell = o.bell ?? 3;
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : '') + (o.rootExtra ? ' ' + o.rootExtra : ''),
+      tabs: TABS.map(([id, label, href]) => ({ label, href, cls: id === o.tab ? 'on' : '', cur: id === o.tab ? 'page' : 'false' })),
+      palBtn: o.pal ? 'on' : '', a11yBtn: o.a11y ? 'on' : '', a11yOpen: o.a11y ? 'true' : 'false', bellBtn: o.bellOpen ? 'on' : '',
+      bellHas: bell > 0, bellCount: bell > 99 ? '99+' : String(bell), bellLabel: bell ? 'Notifications, ' + bell + ' unread' : 'Notifications',
+      rail: RAIL.map(([label, n], i) => ({ label, n, cls: i === (o.rail ?? 0) ? 'on' : '' })),
+      rows: TORRENTS.filter((t) => !o.only || o.only.includes(t.id)).map((t) => ({ name: t.name, size: t.size, speed: t.speed, state: t.state, pct: t.pct + '%', barCls: t.pct >= 100 ? 'up' : '', cls: sel[t.id] ? 'sel' : '', boxCls: sel[t.id] ? 'on' : '' })),
+      appStyle: o.appStyle || '', addCls: o.addCls || '', searchCls: o.searchCls || '', seedCls: o.seedCls || '', detailsCls: o.detailsCls || '', bgQuery: o.bgQuery || '',
+      detName: 'ubuntu-24.04.1-desktop-amd64.iso', detSize: '5.7 GB', detPct: '64%'
+    };
+  }
+  renderVals() {
+    const stage = this.props.stage ?? 'minimized-hint';
+    const v = this.state.v ?? PRESET[stage];
+    const set = (patch) => this.setState({ v: { ...v, ...patch } });
+    const sw = (id, key, label, help) => ({ id, label, help, hid: id + '-h', isSwitch: true, isSeg: false, isButton: false, on: !!v[key], toggle: (e) => set({ [key]: e.target.checked, changed: key, toast: null }), segs: [], button: '', cls: v.changed === key ? 'changed' : '' });
+    const rows = [
+      sw('dk-sleep', 'sleep', 'Keep the computer awake while downloading', 'Stops sleep only while something is downloading.'),
+      sw('dk-login', 'login', 'Start with the system', 'Opens the app when you sign in to your computer.'),
+      { id: 'dk-mode', label: 'How it starts', help: 'Minimized starts quietly in the tray (or on the taskbar) so downloads resume in the background.', hid: 'dk-mode-h', isSwitch: false, isSeg: true, isButton: false, on: false, toggle: null, button: '', cls: v.changed === 'mode' ? 'changed' : '',
+        segs: [['normal', 'Normal window'], ['minimized', 'Minimized']].map(([m, label]) => ({ label, cls: v.mode === m ? 'on' : '', pressed: v.mode === m ? 'true' : 'false', pick: () => set({ mode: m, changed: 'mode', toast: m }) })) },
+      sw('dk-tray', 'tray', 'Close to the tray', 'Closing the window keeps downloads running in the tray. Quit from the tray menu.'),
+      sw('dk-confirm', 'confirm', 'Ask before quitting', 'If downloads, sharing or download machines are still running, the app asks before it quits, and offers to keep running in the tray instead.'),
+      { id: 'set-rerun-setup', label: 'Setup', help: 'Go through the first-run setup again: engine, download folder, magnet links and start-up.', hid: 'rerun-h', isSwitch: false, isSeg: false, isButton: true, on: false, toggle: null, segs: [], button: 'Run setup again', cls: '' },
+      sw('dk-crash', 'crash', 'Recover from crashes', 'If the window crashes or freezes, it reloads by itself. Downloads keep running either way. Problems are written to crash.log.')
+    ];
+    const signIn = !v.login ? 'At sign-in: nothing starts. Open the app yourself.' : v.mode === 'minimized' ? (v.tray ? 'At sign-in: starts quietly in the tray and resumes downloads.' : 'At sign-in: starts minimized on the taskbar and resumes downloads.') : 'At sign-in: opens the normal window.';
+    return Object.assign(this.base({ tab: 'settings' }), {
+      nav: NAV.map((label) => ({ label, cls: label === 'This computer' ? 'on' : '', cur: label === 'This computer' ? 'location' : 'false' })),
+      rows, signIn,
+      toastOn: !!v.toast, toastTitle: v.toast === 'minimized' ? 'Starts minimized' : 'Starts in a normal window',
+      toastBody: v.login ? '' : 'Turn on "Start with the system" for this to take effect at sign-in.', dismiss: () => set({ toast: null })
+    });
+  }
+}
+</script>
+</body>
+</html>

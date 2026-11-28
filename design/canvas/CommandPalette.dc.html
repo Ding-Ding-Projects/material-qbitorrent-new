@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - command palette</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.root.dark{--okT:#5BE3A8;--warnT:#FFB37A;--errT:#FF8095}
+.root.light{--okT:#11734A;--warnT:#9A4500;--errT:#B3123A}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none;position:relative}
+.icon-btn:hover,.icon-btn.on{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px;white-space:nowrap}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#FF5470;color:#0E0F14;font:700 11px/18px Inter,sans-serif;text-align:center}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.lbl{font-size:13px;font-weight:600}
+.input{height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px Inter,sans-serif;box-sizing:border-box;width:100%}
+.input.mono{font-family:'JetBrains Mono',monospace}
+.input:focus,.input.focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.pill{min-height:52px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:not-allowed}
+.pill.danger{background:#FF5470;background-image:none!important;color:#0E0F14}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.small.ghost{background:none;box-shadow:inset 0 0 0 1px var(--outline)}
+.small.danger{background:color-mix(in srgb,#FF5470 22%,var(--surface))}
+.small:disabled{opacity:.55;cursor:not-allowed}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+kbd{font:500 12px 'JetBrains Mono',monospace;padding:3px 8px;border-radius:8px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);color:var(--muted);white-space:nowrap}
+.scrim{position:absolute;inset:0;z-index:30;background:rgba(6,7,10,.55);display:flex;justify-content:center;align-items:flex-start}
+.root.light .scrim{background:rgba(20,22,30,.32)}
+.dialog{background:var(--surface);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+.dialog h2{margin:0;font:700 26px 'Space Grotesk',sans-serif;letter-spacing:-0.01em}
+.lead{margin:0;font-size:15px;color:var(--muted);line-height:1.45}
+.menu{position:absolute;z-index:40;width:300px;padding:8px;border-radius:20px;background:var(--high);box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);display:flex;flex-direction:column;gap:2px}
+.mi{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:12px;font-size:14px;text-align:left;width:100%;box-sizing:border-box;color:var(--text)}
+.mi:hover,.mi.hl{background:color-mix(in srgb,var(--accent) 20%,var(--high))}
+.mi.hl{box-shadow:inset 0 0 0 2px var(--accent)}
+.mi .ml{flex:1}
+.mi[aria-disabled="true"]{color:var(--muted)}
+.sep{height:1px;background:var(--outline);margin:4px 8px;border:0}
+.toasts{position:absolute;right:20px;bottom:64px;z-index:35;display:flex;flex-direction:column;gap:10px;width:420px}
+.toast{display:grid;grid-template-columns:40px minmax(0,1fr) 44px;gap:12px;padding:14px 8px 14px 14px;border-radius:24px;background:var(--high);box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 1px var(--outline);position:relative;overflow:hidden}
+.toast .ti{width:40px;height:40px;border-radius:14px;display:grid;place-items:center}
+.toast.ok .ti{background:color-mix(in srgb,#2FD38F 22%,var(--surface));color:var(--okT)}
+.toast.info .ti{background:color-mix(in srgb,var(--accent) 24%,var(--surface));color:var(--text)}
+.toast.warn{box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 2px #FF8A3D}
+.toast.warn .ti{background:color-mix(in srgb,#FF8A3D 24%,var(--surface));color:var(--warnT)}
+.toast.bad{box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 2px #FF5470}
+.toast.bad .ti{background:color-mix(in srgb,#FF5470 24%,var(--surface));color:var(--errT)}
+.toast b{display:block;font-size:15px}
+.toast .tb{font-size:13px;color:var(--muted);line-height:1.4}
+.tact{display:flex;gap:8px;margin-top:8px}
+.tact button{min-height:36px;padding:0 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);font-weight:600;font-size:13px}
+.timer{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:100%;transform-origin:left}
+.stays{font-size:12px;color:var(--errT);font-weight:600;margin-top:6px;display:inline-flex;gap:6px;align-items:center}
+.app{flex:1;display:grid;grid-template-columns:232px minmax(0,1fr) 360px;min-height:0;position:relative}
+.rail{padding:16px 12px;border-right:1px solid var(--outline);display:flex;flex-direction:column;gap:2px}
+.rl{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:999px;font-size:14px;color:var(--text)}
+.rl.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface));font-weight:600}
+.rl .n{margin-left:auto;font:500 12px 'JetBrains Mono',monospace;color:var(--muted)}
+.rhead{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:14px 12px 6px}
+.center{display:flex;flex-direction:column;min-width:0}
+.toolbar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--outline);flex-wrap:wrap}
+.searchbox{flex:1;min-width:220px;display:flex;align-items:center;gap:4px;height:46px;padding:0 4px 0 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);color:var(--muted)}
+.searchbox input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:500 14px Inter,sans-serif;height:40px;outline:none}
+.searchbox .icon-btn{width:38px;height:38px}
+.trow{display:grid;grid-template-columns:28px minmax(0,1fr) 110px 120px;gap:4px 14px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--outline);font-size:14px}
+.trow.sel{background:color-mix(in srgb,var(--accent) 14%,var(--bg))}
+.trow .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .sub{grid-column:2;font-size:12px;color:var(--muted)}
+.bar{height:6px;border-radius:999px;background:var(--high);overflow:hidden;grid-column:2}
+.bar span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.bar span.up{background:#FF8A3D}
+.box{width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--outline);display:grid;place-items:center;grid-row:span 2}
+.box.on{background:var(--accent);box-shadow:none;color:var(--on)}
+.details{border-left:1px solid var(--outline);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dropIn{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateX(60px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.motion-on .dialog,.motion-on .menu{animation:dropIn .35s cubic-bezier(.2,.9,.3,1.15) backwards}
+.motion-on .toast{animation:toastIn .45s cubic-bezier(.2,.9,.3,1.15) backwards;animation-delay:calc(var(--i, 0) * 120ms)}
+.motion-on .timer{animation:drain var(--life, 5s) linear forwards}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--i, 0) * 70ms)}
+.motion-on button,.motion-on a,.motion-on .input,.motion-on .mi{transition:background .2s,box-shadow .25s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.palette{width:760px;margin-top:64px;padding:0;gap:0;overflow:hidden}
+.pal-head{display:flex;align-items:center;gap:6px;padding:10px 10px 10px 20px;border-bottom:1px solid var(--outline);color:var(--muted)}
+.pal-head input{flex:1;min-width:0;height:50px;border:0;background:none;color:var(--text);font:500 18px Inter,sans-serif;outline:none}
+.pal-head input.rx{font-family:'JetBrains Mono',monospace;font-size:16px}
+.pal-msg{padding:8px 20px 0;font-size:13px;color:var(--muted);min-height:20px}
+.pal-msg.err{color:var(--errT)}
+.pal-list{list-style:none;margin:0;padding:4px 10px 10px;max-height:590px;overflow:auto}
+.pal-group{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:12px 12px 6px}
+.opt{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border-radius:14px;cursor:pointer}
+.opt:hover{background:var(--high)}
+.opt.sel{background:color-mix(in srgb,var(--accent) 18%,var(--surface));box-shadow:inset 0 0 0 2px var(--accent)}
+.kind{width:70px;flex:none;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.ptext{flex:1;min-width:0;display:flex;flex-direction:column}
+.plabel{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ppath{font-size:12px;color:var(--muted)}
+.hit{background:color-mix(in srgb,var(--accent) 34%,transparent);border-radius:4px;font-weight:700}
+.ctl{min-height:34px;padding:0 14px;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 1px var(--outline);font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:8px;flex:none}
+.ctl.on{background:var(--accent);color:var(--on);box-shadow:none}
+.pal-hint{padding:12px 20px;border-top:1px solid var(--outline);font-size:12px;color:var(--muted)}
+.rxpop{position:absolute;z-index:45;width:340px;padding:14px;border-radius:20px;background:var(--high);box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);display:flex;flex-direction:column;gap:8px}
+.root.hc{--outline:#8C91A6;--muted:#D3D6E0}
+.root.light.hc{--outline:#3B3E4C;--muted:#2C2F3B}
+.root.lt .opt{min-height:60px}
+.root.lt .ctl{min-height:44px;padding:0 18px}
+.root.lt .rl{min-height:52px}
+.set-row{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:18px;border-top:1px solid var(--outline)}
+.set-row.hit-row{border-top-color:transparent;box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+@keyframes pulseHit{0%{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}100%{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 22px transparent}}
+@keyframes livePop{0%{transform:scale(.7)}55%{transform:scale(1.18)}100%{transform:none}}
+@keyframes scrollIn{from{transform:translateY(240px);opacity:.3}to{transform:none;opacity:1}}
+.motion-on .set-row.hit-row{animation:pulseHit 1.2s .55s ease-out 3}
+.motion-on .tele{animation:scrollIn .7s cubic-bezier(.2,.9,.3,1.05) backwards}
+.motion-on .ctl.changed{animation:livePop .45s cubic-bezier(.34,1.56,.64,1)}
+.motion-on .opt{animation:rise .3s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--k) * 25ms)}
+.motion-on .rxpop{animation:dropIn .3s cubic-bezier(.2,.9,.3,1.15) backwards}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column; position: relative">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 2px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="9"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="New tab" title="New tab (Ctrl+T)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn {{palBtn}}" aria-label="Command palette" title="Command palette (Ctrl+Shift+F)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg></button>
+    <button class="icon-btn {{a11yBtn}}" aria-label="Accessibility menu" title="Accessibility (Alt+Shift+A)" aria-haspopup="dialog" aria-expanded="{{a11yOpen}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="1.7"></circle><path d="M5 8.5l7 1.5 7-1.5M12 10v4m0 0-3 6m3-6 3 6"></path></svg></button>
+    <button class="icon-btn {{bellBtn}}" aria-label="{{bellLabel}}" title="Notifications (Ctrl+Shift+N)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg><sc-if value="{{bellHas}}" hint-placeholder-val="{{ true }}"><span class="badge" aria-hidden="true">{{bellCount}}</span></sc-if></button>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+  <sc-if value="{{notTeleport}}" hint-placeholder-val="{{ true }}">
+  <div class="app" style="{{appStyle}}">
+    <nav class="rail" aria-label="Filters" id="rail">
+      <sc-for list="{{rail}}" as="r" hint-placeholder-count="6"><a class="rl {{r.cls}}" href="#">{{r.label}}<span class="n">{{r.n}}</span></a></sc-for>
+      <div class="rhead">Categories</div>
+      <a class="rl" href="#">Linux ISOs<span class="n">6</span></a>
+      <a class="rl" href="#">Films<span class="n">3</span></a>
+    </nav>
+    <div class="center">
+      <div class="toolbar">
+        <button class="pill {{addCls}}" id="btn-add"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add</button>
+        <div class="searchbox {{searchCls}}" id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg><input id="bg-q" aria-label="Search transfers" placeholder="Search by name, hash or tag" value="{{bgQuery}}"><button class="icon-btn" aria-label="Use regular expression" title="Regex (Alt+R)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3v10M12.7 5.5l8.6 5M12.7 10.5l8.6-5M4 21a2 2 0 1 0 4 0 2 2 0 0 0-4 0"></path></svg></button><button class="icon-btn" aria-label="Build a regular expression"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M4 12h6M4 17h8M17 4v8M13.5 6l7 4M13.5 10l7-4"></path></svg></button></div>
+        <button class="small {{seedCls}}" id="btn-seed" aria-pressed="true"><span class="dot" style="background: #FF8A3D"></span>Seeding on</button>
+      </div>
+      <div role="list" id="list" style="flex: 1; overflow: hidden">
+        <sc-for list="{{rows}}" as="w" hint-placeholder-count="7">
+          <div role="listitem" class="trow {{w.cls}}"><span class="box {{w.boxCls}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span class="nm">{{w.name}}</span><span class="mono" style="font-size: 13px; text-align: right">{{w.size}}</span><span class="mono" style="font-size: 13px; text-align: right; color: var(--muted)">{{w.speed}}</span><span class="bar" aria-hidden="true"><span class="{{w.barCls}}" style="width: {{w.pct}}"></span></span><span class="sub" style="grid-column: 3 / span 2; text-align: right">{{w.state}}</span></div>
+        </sc-for>
+      </div>
+    </div>
+    <aside class="details {{detailsCls}}" id="details" aria-label="Details">
+      <div class="hd" style="font-size: 20px; font-weight: 700">{{detName}}</div>
+      <dl class="kv"><dt>Size</dt><dd class="mono">{{detSize}}</dd><dt>Progress</dt><dd class="mono">{{detPct}}</dd><dt>Saved to</dt><dd class="mono">~/Downloads/Torrents</dd><dt>Ratio</dt><dd class="mono">0.84</dd><dt>Peers</dt><dd class="mono">41 (12 seeds)</dd></dl>
+    </aside>
+  </div>
+  </sc-if>
+  <sc-if value="{{isTeleport}}" hint-placeholder-val="{{ false }}">
+  <div style="flex: 1; display: flex; gap: 32px; padding: 32px 40px; max-width: 1280px; width: 100%; box-sizing: border-box; margin: 0 auto; flex-wrap: wrap; align-content: flex-start">
+    <div class="pagehead view"><span class="ptile"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></span><div style="display: flex; flex-direction: column; min-width: 0"><div class="ptitle">Settings</div><div class="psub">Changes save as you make them.</div></div></div>
+    <div role="status" class="chip" style="height: 36px; padding: 0 14px; font-size: 13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg>From the command palette: Settings › Appearance › {{teleTarget}}</div>
+    <section class="card tele" aria-labelledby="ap-h" style="flex-basis: 100%; gap: 0">
+      <div id="ap-h" class="hd" style="font-size: 24px; font-weight: 700">Appearance</div>
+      <div style="font-size: 14px; color: var(--muted); margin: 4px 0 10px">Theme, motion, density and accessibility. They apply at once.</div>
+      <sc-for list="{{setRows}}" as="r" hint-placeholder-count="6">
+        <div class="set-row {{r.cls}}"><div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{r.label}}</span><span style="font-size: 14px; color: var(--muted)">{{r.help}}</span></div><span class="ctl {{r.ctlCls}}" role="{{r.role}}" aria-checked="{{r.checked}}" aria-label="{{r.label}}" tabindex="0">{{r.value}}</span></div>
+      </sc-for>
+    </section>
+  </div>
+  </sc-if>
+  <footer style="height: 44px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 16px; border-top: 1px solid var(--outline); font-size: 13px; color: var(--muted); white-space: nowrap; overflow-x: auto">
+    <span class="mono" style="color: var(--text)">↓ 7.4 MB/s</span><span class="mono" style="color: var(--text)">↑ 1.2 MB/s</span><span>DHT 312 nodes</span><span>14 torrents</span>
+    <span style="flex: 1"></span>
+    <span>Built-in engine (WebTorrent) <span class="mono">v0.1.0</span></span>
+  </footer>
+  <sc-if value="{{palOpen}}" hint-placeholder-val="{{ true }}">
+  <div class="scrim">
+    <div class="dialog palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="pal-head"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg><input class="{{inputCls}}" value="{{q}}" onChange="{{onQ}}" placeholder="Type a command, setting or tab. Start with / for a regex" aria-label="Command" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" aria-activedescendant="{{activeId}}" autocomplete="off" spellcheck="false"><button class="icon-btn {{rxBtnCls}}" aria-label="Build a regular expression" title="Regex builder" onClick="{{toggleBuilder}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M4 12h6M4 17h8M17 4v8M13.5 6l7 4M13.5 10l7-4"></path></svg></button></div>
+      <div class="pal-msg {{msgCls}}" role="status" aria-live="polite">{{msg}}</div>
+      <ul class="pal-list" id="pal-list" role="listbox" aria-label="Results">
+        <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+          <li role="presentation" class="pal-group">{{g.title}}</li>
+          <sc-for list="{{g.items}}" as="o" hint-placeholder-count="4">
+            <li role="option" id="{{o.oid}}" aria-selected="{{o.selected}}" aria-label="{{o.aria}}" class="opt {{o.cls}}" style="--k: {{o.k}}" onClick="{{o.run}}"><span class="kind">{{o.kind}}</span><span class="ptext"><span class="plabel"><sc-for list="{{o.segs}}" as="s" hint-placeholder-count="3"><span class="{{s.cls}}">{{s.t}}</span></sc-for></span><sc-if value="{{o.hasPath}}" hint-placeholder-val="{{ false }}"><span class="ppath">{{o.path}}</span></sc-if></span><sc-if value="{{o.isLive}}" hint-placeholder-val="{{ false }}"><button class="ctl {{o.ctlCls}}" role="{{o.ctlRole}}" aria-checked="{{o.ctlChecked}}" aria-label="Change {{o.label}}" onClick="{{o.change}}">{{o.value}}</button></sc-if><sc-if value="{{o.hasKeys}}" hint-placeholder-val="{{ false }}"><kbd>{{o.keys}}</kbd></sc-if></li>
+          </sc-for>
+        </sc-for>
+      </ul>
+      <div class="pal-hint">Enter runs or changes in place · Shift+Enter opens the setting · Space changes a live control when the field is empty · Esc closes</div>
+    </div>
+    <sc-if value="{{builderOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="rxpop" role="dialog" aria-label="Regex builder" style="left: 1060px; top: 186px">
+      <label class="lbl" for="rx-kind">Match</label>
+      <select class="input" id="rx-kind" value="{{rxKind}}" onChange="{{onKind}}"><sc-for list="{{kinds}}" as="k" hint-placeholder-count="7"><option value="{{k.v}}">{{k.l}}</option></sc-for></select>
+      <label class="lbl" for="rx-words">Words</label>
+      <input class="input" id="rx-words" value="{{rxWords}}" onChange="{{onWords}}" placeholder="ubuntu desktop">
+      <div class="mono" style="font-size: 13px; color: var(--text); word-break: break-all">{{rxOut}}</div>
+      <div style="font-size: 12px; color: var(--muted)">{{rxHits}}</div>
+      <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="small ghost" onClick="{{toggleBuilder}}">Cancel</button><button class="small" title="Flags, test text, replace, explanation, code and more">Workbench</button><button class="small" style="background: var(--accent); color: var(--on)" onClick="{{useBuilt}}">Use</button></div>
+    </div>
+    </sc-if>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"search","options":["search","live-control","teleport","regex"]},"$preview":{"width":1440,"height":1000}}'>
+var TABS = [['transfers', 'Transfers', 'Transfers.dc.html'], ['machines', 'Download machines', 'Machines.dc.html'], ['activity', 'Activity', 'Toasts.dc.html'], ['tools', 'Tools', 'CreateTorrent.dc.html'], ['rss', 'RSS', 'Rss.dc.html'], ['searchv', 'Search', 'Search.dc.html'], ['log', 'Log', 'Log.dc.html'], ['help', 'Help', 'Help.dc.html'], ['settings', 'Settings', 'Settings.dc.html']];
+var TORRENTS = [
+  { id: 'u', name: 'ubuntu-24.04.1-desktop-amd64.iso', size: '5.7 GB', pct: 64, state: 'Downloading · 3 min left', speed: '↓ 4.1 MB/s' },
+  { id: 'f', name: 'Fedora-Workstation-Live-x86_64-41.iso', size: '2.2 GB', pct: 100, state: 'Seeding · ratio 1.4', speed: '↑ 640 KB/s' },
+  { id: 'd', name: 'debian-12.8.0-amd64-netinst.iso', size: '631 MB', pct: 38, state: 'Paused', speed: '—' },
+  { id: 'b', name: 'Big Buck Bunny (2008) 1080p', size: '885 MB', pct: 100, state: 'Seeding · ratio 2.1', speed: '↑ 310 KB/s' },
+  { id: 'a', name: 'archlinux-2026.11.01-x86_64.iso', size: '1.2 GB', pct: 91, state: 'Downloading · 20 s left', speed: '↓ 3.3 MB/s' },
+  { id: 's', name: 'Sintel.2010.4k.mkv', size: '4.5 GB', pct: 12, state: 'Paused', speed: '—' },
+  { id: 'l', name: 'LibreOffice_25.8_Win_x86-64.msi', size: '350 MB', pct: 100, state: 'Finished', speed: '—' }
+];
+var RAIL = [['All', 14], ['Downloading', 3], ['Seeding', 6], ['Paused', 3], ['Finished', 8], ['Errors', 0]];
+var LIVE = [
+  { id: 'theme', label: 'Theme', path: 'Dark, light or follow the system', values: ['System', 'Dark', 'Light'] },
+  { id: 'motion', label: 'Motion', path: 'Animations: system, on or off', values: ['System', 'On', 'Off'] },
+  { id: 'density', label: 'Density', path: 'Row height in the transfer list', values: ['Comfortable', 'Compact'] },
+  { id: 'textsize', label: 'Text size', path: 'Make text and controls larger or smaller, up to 200%', values: ['85%', '100%', '115%', '130%', '150%', '175%', '200%'] },
+  { id: 'hc', label: 'High contrast', path: 'Stronger borders and text colours', toggle: true },
+  { id: 'touch', label: 'Larger touch targets', path: 'Bigger buttons and rows', toggle: true },
+  { id: 'seeding', label: 'Seeding', path: 'Let finished torrents keep uploading', toggle: true },
+  { id: 'alt', label: 'Alternative speed limits', path: 'Switch to the alternative speed limits', toggle: true }
+];
+var CMDS = [['Add torrent', 'Ctrl+N'], ['Paste magnet link', 'Ctrl+V'], ['Pause selected', 'Ctrl+P'], ['Resume selected', 'Ctrl+R'], ['Remove selected', 'Del'], ['Copy magnet link', 'Ctrl+M'], ['Select all visible', 'Ctrl+A'], ['Invert selection', 'Ctrl+I'], ['Select every match', ''], ['Select none', ''], ['Toggle details panel', 'Ctrl+D'], ['Toggle regex search', 'Alt+R'], ['Accessibility menu', 'Alt+Shift+A'], ['Notifications', 'Ctrl+Shift+N'], ['New tab catalogue', 'Ctrl+T'], ['Close current tab', 'Ctrl+W'], ['Open every tab', ''], ['Share selected torrent as a link', ''], ['Create a torrent', ''], ['Force recheck', ''], ['Export .torrent', ''], ['Take a tour', 'Guided overview'], ['Dismiss all notifications', ''], ['Clear read notifications', '']];
+var TABL = ['Transfers', 'Download machines', 'Activity', 'Tools', 'RSS', 'Search', 'Log', 'Help', 'Settings'];
+var SETS = [['Start with the system', 'This computer'], ['How it starts', 'This computer'], ['Close to the tray', 'This computer'], ['Ask before quitting', 'This computer'], ['Recover from crashes', 'This computer'], ['Keep the computer awake while downloading', 'This computer'], ['Setup', 'This computer'], ['Settings', 'Backup'], ['Torrent list', 'Backup']];
+var TOOLS = ['Base64', 'File converter', 'JSON types', 'Colour picker', 'Open in editor'];
+var KINDS = [['contains', 'Contains'], ['any', 'Any of the words'], ['all', 'All of the words'], ['starts', 'Starts with'], ['ends', 'Ends with'], ['word', 'Whole word'], ['not', 'Does not contain']];
+var LIVE_TARGET = { theme: 'Theme', motion: 'Motion', density: 'Density', textsize: 'Text size', hc: 'High contrast', touch: 'Larger touch targets' };
+function esc(s) { return s.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&'); }
+function fuzzy(q, label) {
+  const L = label.toLowerCase(); const Q = q.toLowerCase();
+  const at = L.indexOf(Q);
+  if (at >= 0) return { score: 100 - at + (at === 0 || L[at - 1] === ' ' ? 50 : 0), idx: Array.from({ length: Q.length }, (_, i) => at + i) };
+  const idx = []; let p = 0;
+  for (const ch of Q) { const f = L.indexOf(ch, p); if (f < 0) return null; idx.push(f); p = f + 1; }
+  return { score: 40 - (idx[idx.length - 1] - idx[0]), idx };
+}
+function segs(label, idx) {
+  const out = []; const set = new Set(idx); let cur = null;
+  for (let i = 0; i < label.length; i++) { const h = set.has(i); if (!cur || cur.h !== h) { cur = { h, t: '' }; out.push(cur); } cur.t += label[i]; }
+  return out.map((s) => ({ t: s.t, cls: s.h ? 'hit' : '' }));
+}
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: null, sel: 0, live: { theme: 1, motion: 0, density: 0, textsize: 1, hc: false, touch: false, seeding: true, alt: false }, changed: null, msg: '', view: null, target: null, builder: null, rxKind: 'starts', rxWords: 'Go to' };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  base(o) {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = o.motion ?? this.props.motion ?? true;
+    const dark = o.dark ?? this.props.dark ?? true;
+    const sel = o.sel || {};
+    const bell = o.bell ?? 3;
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : '') + (o.rootExtra ? ' ' + o.rootExtra : ''),
+      tabs: TABS.map(([id, label, href]) => ({ label, href, cls: id === o.tab ? 'on' : '', cur: id === o.tab ? 'page' : 'false' })),
+      palBtn: o.pal ? 'on' : '', a11yBtn: o.a11y ? 'on' : '', a11yOpen: o.a11y ? 'true' : 'false', bellBtn: o.bellOpen ? 'on' : '',
+      bellHas: bell > 0, bellCount: bell > 99 ? '99+' : String(bell), bellLabel: bell ? 'Notifications, ' + bell + ' unread' : 'Notifications',
+      rail: RAIL.map(([label, n], i) => ({ label, n, cls: i === (o.rail ?? 0) ? 'on' : '' })),
+      rows: TORRENTS.filter((t) => !o.only || o.only.includes(t.id)).map((t) => ({ name: t.name, size: t.size, speed: t.speed, state: t.state, pct: t.pct + '%', barCls: t.pct >= 100 ? 'up' : '', cls: sel[t.id] ? 'sel' : '', boxCls: sel[t.id] ? 'on' : '' })),
+      appStyle: o.appStyle || '', addCls: o.addCls || '', searchCls: o.searchCls || '', seedCls: o.seedCls || '', detailsCls: o.detailsCls || '', bgQuery: o.bgQuery || '',
+      detName: 'ubuntu-24.04.1-desktop-amd64.iso', detSize: '5.7 GB', detPct: '64%'
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const stage = this.props.stage ?? 'search';
+    const view = s.view ?? (stage === 'teleport' ? 'teleport' : 'palette');
+    const q = s.q ?? ({ search: 'se', 'live-control': '', regex: '/^Go to (S|T)/' }[stage] ?? '');
+    const lv = s.live;
+    const theme = LIVE[0].values[lv.theme];
+    const motionV = LIVE[1].values[lv.motion];
+    const dark = theme === 'Light' ? false : theme === 'Dark' ? true : (this.props.dark ?? true);
+    const motion = motionV === 'Off' ? false : motionV === 'On' ? true : (this.props.motion ?? true);
+    const zoom = LIVE[3].values[lv.textsize];
+    const valueOf = (l) => l.toggle ? (lv[l.id] ? 'On' : 'Off') : l.values[lv[l.id]];
+    const changeLive = (l) => () => {
+      const next = { ...this.state.live };
+      if (l.toggle) next[l.id] = !next[l.id]; else next[l.id] = (next[l.id] + 1) % l.values.length;
+      const v = l.toggle ? (next[l.id] ? 'On' : 'Off') : l.values[next[l.id]];
+      this.setState({ live: next, changed: l.id + v, msg: l.label + ': ' + v });
+    };
+    const teleport = (label) => () => this.setState({ view: 'teleport', target: label });
+    const all = [];
+    LIVE.forEach((l) => all.push({ group: 'Live controls', kind: 'Live', label: l.label, path: l.path, live: l, boost: 5 }));
+    CMDS.forEach(([label, keys]) => all.push({ group: 'Commands', kind: 'Command', label, keys, boost: keys ? 1 : 0 }));
+    TABL.forEach((t, i) => all.push({ group: 'Tabs', kind: 'Tab', label: 'Go to ' + t, keys: 'Ctrl+' + (i + 1), boost: 0 }));
+    SETS.forEach(([label, card]) => all.push({ group: 'Settings', kind: 'Setting', label, path: 'Settings › ' + card, boost: 0, setting: true }));
+    TOOLS.forEach((t) => all.push({ group: 'Tools', kind: 'Tool', label: 'Tools › ' + t, boost: 0 }));
+    let ranked = []; let msg = ''; let msgCls = ''; let isRx = false;
+    if (q.startsWith('/')) {
+      isRx = true;
+      const m = q.match(/^\/(.*?)\/?$/); const body = m ? m[1] : '';
+      if (!body) msg = 'Type a pattern after the slash.';
+      else {
+        try {
+          const re = new RegExp(body, 'i');
+          ranked = all.map((e) => { const r = re.exec(e.label); return r ? { e, idx: Array.from({ length: r[0].length }, (_, i) => r.index + i), score: 1 } : null; }).filter(Boolean);
+        } catch (err) { msg = 'Not a valid regular expression: ' + String(err.message).replace(/^Invalid regular expression: /, ''); msgCls = 'err'; }
+      }
+    } else if (q.trim()) {
+      ranked = all.map((e) => { const f = fuzzy(q.trim(), e.label); return f ? { e, idx: f.idx, score: f.score + e.boost } : null; }).filter(Boolean).sort((a, b) => b.score - a.score);
+    } else {
+      ranked = all.slice().sort((a, b) => b.boost - a.boost).slice(0, 12).map((e) => ({ e, idx: [], score: 0 }));
+    }
+    if (!msg) msg = s.msg && !q.trim() ? s.msg : (ranked.length ? ranked.length + (ranked.length === 1 ? ' result' : ' results') : 'No matches.');
+    const order = ['Live controls', 'Commands', 'Tabs', 'Settings', 'Tools'];
+    let k = 0; let flat = 0;
+    const selIdx = Math.min(s.sel, Math.max(0, ranked.length - 1));
+    const groups = order.map((title) => {
+      const items = ranked.filter((r) => r.e.group === title).slice(0, q.trim() ? 4 : 8).map((r) => {
+        const e = r.e; const my = flat++;
+        const value = e.live ? valueOf(e.live) : '';
+        const run = e.live ? changeLive(e.live) : e.setting ? teleport('Text size') : () => this.setState({ sel: my });
+        return { oid: 'pal-o' + my, selected: my === selIdx ? 'true' : 'false', cls: my === selIdx ? 'sel' : '', k: k++, kind: e.kind, label: e.label, segs: segs(e.label, r.idx), path: e.path || '', hasPath: !!e.path, isLive: !!e.live, value, ctlCls: (e.live && e.live.toggle && lv[e.live.id] ? 'on ' : '') + (s.changed === (e.live ? e.live.id + value : '') ? 'changed' : ''), ctlRole: e.live && e.live.toggle ? 'switch' : 'button', ctlChecked: e.live && e.live.toggle ? String(!!lv[e.live.id]) : 'false', change: e.live ? changeLive(e.live) : run, keys: e.keys || '', hasKeys: !!e.keys, aria: e.label + (e.live ? ', ' + value : '') + (e.keys ? ', ' + e.keys : '') + (e.path ? ', ' + e.path : ''), run };
+      });
+      return { title, items };
+    }).filter((g) => g.items.length);
+    const builderOpen = s.builder ?? (stage === 'regex');
+    const words = s.rxWords.trim().split(/\s+/).filter(Boolean);
+    const build = { contains: (w) => w.map(esc).join('.*'), any: (w) => '(' + w.map(esc).join('|') + ')', all: (w) => w.map((x) => '(?=.*' + esc(x) + ')').join('') + '.*', starts: (w) => '^' + esc(w.join(' ')), ends: (w) => esc(w.join(' ')) + '$', word: (w) => '\\b' + esc(w.join(' ')) + '\\b', not: (w) => '^(?!.*(' + w.map(esc).join('|') + ')).*' };
+    const pattern = words.length ? (build[s.rxKind] || build.contains)(words) : '';
+    let hits = '';
+    try { const re = new RegExp(pattern, 'i'); hits = pattern ? 'Matches ' + all.filter((e) => re.test(e.label)).length + ' of ' + all.length : ''; } catch (e) { hits = ''; }
+    const tgt = s.target || 'Text size';
+    const setRows = [
+      ['Theme', 'Dark, light or follow the system', theme, false],
+      ['Motion', 'Animations: system, on or off', motionV, false],
+      ['Density', 'Row height in the transfer list', LIVE[2].values[lv.density], false],
+      ['Text size', 'Make text and controls larger or smaller, up to 200%', zoom, false],
+      ['High contrast', 'Stronger borders and text colours', lv.hc ? 'On' : 'Off', true],
+      ['Larger touch targets', 'Bigger buttons and rows', lv.touch ? 'On' : 'Off', true]
+    ].map(([label, help, value, sw]) => ({ label, help, value, cls: label === tgt ? 'hit-row' : '', ctlCls: sw && value === 'On' ? 'on' : '', role: sw ? 'switch' : 'button', checked: sw ? String(value === 'On') : 'false' }));
+    return Object.assign(this.base({ tab: view === 'teleport' ? 'settings' : 'transfers', dark, motion, pal: view === 'palette', rootExtra: (lv.hc ? 'hc ' : '') + (lv.touch ? 'lt' : ''), appStyle: 'zoom: ' + (parseInt(zoom, 10) / 100), seedCls: lv.seeding ? '' : 'ghost' }), {
+      palOpen: view === 'palette', isTeleport: view === 'teleport', notTeleport: view !== 'teleport', teleTarget: tgt, setRows,
+      q, onQ: (e) => this.setState({ q: e.target.value, sel: 0, msg: '' }), inputCls: isRx ? 'rx' : '',
+      msg, msgCls, groups, activeId: 'pal-o' + selIdx,
+      builderOpen, rxBtnCls: builderOpen ? 'on' : '', toggleBuilder: () => this.setState({ builder: !builderOpen }),
+      kinds: KINDS.map(([v, l]) => ({ v, l })), rxKind: s.rxKind, onKind: (e) => this.setState({ rxKind: e.target.value }),
+      rxWords: s.rxWords, onWords: (e) => this.setState({ rxWords: e.target.value }), rxOut: pattern || '(empty)', rxHits: hits,
+      useBuilt: () => this.setState({ q: '/' + pattern + '/', builder: false, sel: 0 })
+    });
+  }
+}
+</script>
+</body>
+</html>

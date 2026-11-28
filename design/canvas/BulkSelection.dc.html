@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - bulk selection and remove preview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.root.dark{--okT:#5BE3A8;--warnT:#FFB37A;--errT:#FF8095}
+.root.light{--okT:#11734A;--warnT:#9A4500;--errT:#B3123A}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none;position:relative}
+.icon-btn:hover,.icon-btn.on{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px;white-space:nowrap}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#FF5470;color:#0E0F14;font:700 11px/18px Inter,sans-serif;text-align:center}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.lbl{font-size:13px;font-weight:600}
+.input{height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px Inter,sans-serif;box-sizing:border-box;width:100%}
+.input.mono{font-family:'JetBrains Mono',monospace}
+.input:focus,.input.focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.pill{min-height:52px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:not-allowed}
+.pill.danger{background:#FF5470;background-image:none!important;color:#0E0F14}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.small.ghost{background:none;box-shadow:inset 0 0 0 1px var(--outline)}
+.small.danger{background:color-mix(in srgb,#FF5470 22%,var(--surface))}
+.small:disabled{opacity:.55;cursor:not-allowed}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+kbd{font:500 12px 'JetBrains Mono',monospace;padding:3px 8px;border-radius:8px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);color:var(--muted);white-space:nowrap}
+.scrim{position:absolute;inset:0;z-index:30;background:rgba(6,7,10,.55);display:flex;justify-content:center;align-items:flex-start}
+.root.light .scrim{background:rgba(20,22,30,.32)}
+.dialog{background:var(--surface);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+.dialog h2{margin:0;font:700 26px 'Space Grotesk',sans-serif;letter-spacing:-0.01em}
+.lead{margin:0;font-size:15px;color:var(--muted);line-height:1.45}
+.menu{position:absolute;z-index:40;width:300px;padding:8px;border-radius:20px;background:var(--high);box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);display:flex;flex-direction:column;gap:2px}
+.mi{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:12px;font-size:14px;text-align:left;width:100%;box-sizing:border-box;color:var(--text)}
+.mi:hover,.mi.hl{background:color-mix(in srgb,var(--accent) 20%,var(--high))}
+.mi.hl{box-shadow:inset 0 0 0 2px var(--accent)}
+.mi .ml{flex:1}
+.mi[aria-disabled="true"]{color:var(--muted)}
+.sep{height:1px;background:var(--outline);margin:4px 8px;border:0}
+.toasts{position:absolute;right:20px;bottom:64px;z-index:35;display:flex;flex-direction:column;gap:10px;width:420px}
+.toast{display:grid;grid-template-columns:40px minmax(0,1fr) 44px;gap:12px;padding:14px 8px 14px 14px;border-radius:24px;background:var(--high);box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 1px var(--outline);position:relative;overflow:hidden}
+.toast .ti{width:40px;height:40px;border-radius:14px;display:grid;place-items:center}
+.toast.ok .ti{background:color-mix(in srgb,#2FD38F 22%,var(--surface));color:var(--okT)}
+.toast.info .ti{background:color-mix(in srgb,var(--accent) 24%,var(--surface));color:var(--text)}
+.toast.warn{box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 2px #FF8A3D}
+.toast.warn .ti{background:color-mix(in srgb,#FF8A3D 24%,var(--surface));color:var(--warnT)}
+.toast.bad{box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 2px #FF5470}
+.toast.bad .ti{background:color-mix(in srgb,#FF5470 24%,var(--surface));color:var(--errT)}
+.toast b{display:block;font-size:15px}
+.toast .tb{font-size:13px;color:var(--muted);line-height:1.4}
+.tact{display:flex;gap:8px;margin-top:8px}
+.tact button{min-height:36px;padding:0 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);font-weight:600;font-size:13px}
+.timer{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:100%;transform-origin:left}
+.stays{font-size:12px;color:var(--errT);font-weight:600;margin-top:6px;display:inline-flex;gap:6px;align-items:center}
+.app{flex:1;display:grid;grid-template-columns:232px minmax(0,1fr) 360px;min-height:0;position:relative}
+.rail{padding:16px 12px;border-right:1px solid var(--outline);display:flex;flex-direction:column;gap:2px}
+.rl{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:999px;font-size:14px;color:var(--text)}
+.rl.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface));font-weight:600}
+.rl .n{margin-left:auto;font:500 12px 'JetBrains Mono',monospace;color:var(--muted)}
+.rhead{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:14px 12px 6px}
+.center{display:flex;flex-direction:column;min-width:0}
+.toolbar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--outline);flex-wrap:wrap}
+.searchbox{flex:1;min-width:220px;display:flex;align-items:center;gap:4px;height:46px;padding:0 4px 0 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);color:var(--muted)}
+.searchbox input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:500 14px Inter,sans-serif;height:40px;outline:none}
+.searchbox .icon-btn{width:38px;height:38px}
+.trow{display:grid;grid-template-columns:28px minmax(0,1fr) 110px 120px;gap:4px 14px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--outline);font-size:14px}
+.trow.sel{background:color-mix(in srgb,var(--accent) 14%,var(--bg))}
+.trow .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .sub{grid-column:2;font-size:12px;color:var(--muted)}
+.bar{height:6px;border-radius:999px;background:var(--high);overflow:hidden;grid-column:2}
+.bar span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.bar span.up{background:#FF8A3D}
+.box{width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--outline);display:grid;place-items:center;grid-row:span 2}
+.box.on{background:var(--accent);box-shadow:none;color:var(--on)}
+.details{border-left:1px solid var(--outline);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dropIn{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateX(60px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.motion-on .dialog,.motion-on .menu{animation:dropIn .35s cubic-bezier(.2,.9,.3,1.15) backwards}
+.motion-on .toast{animation:toastIn .45s cubic-bezier(.2,.9,.3,1.15) backwards;animation-delay:calc(var(--i, 0) * 120ms)}
+.motion-on .timer{animation:drain var(--life, 5s) linear forwards}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--i, 0) * 70ms)}
+.motion-on button,.motion-on a,.motion-on .input,.motion-on .mi{transition:background .2s,box-shadow .25s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.selbar{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--outline);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
+.selcount{font:700 16px 'Space Grotesk',sans-serif}
+.preview{list-style:none;margin:0;padding:0;border-radius:16px;box-shadow:inset 0 0 0 1px var(--outline);overflow:hidden}
+.preview li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--outline);font-size:14px}
+.preview li:first-child{border-top:0}
+.preview .hid{font-size:12px;font-weight:700;color:var(--warnT)}
+.check{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:#FF5470}
+.rmwarn{color:var(--errT);font-size:14px}
+@keyframes countPop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:none}}
+.motion-on .selcount{display:inline-block;animation:countPop .45s cubic-bezier(.34,1.56,.64,1)}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column; position: relative">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 2px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="9"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="New tab" title="New tab (Ctrl+T)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn {{palBtn}}" aria-label="Command palette" title="Command palette (Ctrl+Shift+F)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg></button>
+    <button class="icon-btn {{a11yBtn}}" aria-label="Accessibility menu" title="Accessibility (Alt+Shift+A)" aria-haspopup="dialog" aria-expanded="{{a11yOpen}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="1.7"></circle><path d="M5 8.5l7 1.5 7-1.5M12 10v4m0 0-3 6m3-6 3 6"></path></svg></button>
+    <button class="icon-btn {{bellBtn}}" aria-label="{{bellLabel}}" title="Notifications (Ctrl+Shift+N)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg><sc-if value="{{bellHas}}" hint-placeholder-val="{{ true }}"><span class="badge" aria-hidden="true">{{bellCount}}</span></sc-if></button>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+  <div class="app">
+    <nav class="rail" aria-label="Filters">
+      <sc-for list="{{rail}}" as="r" hint-placeholder-count="6"><a class="rl {{r.cls}}" href="#">{{r.label}}<span class="n">{{r.n}}</span></a></sc-for>
+    </nav>
+    <div class="center">
+      <div class="toolbar"><button class="pill"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add</button><div class="searchbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg><input class="mono" aria-label="Search transfers" placeholder="Search by name, hash or tag" value="iso|linux"><button class="icon-btn on" aria-pressed="true" aria-label="Use regular expression" title="Regex (Alt+R)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3v10M12.7 5.5l8.6 5M12.7 10.5l8.6-5M4 21a2 2 0 1 0 4 0 2 2 0 0 0-4 0"></path></svg></button></div></div>
+      <div class="selbar">
+        <button class="icon-btn" id="btn-select-all" aria-label="Select all visible" title="Select all visible (Ctrl+A)"><span class="box {{allBox}}" style="grid-row: auto"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span></button>
+        <button class="small {{menuBtnCls}}" id="btn-select-menu" aria-haspopup="menu" aria-expanded="{{menuOpenAttr}}" onClick="{{toggleMenu}}">Selection<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+        <span class="selcount" aria-live="polite">{{selText}}</span>
+        <span style="font-size: 13px; color: var(--muted)">{{hiddenText}}</span>
+        <span style="flex: 1"></span>
+        <button class="small" onClick="{{pause}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14M16 5v14"></path></svg>Pause</button>
+        <button class="small" onClick="{{resume}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14l11-7z"></path></svg>Resume</button>
+        <button class="small danger" onClick="{{askRemove}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>Remove</button>
+      </div>
+      <div role="list" style="flex: 1">
+        <sc-for list="{{vis}}" as="w" hint-placeholder-count="3">
+          <div role="listitem" class="trow {{w.cls}}" onClick="{{w.toggle}}"><span class="box {{w.boxCls}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span class="nm">{{w.name}}</span><span class="mono" style="font-size: 13px; text-align: right">{{w.size}}</span><span class="mono" style="font-size: 13px; text-align: right; color: var(--muted)">{{w.speed}}</span><span class="bar" aria-hidden="true"><span style="width: {{w.pct}}"></span></span><span class="sub" style="grid-column: 3 / span 2; text-align: right">{{w.state}}</span></div>
+        </sc-for>
+        <div style="padding: 14px 20px; font-size: 13px; color: var(--muted)">{{filterNote}}</div>
+      </div>
+    </div>
+    <aside class="details"><div class="hd" style="font-size: 20px; font-weight: 700">{{selText}}</div><dl class="kv"><dt>Total size</dt><dd class="mono">{{selSize}}</dd><dt>Downloading</dt><dd class="mono">{{selDl}}</dd><dt>Paused</dt><dd class="mono">{{selPaused}}</dd></dl></aside>
+  </div>
+  <footer style="height: 44px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 16px; border-top: 1px solid var(--outline); font-size: 13px; color: var(--muted); white-space: nowrap; overflow-x: auto">
+    <span class="mono" style="color: var(--text)">↓ 7.4 MB/s</span><span class="mono" style="color: var(--text)">↑ 1.2 MB/s</span><span>DHT 312 nodes</span><span>14 torrents</span>
+    <span style="flex: 1"></span>
+    <span>Built-in engine (WebTorrent) <span class="mono">v0.1.0</span></span>
+  </footer>
+  <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ true }}">
+  <div class="menu" role="menu" aria-label="Selection options" style="left: 290px; top: 182px; width: 400px">
+    <sc-for list="{{menu}}" as="m" hint-placeholder-count="4"><button class="mi {{m.cls}}" role="menuitem" tabindex="-1" aria-keyshortcuts="{{m.aks}}" onClick="{{m.run}}"><span class="ml">{{m.label}}</span><sc-if value="{{m.hasKeys}}" hint-placeholder-val="{{ false }}"><kbd>{{m.keys}}</kbd></sc-if></button></sc-for>
+  </div>
+  </sc-if>
+  <sc-if value="{{rmOpen}}" hint-placeholder-val="{{ false }}">
+  <div class="scrim" style="align-items: center">
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="rm-title" aria-describedby="rm-lead" style="width: 560px">
+      <h2 id="rm-title">{{rmTitle}}</h2>
+      <p class="lead" id="rm-lead">{{rmLead}}</p>
+      <ul class="preview" id="rm-preview"><sc-for list="{{rmList}}" as="p" hint-placeholder-count="5"><li><span>{{p.name}}</span><span class="{{p.cls}}">{{p.note}}</span></li></sc-for></ul>
+      <label class="check"><input type="checkbox" checked="{{delFiles}}" onChange="{{onDel}}">Also delete the downloaded files</label>
+      <sc-if value="{{delFiles}}" hint-placeholder-val="{{ false }}"><div class="rmwarn" role="status">The files on disk go too. This cannot be undone.</div></sc-if>
+      <footer style="display: flex; gap: 10px; justify-content: flex-end"><button class="small ghost" style="box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 28%, transparent), inset 0 0 0 1px var(--outline)" onClick="{{cancelRm}}">Cancel</button><button class="pill danger" style="min-height: 46px; font-size: 16px" onClick="{{doRm}}">{{rmOk}}</button></footer>
+    </div>
+  </div>
+  </sc-if>
+  <sc-if value="{{toastsOn}}" hint-placeholder-val="{{ false }}">
+  <div class="toasts"><sc-for list="{{toasts}}" as="t" hint-placeholder-count="2"><div class="toast {{t.kind}}" role="{{t.role}}" style="--i: {{$index}}"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.icon}}"></path></svg></span><div><b>{{t.title}}</b><div class="tb">{{t.body}}</div><sc-if value="{{t.stays}}" hint-placeholder-val="{{ false }}"><span class="stays"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"></path></svg>Stays until you dismiss it</span></sc-if><sc-if value="{{t.hasActions}}" hint-placeholder-val="{{ false }}"><div class="tact"><sc-for list="{{t.actions}}" as="ac" hint-placeholder-count="1"><button onClick="{{ac.run}}">{{ac.label}}</button></sc-for></div></sc-if></div><button class="icon-btn" aria-label="Dismiss" onClick="{{t.dismiss}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button><sc-if value="{{t.timed}}" hint-placeholder-val="{{ true }}"><span class="timer" style="--life: {{t.life}}" aria-hidden="true"></span></sc-if></div></sc-for></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"menu","options":["menu","remove-preview","skipped-toast"]},"$preview":{"width":1440,"height":1000}}'>
+var TABS = [['transfers', 'Transfers', 'Transfers.dc.html'], ['machines', 'Download machines', 'Machines.dc.html'], ['activity', 'Activity', 'Toasts.dc.html'], ['tools', 'Tools', 'CreateTorrent.dc.html'], ['rss', 'RSS', 'Rss.dc.html'], ['searchv', 'Search', 'Search.dc.html'], ['log', 'Log', 'Log.dc.html'], ['help', 'Help', 'Help.dc.html'], ['settings', 'Settings', 'Settings.dc.html']];
+var TORRENTS = [
+  { id: 'u', name: 'ubuntu-24.04.1-desktop-amd64.iso', size: '5.7 GB', pct: 64, state: 'Downloading · 3 min left', speed: '↓ 4.1 MB/s' },
+  { id: 'f', name: 'Fedora-Workstation-Live-x86_64-41.iso', size: '2.2 GB', pct: 100, state: 'Seeding · ratio 1.4', speed: '↑ 640 KB/s' },
+  { id: 'd', name: 'debian-12.8.0-amd64-netinst.iso', size: '631 MB', pct: 38, state: 'Paused', speed: '—' },
+  { id: 'b', name: 'Big Buck Bunny (2008) 1080p', size: '885 MB', pct: 100, state: 'Seeding · ratio 2.1', speed: '↑ 310 KB/s' },
+  { id: 'a', name: 'archlinux-2026.11.01-x86_64.iso', size: '1.2 GB', pct: 91, state: 'Downloading · 20 s left', speed: '↓ 3.3 MB/s' },
+  { id: 's', name: 'Sintel.2010.4k.mkv', size: '4.5 GB', pct: 12, state: 'Paused', speed: '—' },
+  { id: 'l', name: 'LibreOffice_25.8_Win_x86-64.msi', size: '350 MB', pct: 100, state: 'Finished', speed: '—' }
+];
+var RAIL = [['All', 14], ['Downloading', 3], ['Seeding', 6], ['Paused', 3], ['Finished', 8], ['Errors', 0]];
+var KICON = { ok: 'M20 6 9 17l-5-5', bad: 'M15 9l-6 6M9 9l6 6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18', warn: 'M12 8v5m0 3h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0', info: 'M12 16v-5m0-3h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18' };
+var ALL = [
+  { id: 'u', name: 'ubuntu-24.04.1-desktop-amd64.iso', size: '5.7 GB', gb: 5.7, pct: '64%', state: 'Downloading · 3 min left', speed: '↓ 4.1 MB/s', st: 'downloading', vis: true },
+  { id: 'a', name: 'archlinux-2026.11.01-x86_64.iso', size: '1.2 GB', gb: 1.2, pct: '91%', state: 'Downloading · 20 s left', speed: '↓ 3.3 MB/s', st: 'downloading', vis: true },
+  { id: 'k', name: 'blender-4.3-linux-x64.tar.xz', size: '380 MB', gb: 0.38, pct: '22%', state: 'Downloading · 2 min left', speed: '↓ 1.9 MB/s', st: 'downloading', vis: true },
+  { id: 'd', name: 'debian-12.8.0-amd64-netinst.iso', size: '631 MB', gb: 0.631, pct: '38%', state: 'Paused', speed: '—', st: 'paused', vis: false },
+  { id: 'm', name: 'linuxmint-22-cinnamon-64bit.iso', size: '2.9 GB', gb: 2.9, pct: '47%', state: 'Paused', speed: '—', st: 'paused', vis: false },
+  { id: 'f', name: 'Fedora-Workstation-Live-x86_64-41.iso', size: '2.2 GB', gb: 2.2, pct: '100%', state: 'Seeding · ratio 1.4', speed: '↑ 640 KB/s', st: 'seeding', vis: false }
+];
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { stage: null, sel: null, del: false, toasts: null }; }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  base(o) {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = o.motion ?? this.props.motion ?? true;
+    const dark = o.dark ?? this.props.dark ?? true;
+    const sel = o.sel || {};
+    const bell = o.bell ?? 3;
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : '') + (o.rootExtra ? ' ' + o.rootExtra : ''),
+      tabs: TABS.map(([id, label, href]) => ({ label, href, cls: id === o.tab ? 'on' : '', cur: id === o.tab ? 'page' : 'false' })),
+      palBtn: o.pal ? 'on' : '', a11yBtn: o.a11y ? 'on' : '', a11yOpen: o.a11y ? 'true' : 'false', bellBtn: o.bellOpen ? 'on' : '',
+      bellHas: bell > 0, bellCount: bell > 99 ? '99+' : String(bell), bellLabel: bell ? 'Notifications, ' + bell + ' unread' : 'Notifications',
+      rail: RAIL.map(([label, n], i) => ({ label, n, cls: i === (o.rail ?? 0) ? 'on' : '' })),
+      rows: TORRENTS.filter((t) => !o.only || o.only.includes(t.id)).map((t) => ({ name: t.name, size: t.size, speed: t.speed, state: t.state, pct: t.pct + '%', barCls: t.pct >= 100 ? 'up' : '', cls: sel[t.id] ? 'sel' : '', boxCls: sel[t.id] ? 'on' : '' })),
+      appStyle: o.appStyle || '', addCls: o.addCls || '', searchCls: o.searchCls || '', seedCls: o.seedCls || '', detailsCls: o.detailsCls || '', bgQuery: o.bgQuery || '',
+      detName: 'ubuntu-24.04.1-desktop-amd64.iso', detSize: '5.7 GB', detPct: '64%'
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const stage = s.stage ?? (this.props.stage ?? 'menu');
+    const sel = s.sel ?? (stage === 'menu' ? ['u', 'a'] : ALL.map((t) => t.id));
+    const vis = ALL.filter((t) => t.vis);
+    const picked = ALL.filter((t) => sel.includes(t.id));
+    const hidden = picked.filter((t) => !t.vis).length;
+    const gb = picked.reduce((a, t) => a + t.gb, 0);
+    const size = gb >= 1 ? gb.toFixed(1) + ' GB' : Math.round(gb * 1000) + ' MB';
+    const setSel = (ids, extra) => this.setState({ sel: ids, stage: 'none', ...(extra || {}) });
+    const toastsFor = (kind) => {
+      const todo = picked.filter((t) => (kind === 'pause' ? t.st !== 'paused' : t.st === 'paused'));
+      const skipped = picked.filter((t) => !todo.includes(t));
+      const done = kind === 'pause' ? 'Paused' : 'Resumed';
+      return [{ kind: todo.length ? (skipped.length ? 'warn' : 'ok') : 'info', title: todo.length ? done + ' ' + todo.length + (todo.length === 1 ? ' torrent' : ' torrents') : 'Nothing to ' + kind, body: skipped.length ? 'Skipped ' + skipped.length + ': ' + skipped.slice(0, 4).map((t) => t.name + ' (' + (kind === 'pause' ? 'already paused' : 'not paused') + ')').join(', ') : '', undo: !!todo.length, n: todo.length, kindVerb: kind }];
+    };
+    const toastData = s.toasts ?? (stage === 'skipped-toast' ? toastsFor('pause') : []);
+    const toasts = toastData.map((t, i) => ({ kind: t.kind, role: 'status', icon: KICON[t.kind], title: t.title, body: t.body, stays: false, hasActions: t.undo, timed: true, life: t.undo ? '12s' : '5s', actions: t.undo ? [{ label: 'Undo', run: () => this.setState({ toasts: [{ kind: 'info', title: 'Undone', body: t.n + (t.n === 1 ? ' torrent ' : ' torrents ') + (t.kindVerb === 'pause' ? 'resumed' : 'paused') + ' again.', undo: false }] }) }] : [], dismiss: () => this.setState({ toasts: [] }) }));
+    const menu = [
+      ['Select all visible (' + vis.length + ')', 'Ctrl+A', 'Control+A', () => setSel(vis.map((t) => t.id))],
+      ['Select every match (' + ALL.length + ', ignoring the side filter)', '', '', () => setSel(ALL.map((t) => t.id), { toasts: [{ kind: 'info', title: 'Selected every match: ' + ALL.length, body: 'This includes torrents hidden by the side filter.', undo: false }] })],
+      ['Invert selection', 'Ctrl+I', 'Control+I', () => setSel(vis.filter((t) => !sel.includes(t.id)).map((t) => t.id))],
+      ['Select none', '', '', () => setSel([])]
+    ].map(([label, keys, aks, run], i) => ({ label, keys, hasKeys: !!keys, aks, run, cls: i === 1 ? 'hl' : '' }));
+    const menuOpen = stage === 'menu';
+    return Object.assign(this.base({ tab: 'transfers', rail: 1 }), {
+      vis: vis.map((t) => ({ name: t.name, size: t.size, pct: t.pct, state: t.state, speed: t.speed, cls: sel.includes(t.id) ? 'sel' : '', boxCls: sel.includes(t.id) ? 'on' : '', toggle: () => this.setState({ sel: sel.includes(t.id) ? sel.filter((x) => x !== t.id) : sel.concat([t.id]) }) })),
+      allBox: vis.every((t) => sel.includes(t.id)) ? 'on' : '',
+      selText: sel.length ? sel.length + ' selected' : 'Nothing selected',
+      hiddenText: hidden ? hidden + ' of them hidden by the side filter' : '',
+      filterNote: 'Showing Downloading only. 3 more torrents match the search but are hidden by the side filter.',
+      selSize: size, selDl: String(picked.filter((t) => t.st === 'downloading').length), selPaused: String(picked.filter((t) => t.st === 'paused').length),
+      menuOpen, menuOpenAttr: menuOpen ? 'true' : 'false', menuBtnCls: menuOpen ? 'on' : '', toggleMenu: () => this.setState({ stage: menuOpen ? 'none' : 'menu' }), menu,
+      rmOpen: stage === 'remove-preview', askRemove: () => this.setState({ stage: 'remove-preview' }),
+      rmTitle: 'Remove ' + picked.length + (picked.length === 1 ? ' torrent?' : ' torrents?'),
+      rmLead: (picked.length === 1 ? '"' + (picked[0] ? picked[0].name : '') + '" will' : picked.length + ' torrents (' + size + ') will') + ' be removed from the list.' + (hidden ? ' ' + hidden + ' of them ' + (hidden === 1 ? 'is' : 'are') + ' hidden by the current filter.' : ''),
+      rmList: picked.length > 1 ? picked.slice(0, 5).map((t) => ({ name: t.name, note: t.vis ? t.size : 'Hidden by filter', cls: t.vis ? 'mono' : 'hid' })).concat(picked.length > 5 ? [{ name: 'and ' + (picked.length - 5) + ' more', note: '', cls: '' }] : []) : [],
+      rmOk: 'Remove ' + picked.length, delFiles: s.del, onDel: (e) => this.setState({ del: e.target.checked }),
+      cancelRm: () => this.setState({ stage: 'none' }),
+      doRm: () => this.setState({ stage: 'none', sel: [], toasts: [{ kind: 'ok', title: 'Removed', body: picked.length + ' torrents', undo: false }] }),
+      pause: () => this.setState({ stage: 'none', toasts: toastsFor('pause') }), resume: () => this.setState({ stage: 'none', toasts: toastsFor('resume') }),
+      toastsOn: toasts.length > 0, toasts
+    });
+  }
+}
+</script>
+</body>
+</html>

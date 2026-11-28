@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - tab strip and new tab catalogue</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.root.dark{--okT:#5BE3A8;--warnT:#FFB37A;--errT:#FF8095}
+.root.light{--okT:#11734A;--warnT:#9A4500;--errT:#B3123A}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none;position:relative}
+.icon-btn:hover,.icon-btn.on{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px;white-space:nowrap}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#FF5470;color:#0E0F14;font:700 11px/18px Inter,sans-serif;text-align:center}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.lbl{font-size:13px;font-weight:600}
+.input{height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px Inter,sans-serif;box-sizing:border-box;width:100%}
+.input.mono{font-family:'JetBrains Mono',monospace}
+.input:focus,.input.focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.pill{min-height:52px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:not-allowed}
+.pill.danger{background:#FF5470;background-image:none!important;color:#0E0F14}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.small.ghost{background:none;box-shadow:inset 0 0 0 1px var(--outline)}
+.small.danger{background:color-mix(in srgb,#FF5470 22%,var(--surface))}
+.small:disabled{opacity:.55;cursor:not-allowed}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+kbd{font:500 12px 'JetBrains Mono',monospace;padding:3px 8px;border-radius:8px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);color:var(--muted);white-space:nowrap}
+.scrim{position:absolute;inset:0;z-index:30;background:rgba(6,7,10,.55);display:flex;justify-content:center;align-items:flex-start}
+.root.light .scrim{background:rgba(20,22,30,.32)}
+.dialog{background:var(--surface);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+.dialog h2{margin:0;font:700 26px 'Space Grotesk',sans-serif;letter-spacing:-0.01em}
+.lead{margin:0;font-size:15px;color:var(--muted);line-height:1.45}
+.menu{position:absolute;z-index:40;width:300px;padding:8px;border-radius:20px;background:var(--high);box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);display:flex;flex-direction:column;gap:2px}
+.mi{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:12px;font-size:14px;text-align:left;width:100%;box-sizing:border-box;color:var(--text)}
+.mi:hover,.mi.hl{background:color-mix(in srgb,var(--accent) 20%,var(--high))}
+.mi.hl{box-shadow:inset 0 0 0 2px var(--accent)}
+.mi .ml{flex:1}
+.mi[aria-disabled="true"]{color:var(--muted)}
+.sep{height:1px;background:var(--outline);margin:4px 8px;border:0}
+.toasts{position:absolute;right:20px;bottom:64px;z-index:35;display:flex;flex-direction:column;gap:10px;width:420px}
+.toast{display:grid;grid-template-columns:40px minmax(0,1fr) 44px;gap:12px;padding:14px 8px 14px 14px;border-radius:24px;background:var(--high);box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 1px var(--outline);position:relative;overflow:hidden}
+.toast .ti{width:40px;height:40px;border-radius:14px;display:grid;place-items:center}
+.toast.ok .ti{background:color-mix(in srgb,#2FD38F 22%,var(--surface));color:var(--okT)}
+.toast.info .ti{background:color-mix(in srgb,var(--accent) 24%,var(--surface));color:var(--text)}
+.toast.warn{box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 2px #FF8A3D}
+.toast.warn .ti{background:color-mix(in srgb,#FF8A3D 24%,var(--surface));color:var(--warnT)}
+.toast.bad{box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 2px #FF5470}
+.toast.bad .ti{background:color-mix(in srgb,#FF5470 24%,var(--surface));color:var(--errT)}
+.toast b{display:block;font-size:15px}
+.toast .tb{font-size:13px;color:var(--muted);line-height:1.4}
+.tact{display:flex;gap:8px;margin-top:8px}
+.tact button{min-height:36px;padding:0 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);font-weight:600;font-size:13px}
+.timer{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:100%;transform-origin:left}
+.stays{font-size:12px;color:var(--errT);font-weight:600;margin-top:6px;display:inline-flex;gap:6px;align-items:center}
+.app{flex:1;display:grid;grid-template-columns:232px minmax(0,1fr) 360px;min-height:0;position:relative}
+.rail{padding:16px 12px;border-right:1px solid var(--outline);display:flex;flex-direction:column;gap:2px}
+.rl{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:999px;font-size:14px;color:var(--text)}
+.rl.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface));font-weight:600}
+.rl .n{margin-left:auto;font:500 12px 'JetBrains Mono',monospace;color:var(--muted)}
+.rhead{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:14px 12px 6px}
+.center{display:flex;flex-direction:column;min-width:0}
+.toolbar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--outline);flex-wrap:wrap}
+.searchbox{flex:1;min-width:220px;display:flex;align-items:center;gap:4px;height:46px;padding:0 4px 0 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);color:var(--muted)}
+.searchbox input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:500 14px Inter,sans-serif;height:40px;outline:none}
+.searchbox .icon-btn{width:38px;height:38px}
+.trow{display:grid;grid-template-columns:28px minmax(0,1fr) 110px 120px;gap:4px 14px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--outline);font-size:14px}
+.trow.sel{background:color-mix(in srgb,var(--accent) 14%,var(--bg))}
+.trow .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .sub{grid-column:2;font-size:12px;color:var(--muted)}
+.bar{height:6px;border-radius:999px;background:var(--high);overflow:hidden;grid-column:2}
+.bar span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.bar span.up{background:#FF8A3D}
+.box{width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--outline);display:grid;place-items:center;grid-row:span 2}
+.box.on{background:var(--accent);box-shadow:none;color:var(--on)}
+.details{border-left:1px solid var(--outline);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dropIn{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateX(60px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.motion-on .dialog,.motion-on .menu{animation:dropIn .35s cubic-bezier(.2,.9,.3,1.15) backwards}
+.motion-on .toast{animation:toastIn .45s cubic-bezier(.2,.9,.3,1.15) backwards;animation-delay:calc(var(--i, 0) * 120ms)}
+.motion-on .timer{animation:drain var(--life, 5s) linear forwards}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--i, 0) * 70ms)}
+.motion-on button,.motion-on a,.motion-on .input,.motion-on .mi{transition:background .2s,box-shadow .25s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.strip{display:flex;align-items:center;gap:2px;margin-left:12px;min-width:0;overflow:hidden;position:relative}
+.stab{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 6px 0 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;position:relative;flex:none}
+.stab .ticon{display:grid;place-items:center;color:var(--muted)}
+.stab.on{background:var(--high);color:var(--text);font-weight:600}
+.stab.focus{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--accent),0 0 22px 2px color-mix(in srgb,var(--accent) 40%,transparent)}
+.stab.pinned{padding:0 12px;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.stab.pinned.on{background:color-mix(in srgb,var(--accent) 26%,var(--high))}
+.stab .tx{width:30px;height:30px;border-radius:999px;display:grid;place-items:center;opacity:0;color:var(--muted)}
+.stab.on .tx,.stab:hover .tx,.stab.focus .tx{opacity:1}
+.stab.lifted{background:var(--surface);color:var(--text);box-shadow:0 16px 40px rgba(0,0,0,.55),inset 0 0 0 2px var(--accent);transform:translateY(6px) rotate(-2deg)}
+.stab.ghosted{opacity:.35}
+.dropmark{width:4px;height:34px;border-radius:999px;background:var(--accent);flex:none;box-shadow:0 0 12px var(--accent)}
+.fade{position:absolute;right:0;top:0;bottom:0;width:60px;background:linear-gradient(90deg,transparent,var(--bg));pointer-events:none}
+.cat{width:720px;margin-top:70px}
+.catlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:470px;overflow:auto}
+.catitem{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;padding:12px;border-radius:18px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);width:100%;box-sizing:border-box}
+.catitem:hover:not(:disabled){background:var(--high)}
+.catitem:disabled{cursor:default}
+.catitem.match{box-shadow:inset 0 0 0 2px #FF5470;background:color-mix(in srgb,#FF5470 10%,var(--bg))}
+.catitem .tile{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;grid-row:span 2;background:color-mix(in srgb,var(--accent) 20%,var(--surface));color:var(--text)}
+.catitem b{font-size:15px}
+.catitem .desc{font-size:12px;color:var(--muted);line-height:1.35;grid-column:2}
+.tstate{grid-row:1;grid-column:3;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--high);color:var(--muted)}
+.tstate.Open{color:var(--okT)}
+.tstate.Pinned{color:var(--text);background:color-mix(in srgb,var(--accent) 26%,var(--surface))}
+.catfoot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.bad{font-size:12px;font-weight:700;color:var(--errT)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center;font-size:14px}
+@keyframes wiggle{0%,100%{transform:translateY(6px) rotate(-2deg)}50%{transform:translateY(4px) rotate(1deg)}}
+@keyframes markPulse{0%,100%{opacity:1}50%{opacity:.45}}
+.motion-on .stab.lifted{animation:wiggle 1.2s ease-in-out infinite}
+.motion-on .dropmark{animation:markPulse 1s ease-in-out infinite}
+.motion-on .catitem{animation:rise .35s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--k) * 30ms)}
+.motion-on .stab{transition:background .2s,box-shadow .25s,opacity .25s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column; position: relative">
+  <header style="height: 52px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; position: relative; z-index: 31">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" class="strip" style="max-width: {{stripW}}" role="tablist" aria-orientation="horizontal">
+      <sc-for list="{{stabs}}" as="t" hint-placeholder-count="9">
+        <sc-if value="{{t.markBefore}}" hint-placeholder-val="{{ false }}"><span class="dropmark" aria-hidden="true"></span></sc-if>
+        <span class="stab {{t.cls}}" role="tab" aria-selected="{{t.selected}}" tabindex="{{t.ti}}" draggable="true" aria-keyshortcuts="{{t.aks}}" onClick="{{t.pick}}"><sc-if value="{{t.pinned}}" hint-placeholder-val="{{ false }}"><span class="ticon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"></path></svg></span></sc-if>{{t.label}}<sc-if value="{{t.closable}}" hint-placeholder-val="{{ true }}"><button class="tx" tabindex="-1" aria-label="Close {{t.label}} tab" onClick="{{t.close}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></sc-if></span>
+      </sc-for>
+      <sc-if value="{{showFade}}" hint-placeholder-val="{{ false }}"><span class="fade" aria-hidden="true"></span></sc-if>
+    </nav>
+    <sc-if value="{{showOverflow}}" hint-placeholder-val="{{ false }}"><button class="icon-btn {{ovCls}}" aria-label="Show hidden tabs" title="Hidden tabs" aria-haspopup="menu" aria-expanded="{{ovOpen}}" onClick="{{toggleOv}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></sc-if>
+    <button class="icon-btn {{newCls}}" aria-label="New tab" title="New tab (Ctrl+T)" aria-haspopup="dialog" onClick="{{openCat}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Command palette" title="Command palette (Ctrl+Shift+F)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg></button>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+  <sc-if value="{{ovMenu}}" hint-placeholder-val="{{ false }}">
+    <div class="menu" role="menu" aria-label="Hidden tabs" style="left: {{ovLeft}}; top: 56px; width: 240px">
+      <sc-for list="{{hiddenTabs}}" as="h" hint-placeholder-count="3"><button class="mi {{h.cls}}" role="menuitem" tabindex="-1" onClick="{{h.pick}}"><span class="ml">{{h.label}}</span><kbd>{{h.keys}}</kbd></button></sc-for>
+    </div>
+  </sc-if>
+  <div style="flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; padding: 28px 32px; align-content: start">
+    <section class="card" style="--i: 0">
+      <div class="hd" style="font-size: 22px; font-weight: 700">{{viewTitle}}</div>
+      <div style="font-size: 14px; color: var(--muted)">{{viewDesc}}</div>
+      <div role="list" style="display: flex; flex-direction: column; gap: 6px">
+        <sc-for list="{{rows}}" as="w" hint-placeholder-count="5"><div role="listitem" class="trow" style="border-radius: 14px; border: 0; background: var(--bg)"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span class="nm">{{w.name}}</span><span class="mono" style="font-size: 13px; text-align: right">{{w.size}}</span><span class="mono" style="font-size: 13px; text-align: right; color: var(--muted)">{{w.speed}}</span><span class="bar" aria-hidden="true"><span class="{{w.barCls}}" style="width: {{w.pct}}"></span></span><span class="sub" style="grid-column: 3 / span 2; text-align: right">{{w.state}}</span></div></sc-for>
+      </div>
+    </section>
+    <aside class="card" style="--i: 1" aria-labelledby="keys-h">
+      <div id="keys-h" class="hd" style="font-size: 18px; font-weight: 700">Keys in the tab strip</div>
+      <div class="keys"><kbd>Left / Right</kbd><span>Move focus between tabs (one tab stop)</span><kbd>Home / End</kbd><span>First or last tab</span><kbd>Delete</kbd><span>Close the focused tab</span><kbd>Ctrl+Shift+Left</kbd><span>Move tab left</span><kbd>Ctrl+Shift+Right</kbd><span>Move tab right</span><kbd>Ctrl+1 to Ctrl+9</kbd><span>Go to the tabs in order</span><kbd>Ctrl+W</kbd><span>Close current tab</span><kbd>Ctrl+T</kbd><span>New tab catalogue</span></div>
+      <div class="msg" style="background: var(--bg)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"></path></svg><span>Pinned tabs stay first, cannot be closed until unpinned and only reorder among pinned tabs. Transfers has no close button.</span></div>
+    </aside>
+  </div>
+  <sc-if value="{{catOpen}}" hint-placeholder-val="{{ true }}">
+  <div class="scrim">
+    <div class="dialog cat" role="dialog" aria-modal="true" aria-labelledby="tabcat-title">
+      <h2 id="tabcat-title">New tab</h2>
+      <p class="lead" id="tabcat-lead" aria-live="polite">{{lead}}</p>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div class="searchbox" style="background: var(--bg)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg><input value="{{q}}" onChange="{{onQ}}" placeholder="Search destinations" aria-label="Search destinations" autocomplete="off"><sc-if value="{{badRx}}" hint-placeholder-val="{{ false }}"><span class="bad">Invalid regex</span></sc-if><button class="icon-btn {{rxCls}}" aria-pressed="{{rxOn}}" aria-label="Use regular expression" title="Regex" onClick="{{toggleRx}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3v10M12.7 5.5l8.6 5M12.7 10.5l8.6-5M4 21a2 2 0 1 0 4 0 2 2 0 0 0-4 0"></path></svg></button><button class="icon-btn" aria-label="Build a regular expression" title="Regex builder"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M4 12h6M4 17h8M17 4v8M13.5 6l7 4M13.5 10l7-4"></path></svg></button></div>
+        <sc-if value="{{closing}}" hint-placeholder-val="{{ false }}"><span class="chip" style="background: color-mix(in srgb, #FF5470 20%, var(--surface)); height: 36px">{{modeLabel}}</span></sc-if>
+      </div>
+      <ul class="catlist">
+        <sc-for list="{{cat}}" as="c" hint-placeholder-count="9"><li><button class="catitem {{c.cls}}" style="--k: {{c.k}}" disabled="{{c.disabled}}" onClick="{{c.pick}}"><span class="tile" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.icon}}"></path></svg></span><b>{{c.label}}</b><span class="tstate {{c.state}}">{{c.state}}</span><span class="desc">{{c.desc}}</span></button></li></sc-for>
+      </ul>
+      <sc-if value="{{noneMatch}}" hint-placeholder-val="{{ false }}"><p class="lead">Nothing matches.</p></sc-if>
+      <footer class="catfoot">
+        <sc-if value="{{closing}}" hint-placeholder-val="{{ false }}"><button class="pill danger" style="min-height: 48px; font-size: 16px" disabled="{{doDisabled}}" onClick="{{doClose}}">{{doLabel}}</button><button class="small ghost" onClick="{{back}}">Back</button></sc-if>
+        <sc-if value="{{notClosing}}" hint-placeholder-val="{{ true }}"><button class="small" onClick="{{openEvery}}">Open every tab</button><button class="small" onClick="{{modeContains}}">Close tabs containing…</button><button class="small" onClick="{{modeNot}}">Close tabs not containing…</button><button class="small ghost" onClick="{{closeCat}}">Close</button></sc-if>
+      </footer>
+    </div>
+  </div>
+  </sc-if>
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+  <div class="toasts" style="bottom: 24px">
+    <div class="toast ok" role="status"><span class="ti"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><div><b>{{toastTitle}}</b><div class="tact"><button onClick="{{undo}}">Undo</button></div></div><button class="icon-btn" aria-label="Dismiss" onClick="{{dismiss}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button><span class="timer" style="--life: 12s" aria-hidden="true"></span></div>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"catalogue","options":["strip","dragging","overflow","catalogue","close-containing","closed-undo"]},"$preview":{"width":1440,"height":960}}'>
+var TABS = [['transfers', 'Transfers', 'Transfers.dc.html'], ['machines', 'Download machines', 'Machines.dc.html'], ['activity', 'Activity', 'Toasts.dc.html'], ['tools', 'Tools', 'CreateTorrent.dc.html'], ['rss', 'RSS', 'Rss.dc.html'], ['searchv', 'Search', 'Search.dc.html'], ['log', 'Log', 'Log.dc.html'], ['help', 'Help', 'Help.dc.html'], ['settings', 'Settings', 'Settings.dc.html']];
+var TORRENTS = [
+  { id: 'u', name: 'ubuntu-24.04.1-desktop-amd64.iso', size: '5.7 GB', pct: 64, state: 'Downloading · 3 min left', speed: '↓ 4.1 MB/s' },
+  { id: 'f', name: 'Fedora-Workstation-Live-x86_64-41.iso', size: '2.2 GB', pct: 100, state: 'Seeding · ratio 1.4', speed: '↑ 640 KB/s' },
+  { id: 'd', name: 'debian-12.8.0-amd64-netinst.iso', size: '631 MB', pct: 38, state: 'Paused', speed: '—' },
+  { id: 'b', name: 'Big Buck Bunny (2008) 1080p', size: '885 MB', pct: 100, state: 'Seeding · ratio 2.1', speed: '↑ 310 KB/s' },
+  { id: 'a', name: 'archlinux-2026.11.01-x86_64.iso', size: '1.2 GB', pct: 91, state: 'Downloading · 20 s left', speed: '↓ 3.3 MB/s' },
+  { id: 's', name: 'Sintel.2010.4k.mkv', size: '4.5 GB', pct: 12, state: 'Paused', speed: '—' },
+  { id: 'l', name: 'LibreOffice_25.8_Win_x86-64.msi', size: '350 MB', pct: 100, state: 'Finished', speed: '—' }
+];
+var RAIL = [['All', 14], ['Downloading', 3], ['Seeding', 6], ['Paused', 3], ['Finished', 8], ['Errors', 0]];
+var DEST = {
+  transfers: ['Transfers', 'Your torrents with filters, search, details and bulk actions.', 'M12 4v12m-5-5 5 5 5-5M5 20h14'],
+  machines: ['Download machines', 'Run each torrent in its own throwaway machine so only finished files reach you.', 'M3 5h18v11H3zM8 20h8M12 16v4'],
+  activity: ['Activity', 'Live speeds, a five-minute chart and what this session has done.', 'M3 12h4l3-8 4 16 3-8h4'],
+  tools: ['Tools', 'Handy local tools, all offline.', 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z'],
+  rss: ['RSS', 'Follow feeds and let rules download new items.', 'M5 19a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16'],
+  searchv: ['Search', 'Search with qBittorrent plugins.', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5'],
+  log: ['Log', 'What the app did, and why.', 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3'],
+  help: ['Help', 'Keyboard shortcuts, how it works, what is new, and a guided tour.', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01'],
+  settings: ['Settings', 'Engine, automation, appearance, accessibility and backups.', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1']
+};
+var ORDER = ['transfers', 'machines', 'activity', 'tools', 'rss', 'searchv', 'log', 'help', 'settings'];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: null, order: null, pinned: ['transfers', 'machines'], closed: [], cur: 'rss', q: null, regex: false, toast: null, ov: null };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  base(o) {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = o.motion ?? this.props.motion ?? true;
+    const dark = o.dark ?? this.props.dark ?? true;
+    const sel = o.sel || {};
+    const bell = o.bell ?? 3;
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : '') + (o.rootExtra ? ' ' + o.rootExtra : ''),
+      tabs: TABS.map(([id, label, href]) => ({ label, href, cls: id === o.tab ? 'on' : '', cur: id === o.tab ? 'page' : 'false' })),
+      palBtn: o.pal ? 'on' : '', a11yBtn: o.a11y ? 'on' : '', a11yOpen: o.a11y ? 'true' : 'false', bellBtn: o.bellOpen ? 'on' : '',
+      bellHas: bell > 0, bellCount: bell > 99 ? '99+' : String(bell), bellLabel: bell ? 'Notifications, ' + bell + ' unread' : 'Notifications',
+      rail: RAIL.map(([label, n], i) => ({ label, n, cls: i === (o.rail ?? 0) ? 'on' : '' })),
+      rows: TORRENTS.filter((t) => !o.only || o.only.includes(t.id)).map((t) => ({ name: t.name, size: t.size, speed: t.speed, state: t.state, pct: t.pct + '%', barCls: t.pct >= 100 ? 'up' : '', cls: sel[t.id] ? 'sel' : '', boxCls: sel[t.id] ? 'on' : '' })),
+      appStyle: o.appStyle || '', addCls: o.addCls || '', searchCls: o.searchCls || '', seedCls: o.seedCls || '', detailsCls: o.detailsCls || '', bgQuery: o.bgQuery || '',
+      detName: 'ubuntu-24.04.1-desktop-amd64.iso', detSize: '5.7 GB', detPct: '64%'
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const stage = s.stage ?? (this.props.stage ?? 'catalogue');
+    const order = s.order ?? ORDER;
+    const closed = s.closed.length || stage !== 'closed-undo' ? s.closed : ['rss', 'searchv', 'settings'];
+    const narrow = stage === 'overflow';
+    const dragging = stage === 'dragging';
+    const mode = stage === 'close-containing' ? (s.mode || 'contains') : 'open';
+    const q = s.q ?? (stage === 'close-containing' ? 's' : stage === 'catalogue' ? '' : '');
+    const visibleIds = order.filter((id) => !closed.includes(id));
+    const hiddenByWidth = narrow ? visibleIds.slice(5) : [];
+    const stabs = visibleIds.filter((id) => !hiddenByWidth.includes(id)).map((id, i) => {
+      const pinned = s.pinned.includes(id);
+      const cur = id === s.cur;
+      return {
+        label: DEST[id][0], pinned, closable: !pinned && id !== 'transfers', selected: cur ? 'true' : 'false', ti: cur ? '0' : '-1',
+        aks: 'Control+' + (ORDER.indexOf(id) + 1),
+        cls: (cur ? 'on ' : '') + (pinned ? 'pinned ' : '') + (stage === 'strip' && cur ? 'focus ' : '') + (dragging && id === 'rss' ? 'lifted ' : ''),
+        markBefore: dragging && id === 'log',
+        pick: () => this.setState({ cur: id }),
+        close: () => this.setState({ closed: closed.concat([id]), cur: cur ? 'transfers' : s.cur, stage: stage === 'closed-undo' ? 'strip' : stage })
+      };
+    });
+    let rx = null; let badRx = false;
+    if (s.regex && q) { try { rx = new RegExp(q, 'i'); } catch (e) { badRx = true; } }
+    const test = (text) => (rx ? rx.test(text) : text.toLowerCase().includes(q.toLowerCase()));
+    const closing = mode !== 'open';
+    const matchIds = closing && q && !badRx ? visibleIds.filter((id) => id !== 'transfers' && !s.pinned.includes(id) && (mode === 'contains' ? test(DEST[id][0]) : !test(DEST[id][0]))) : [];
+    const lead = closing ? (!q ? 'Type some text first. Nothing closes while the field is empty.' : badRx ? 'That regular expression is not valid.' : matchIds.length + (matchIds.length === 1 ? ' tab' : ' tabs') + ' would close. Pinned tabs and Transfers are never closed this way.') : 'Every destination in the app. Pick one to open it.';
+    const catIds = closing ? matchIds : ORDER.filter((id) => !q || badRx || test(DEST[id][0] + ' ' + DEST[id][1]));
+    const cat = catIds.map((id, k) => ({ k, label: DEST[id][0], desc: DEST[id][1], icon: DEST[id][2], state: s.pinned.includes(id) ? 'Pinned' : closed.includes(id) ? 'Closed' : 'Open', cls: closing ? 'match' : '', disabled: closing, pick: () => this.setState({ closed: closed.filter((c) => c !== id), cur: id, stage: 'strip', q: '' }) }));
+    const catOpen = stage === 'catalogue' || stage === 'close-containing';
+    const ovMenu = s.ov ?? false;
+    return Object.assign(this.base({ tab: s.cur, only: ['u', 'f', 'd', 'b', 'a'] }), {
+      stabs, stripW: narrow ? '640px' : 'none', showFade: narrow, showOverflow: narrow, ovCls: ovMenu ? 'on' : '', ovOpen: ovMenu ? 'true' : 'false', toggleOv: () => this.setState({ ov: !ovMenu }),
+      ovMenu: narrow && (s.ov ?? true), ovLeft: '700px',
+      hiddenTabs: hiddenByWidth.map((id, i) => ({ label: DEST[id][0], keys: 'Ctrl+' + (ORDER.indexOf(id) + 1), cls: i === 0 ? 'hl' : '', pick: () => this.setState({ cur: id, ov: false }) })),
+      newCls: catOpen ? 'on' : '', openCat: () => this.setState({ stage: 'catalogue', q: '' }),
+      viewTitle: DEST[s.cur][0], viewDesc: DEST[s.cur][1],
+      catOpen, closing, notClosing: !closing, modeLabel: mode === 'contains' ? 'Close tabs containing' : 'Close tabs not containing', lead, q, onQ: (e) => this.setState({ q: e.target.value }),
+      rxOn: s.regex ? 'true' : 'false', rxCls: s.regex ? 'on' : '', toggleRx: () => this.setState({ regex: !s.regex }), badRx,
+      cat, noneMatch: !cat.length,
+      doDisabled: !matchIds.length, doLabel: 'Close ' + matchIds.length + (matchIds.length === 1 ? ' tab' : ' tabs'),
+      doClose: () => this.setState({ closed: closed.concat(matchIds), stage: 'closed-undo', toast: 'Closed ' + matchIds.length + (matchIds.length === 1 ? ' tab' : ' tabs'), cur: matchIds.includes(s.cur) ? 'transfers' : s.cur, q: '' }),
+      back: () => this.setState({ stage: 'catalogue', q: '' }),
+      openEvery: () => this.setState({ closed: [], toast: 'Every tab is open', stage: 'closed-undo' }),
+      modeContains: () => this.setState({ stage: 'close-containing', mode: 'contains', q: '' }), modeNot: () => this.setState({ stage: 'close-containing', mode: 'not-contains', q: '' }),
+      closeCat: () => this.setState({ stage: 'strip' }),
+      toastOn: stage === 'closed-undo', toastTitle: s.toast || 'Closed 3 tabs',
+      undo: () => this.setState({ closed: [], stage: 'strip', toast: null }), dismiss: () => this.setState({ stage: 'strip', toast: null })
+    });
+  }
+}
+</script>
+</body>
+</html>

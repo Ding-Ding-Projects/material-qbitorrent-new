@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - regex workbench</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.root.dark{--okT:#5BE3A8;--warnT:#FFB37A;--errT:#FF8095}
+.root.light{--okT:#11734A;--warnT:#9A4500;--errT:#B3123A}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none;position:relative}
+.icon-btn:hover,.icon-btn.on{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px;white-space:nowrap}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.badge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#FF5470;color:#0E0F14;font:700 11px/18px Inter,sans-serif;text-align:center}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.lbl{font-size:13px;font-weight:600}
+.input{height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px Inter,sans-serif;box-sizing:border-box;width:100%}
+.input.mono{font-family:'JetBrains Mono',monospace}
+.input:focus,.input.focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.pill{min-height:52px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:not-allowed}
+.pill.danger{background:#FF5470;background-image:none!important;color:#0E0F14}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.small.ghost{background:none;box-shadow:inset 0 0 0 1px var(--outline)}
+.small.danger{background:color-mix(in srgb,#FF5470 22%,var(--surface))}
+.small:disabled{opacity:.55;cursor:not-allowed}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+kbd{font:500 12px 'JetBrains Mono',monospace;padding:3px 8px;border-radius:8px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);color:var(--muted);white-space:nowrap}
+.scrim{position:absolute;inset:0;z-index:30;background:rgba(6,7,10,.55);display:flex;justify-content:center;align-items:flex-start}
+.root.light .scrim{background:rgba(20,22,30,.32)}
+.dialog{background:var(--surface);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+.dialog h2{margin:0;font:700 26px 'Space Grotesk',sans-serif;letter-spacing:-0.01em}
+.lead{margin:0;font-size:15px;color:var(--muted);line-height:1.45}
+.menu{position:absolute;z-index:40;width:300px;padding:8px;border-radius:20px;background:var(--high);box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);display:flex;flex-direction:column;gap:2px}
+.mi{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border-radius:12px;font-size:14px;text-align:left;width:100%;box-sizing:border-box;color:var(--text)}
+.mi:hover,.mi.hl{background:color-mix(in srgb,var(--accent) 20%,var(--high))}
+.mi.hl{box-shadow:inset 0 0 0 2px var(--accent)}
+.mi .ml{flex:1}
+.mi[aria-disabled="true"]{color:var(--muted)}
+.sep{height:1px;background:var(--outline);margin:4px 8px;border:0}
+.toasts{position:absolute;right:20px;bottom:64px;z-index:35;display:flex;flex-direction:column;gap:10px;width:420px}
+.toast{display:grid;grid-template-columns:40px minmax(0,1fr) 44px;gap:12px;padding:14px 8px 14px 14px;border-radius:24px;background:var(--high);box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 1px var(--outline);position:relative;overflow:hidden}
+.toast .ti{width:40px;height:40px;border-radius:14px;display:grid;place-items:center}
+.toast.ok .ti{background:color-mix(in srgb,#2FD38F 22%,var(--surface));color:var(--okT)}
+.toast.info .ti{background:color-mix(in srgb,var(--accent) 24%,var(--surface));color:var(--text)}
+.toast.warn{box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 2px #FF8A3D}
+.toast.warn .ti{background:color-mix(in srgb,#FF8A3D 24%,var(--surface));color:var(--warnT)}
+.toast.bad{box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 2px #FF5470}
+.toast.bad .ti{background:color-mix(in srgb,#FF5470 24%,var(--surface));color:var(--errT)}
+.toast b{display:block;font-size:15px}
+.toast .tb{font-size:13px;color:var(--muted);line-height:1.4}
+.tact{display:flex;gap:8px;margin-top:8px}
+.tact button{min-height:36px;padding:0 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);font-weight:600;font-size:13px}
+.timer{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:100%;transform-origin:left}
+.stays{font-size:12px;color:var(--errT);font-weight:600;margin-top:6px;display:inline-flex;gap:6px;align-items:center}
+.app{flex:1;display:grid;grid-template-columns:232px minmax(0,1fr) 360px;min-height:0;position:relative}
+.rail{padding:16px 12px;border-right:1px solid var(--outline);display:flex;flex-direction:column;gap:2px}
+.rl{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:999px;font-size:14px;color:var(--text)}
+.rl.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface));font-weight:600}
+.rl .n{margin-left:auto;font:500 12px 'JetBrains Mono',monospace;color:var(--muted)}
+.rhead{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:14px 12px 6px}
+.center{display:flex;flex-direction:column;min-width:0}
+.toolbar{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--outline);flex-wrap:wrap}
+.searchbox{flex:1;min-width:220px;display:flex;align-items:center;gap:4px;height:46px;padding:0 4px 0 14px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);color:var(--muted)}
+.searchbox input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:500 14px Inter,sans-serif;height:40px;outline:none}
+.searchbox .icon-btn{width:38px;height:38px}
+.trow{display:grid;grid-template-columns:28px minmax(0,1fr) 110px 120px;gap:4px 14px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--outline);font-size:14px}
+.trow.sel{background:color-mix(in srgb,var(--accent) 14%,var(--bg))}
+.trow .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .sub{grid-column:2;font-size:12px;color:var(--muted)}
+.bar{height:6px;border-radius:999px;background:var(--high);overflow:hidden;grid-column:2}
+.bar span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.bar span.up{background:#FF8A3D}
+.box{width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--outline);display:grid;place-items:center;grid-row:span 2}
+.box.on{background:var(--accent);box-shadow:none;color:var(--on)}
+.details{border-left:1px solid var(--outline);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dropIn{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateX(60px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.motion-on .dialog,.motion-on .menu{animation:dropIn .35s cubic-bezier(.2,.9,.3,1.15) backwards}
+.motion-on .toast{animation:toastIn .45s cubic-bezier(.2,.9,.3,1.15) backwards;animation-delay:calc(var(--i, 0) * 120ms)}
+.motion-on .timer{animation:drain var(--life, 5s) linear forwards}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--i, 0) * 70ms)}
+.motion-on button,.motion-on a,.motion-on .input,.motion-on .mi{transition:background .2s,box-shadow .25s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.rxw{width:1080px;margin-top:28px;gap:12px;padding:22px}
+.rxw h3{margin:0 0 8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:8px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sec{background:var(--bg);border-radius:20px;box-shadow:inset 0 0 0 1px var(--outline);padding:14px;min-width:0}
+.flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.flag{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);font:600 13px 'JetBrains Mono',monospace;cursor:pointer}
+.flag.on{background:color-mix(in srgb,var(--accent) 26%,var(--surface));box-shadow:inset 0 0 0 2px var(--accent)}
+.flag input{position:absolute;opacity:0;width:1px;height:1px}
+.flag .fd{font:500 12px Inter,sans-serif;color:var(--muted)}
+textarea.input{height:96px;padding:10px 14px;resize:none;font-family:'JetBrains Mono',monospace;line-height:1.5}
+pre{margin:0;white-space:pre-wrap;word-break:break-all;font:500 13px/1.6 'JetBrains Mono',monospace}
+mark{background:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--text);border-bottom:2px solid var(--accent);border-radius:3px}
+mark.alt{background:color-mix(in srgb,#FF8A3D 26%,transparent);border-bottom-color:#FF8A3D}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid var(--outline);padding:6px 8px;text-align:left;vertical-align:top;word-break:break-all}
+th{color:var(--muted);font-weight:600}
+.tok{padding:3px 0;font-size:13px;line-height:1.45}
+.tok b{font-family:'JetBrains Mono',monospace;color:var(--text);background:var(--surface);padding:1px 6px;border-radius:6px;margin-right:6px}
+.err{color:var(--errT);font-weight:600;font-size:14px}
+.status{font-size:12px;color:var(--muted);margin-top:6px}
+.ltabs{display:flex;gap:4px;flex-wrap:wrap}
+.ltab{min-height:36px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
+.ltab.on{background:var(--accent);color:var(--on)}
+.hist{display:flex;flex-wrap:wrap;gap:6px}
+.hist button{min-height:36px;padding:0 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);font:500 13px 'JetBrains Mono',monospace}
+.ttl{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,#FF5470 14%,var(--surface));box-shadow:inset 0 0 0 2px #FF5470}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes markIn{from{background:transparent;border-bottom-color:transparent}}
+.motion-on .ttl{animation:shake .5s cubic-bezier(.36,.07,.19,.97) .3s both}
+.motion-on mark{animation:markIn .6s ease-out backwards;animation-delay:calc(var(--k) * 90ms + .2s)}
+.motion-on .tok{animation:rise .3s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--k) * 40ms)}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column; position: relative">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 2px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="9"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="New tab" title="New tab (Ctrl+T)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn {{palBtn}}" aria-label="Command palette" title="Command palette (Ctrl+Shift+F)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg></button>
+    <button class="icon-btn {{a11yBtn}}" aria-label="Accessibility menu" title="Accessibility (Alt+Shift+A)" aria-haspopup="dialog" aria-expanded="{{a11yOpen}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.5" r="1.7"></circle><path d="M5 8.5l7 1.5 7-1.5M12 10v4m0 0-3 6m3-6 3 6"></path></svg></button>
+    <button class="icon-btn {{bellBtn}}" aria-label="{{bellLabel}}" title="Notifications (Ctrl+Shift+N)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg><sc-if value="{{bellHas}}" hint-placeholder-val="{{ true }}"><span class="badge" aria-hidden="true">{{bellCount}}</span></sc-if></button>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+  <div class="app" style="{{appStyle}}">
+    <nav class="rail" aria-label="Filters" id="rail">
+      <sc-for list="{{rail}}" as="r" hint-placeholder-count="6"><a class="rl {{r.cls}}" href="#">{{r.label}}<span class="n">{{r.n}}</span></a></sc-for>
+      <div class="rhead">Categories</div>
+      <a class="rl" href="#">Linux ISOs<span class="n">6</span></a>
+      <a class="rl" href="#">Films<span class="n">3</span></a>
+    </nav>
+    <div class="center">
+      <div class="toolbar">
+        <button class="pill {{addCls}}" id="btn-add"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add</button>
+        <div class="searchbox {{searchCls}}" id="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5"></path></svg><input id="bg-q" aria-label="Search transfers" placeholder="Search by name, hash or tag" value="{{bgQuery}}"><button class="icon-btn" aria-label="Use regular expression" title="Regex (Alt+R)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3v10M12.7 5.5l8.6 5M12.7 10.5l8.6-5M4 21a2 2 0 1 0 4 0 2 2 0 0 0-4 0"></path></svg></button><button class="icon-btn" aria-label="Build a regular expression"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M4 12h6M4 17h8M17 4v8M13.5 6l7 4M13.5 10l7-4"></path></svg></button></div>
+        <button class="small {{seedCls}}" id="btn-seed" aria-pressed="true"><span class="dot" style="background: #FF8A3D"></span>Seeding on</button>
+      </div>
+      <div role="list" id="list" style="flex: 1; overflow: hidden">
+        <sc-for list="{{rows}}" as="w" hint-placeholder-count="7">
+          <div role="listitem" class="trow {{w.cls}}"><span class="box {{w.boxCls}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span class="nm">{{w.name}}</span><span class="mono" style="font-size: 13px; text-align: right">{{w.size}}</span><span class="mono" style="font-size: 13px; text-align: right; color: var(--muted)">{{w.speed}}</span><span class="bar" aria-hidden="true"><span class="{{w.barCls}}" style="width: {{w.pct}}"></span></span><span class="sub" style="grid-column: 3 / span 2; text-align: right">{{w.state}}</span></div>
+        </sc-for>
+      </div>
+    </div>
+    <aside class="details {{detailsCls}}" id="details" aria-label="Details">
+      <div class="hd" style="font-size: 20px; font-weight: 700">{{detName}}</div>
+      <dl class="kv"><dt>Size</dt><dd class="mono">{{detSize}}</dd><dt>Progress</dt><dd class="mono">{{detPct}}</dd><dt>Saved to</dt><dd class="mono">~/Downloads/Torrents</dd><dt>Ratio</dt><dd class="mono">0.84</dd><dt>Peers</dt><dd class="mono">41 (12 seeds)</dd></dl>
+    </aside>
+  </div>
+  <footer style="height: 44px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 16px; border-top: 1px solid var(--outline); font-size: 13px; color: var(--muted); white-space: nowrap; overflow-x: auto">
+    <span class="mono" style="color: var(--text)">↓ 7.4 MB/s</span><span class="mono" style="color: var(--text)">↑ 1.2 MB/s</span><span>DHT 312 nodes</span><span>14 torrents</span>
+    <span style="flex: 1"></span>
+    <span>Built-in engine (WebTorrent) <span class="mono">v0.1.0</span></span>
+  </footer>
+  <div class="scrim">
+    <div class="dialog rxw" role="dialog" aria-modal="true" aria-labelledby="rxw-title">
+      <div style="display: flex; align-items: center; gap: 12px"><span class="ptile" style="width: 44px; height: 44px; border-radius: 14px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3v10M12.7 5.5l8.6 5M12.7 10.5l8.6-5M4 21a2 2 0 1 0 4 0 2 2 0 0 0-4 0"></path></svg></span><h2 id="rxw-title">Regex workbench</h2><span style="flex: 1"></span><span style="font-size: 13px; color: var(--muted)">Opened from the regex builder beside the Transfers search</span><button class="small ghost">Close</button></div>
+      <section class="sec"><h3>Pattern</h3>
+        <input class="input mono" value="{{pat}}" onChange="{{onPat}}" aria-label="Pattern" placeholder="(\w+)@(\w+)\.com" spellcheck="false" autocomplete="off" style="font-size: 16px">
+        <div class="flags" role="group" aria-label="Flags"><sc-for list="{{flags}}" as="f" hint-placeholder-count="6"><label class="flag {{f.cls}}" title="{{f.text}}"><input type="checkbox" checked="{{f.on}}" onChange="{{f.toggle}}">{{f.f}}<span class="fd">{{f.short}}</span></label></sc-for></div>
+        <sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}"><div class="ttl" role="alert" style="margin-top: 10px"><span style="color: var(--errT)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5m0 3h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0"></path></svg></span><div><div class="err">{{err}}</div><div style="font-size: 13px; color: var(--muted)">{{errHelp}}</div></div></div></sc-if>
+      </section>
+      <div class="cols">
+        <section class="sec"><h3>Test text</h3><textarea class="input" aria-label="Test text" spellcheck="false" onChange="{{onText}}" disabled="{{grep}}">{{text}}</textarea>
+          <label style="display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; min-height: 40px; cursor: pointer"><span class="sw" style="transform: scale(.85)"><input type="checkbox" role="switch" checked="{{grep}}" onChange="{{onGrep}}"><span class="track"><span class="knob"></span></span></span>GREP mode: use the current list text</label>
+          <div class="status" aria-live="polite">{{status}}</div></section>
+        <section class="sec"><h3>Matches</h3><pre aria-label="Highlighted matches"><sc-for list="{{hl}}" as="h" hint-placeholder-count="5"><sc-if value="{{h.isMark}}" hint-placeholder-val="{{ false }}"><mark class="{{h.cls}}" style="--k: {{h.k}}">{{h.t}}</mark></sc-if><sc-if value="{{h.isText}}" hint-placeholder-val="{{ true }}">{{h.t}}</sc-if></sc-for></pre></section>
+      </div>
+      <div class="cols">
+        <section class="sec"><h3>Groups</h3>
+          <sc-if value="{{hasRows}}" hint-placeholder-val="{{ true }}"><table><thead><tr><th>#</th><th>Match</th><th>Groups</th></tr></thead><tbody><sc-for list="{{mrows}}" as="r" hint-placeholder-count="2"><tr><td>{{r.n}}</td><td class="mono">{{r.text}}</td><td class="mono"><sc-for list="{{r.groups}}" as="g" hint-placeholder-count="3"><div>{{g}}</div></sc-for></td></tr></sc-for></tbody></table></sc-if>
+          <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}"><span style="color: var(--muted); font-size: 14px">No matches.</span></sc-if>
+        </section>
+        <section class="sec"><h3>Replace</h3><input class="input mono" value="{{repl}}" onChange="{{onRepl}}" aria-label="Replacement" placeholder="$1 at $2"><pre style="margin-top: 10px" aria-label="Replace preview">{{replaced}}</pre></section>
+      </div>
+      <div class="cols">
+        <section class="sec"><h3>What it means</h3><div style="max-height: 200px; overflow: auto"><sc-for list="{{tokens}}" as="t" hint-placeholder-count="6"><div class="tok" style="padding-left: {{t.pad}}; --k: {{$index}}"><b>{{t.text}}</b>{{t.desc}}</div></sc-for></div><div style="margin-top: 8px; font-size: 13px; color: var(--muted)">{{summary}}</div><div style="font-size: 13px; color: var(--muted)">{{flagLine}}</div></section>
+        <section class="sec"><h3>Trace of the first match</h3><div style="max-height: 230px; overflow: auto"><sc-for list="{{trace}}" as="t" hint-placeholder-count="5"><div class="tok" style="--k: {{$index}}">{{t.n}}. <b>{{t.atom}}</b><span class="{{t.cls}}">{{t.desc}}</span></div></sc-for><sc-if value="{{noTrace}}" hint-placeholder-val="{{ false }}"><span style="color: var(--muted); font-size: 14px">No match to trace.</span></sc-if></div></section>
+      </div>
+      <div class="cols">
+        <section class="sec"><h3>Benchmark</h3><div style="display: flex; align-items: center; gap: 10px"><label for="rxw-n" class="lbl">Runs</label><input class="input mono" id="rxw-n" type="number" min="1" max="100000" value="{{runs}}" onChange="{{onRuns}}" style="width: 120px"><button class="small" onClick="{{bench}}">Run benchmark</button></div><div aria-live="polite" style="margin-top: 10px; font-size: 14px; {{benchStyle}}">{{benchText}}</div></section>
+        <section class="sec"><h3>Code</h3><div style="display: flex; align-items: center; gap: 8px"><div class="ltabs" role="tablist" aria-label="Language"><sc-for list="{{langs}}" as="l" hint-placeholder-count="5"><button class="ltab {{l.cls}}" role="tab" aria-selected="{{l.sel}}" onClick="{{l.pick}}">{{l.label}}</button></sc-for></div><span style="flex: 1"></span><button class="small" onClick="{{copy}}">{{copyLabel}}</button></div><pre role="tabpanel" style="margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface)">{{code}}</pre><div style="font-size: 12px; color: var(--muted); margin-top: 6px">{{notes}}</div></section>
+      </div>
+      <section class="sec"><h3>History <button class="small ghost" style="min-height: 30px; padding: 0 10px; font-size: 12px" onClick="{{clearHist}}">Clear</button></h3><div class="hist"><sc-for list="{{hist}}" as="h" hint-placeholder-count="3"><button onClick="{{h.load}}">{{h.label}}</button></sc-for><sc-if value="{{noHist}}" hint-placeholder-val="{{ false }}"><span style="color: var(--muted); font-size: 14px">Nothing yet. Patterns you use are kept here (last 30).</span></sc-if></div></section>
+      <div style="display: flex; gap: 10px; justify-content: flex-end"><button class="small ghost">Cancel</button><button class="pill" style="min-height: 48px; font-size: 16px" onClick="{{use}}">Use pattern</button></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"matches","options":["matches","grep","took-too-long"]},"$preview":{"width":1440,"height":1320}}'>
+var TABS = [['transfers', 'Transfers', 'Transfers.dc.html'], ['machines', 'Download machines', 'Machines.dc.html'], ['activity', 'Activity', 'Toasts.dc.html'], ['tools', 'Tools', 'CreateTorrent.dc.html'], ['rss', 'RSS', 'Rss.dc.html'], ['searchv', 'Search', 'Search.dc.html'], ['log', 'Log', 'Log.dc.html'], ['help', 'Help', 'Help.dc.html'], ['settings', 'Settings', 'Settings.dc.html']];
+var TORRENTS = [
+  { id: 'u', name: 'ubuntu-24.04.1-desktop-amd64.iso', size: '5.7 GB', pct: 64, state: 'Downloading · 3 min left', speed: '↓ 4.1 MB/s' },
+  { id: 'f', name: 'Fedora-Workstation-Live-x86_64-41.iso', size: '2.2 GB', pct: 100, state: 'Seeding · ratio 1.4', speed: '↑ 640 KB/s' },
+  { id: 'd', name: 'debian-12.8.0-amd64-netinst.iso', size: '631 MB', pct: 38, state: 'Paused', speed: '—' },
+  { id: 'b', name: 'Big Buck Bunny (2008) 1080p', size: '885 MB', pct: 100, state: 'Seeding · ratio 2.1', speed: '↑ 310 KB/s' },
+  { id: 'a', name: 'archlinux-2026.11.01-x86_64.iso', size: '1.2 GB', pct: 91, state: 'Downloading · 20 s left', speed: '↓ 3.3 MB/s' },
+  { id: 's', name: 'Sintel.2010.4k.mkv', size: '4.5 GB', pct: 12, state: 'Paused', speed: '—' },
+  { id: 'l', name: 'LibreOffice_25.8_Win_x86-64.msi', size: '350 MB', pct: 100, state: 'Finished', speed: '—' }
+];
+var RAIL = [['All', 14], ['Downloading', 3], ['Seeding', 6], ['Paused', 3], ['Finished', 8], ['Errors', 0]];
+var FLAG_TEXT = { i: 'i: ignore upper and lower case', m: 'm: ^ and $ match at every line', s: 's: the dot also matches line breaks', u: 'u: full Unicode mode', g: 'g: find every match, not just the first', y: 'y: sticky, match only at the exact start position' };
+var FLAG_SHORT = { i: 'ignore case', m: 'multiline', s: 'dot all', u: 'unicode', g: 'global', y: 'sticky' };
+var LANGS = [['javascript', 'JavaScript'], ['python', 'Python'], ['csharp', 'C#'], ['powershell', 'PowerShell'], ['grep', 'grep']];
+var LIST_TEXT = ['ubuntu-24.04.1-desktop-amd64.iso', 'Fedora-Workstation-Live-x86_64-41.iso', 'debian-12.8.0-amd64-netinst.iso', 'Big Buck Bunny (2008) 1080p', 'archlinux-2026.11.01-x86_64.iso', 'Sintel.2010.4k.mkv', 'LibreOffice_25.8_Win_x86-64.msi'].join('\n');
+var PRESET = {
+  matches: { pat: '(\\w+)@(\\w+)\\.(com|org)', flags: 'gi', text: 'Contact: alice@example.com, bob@example.org', repl: '$1 at $2', grep: false, lang: 'javascript' },
+  grep: { pat: '\\.iso$', flags: 'gim', text: 'Contact: alice@example.com, bob@example.org', repl: '', grep: true, lang: 'grep' },
+  'took-too-long': { pat: '(a+)+$', flags: 'g', text: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!', repl: '', grep: false, lang: 'javascript' }
+};
+var ESC = { d: 'a digit (0-9)', D: 'anything that is not a digit', w: 'a word character (letter, digit or underscore)', W: 'anything that is not a word character', s: 'whitespace', S: 'anything that is not whitespace', b: 'a word boundary', B: 'a position that is not a word boundary', n: 'a line feed', t: 'a tab' };
+function quant(q) {
+  const lazy = q.endsWith('?') && q.length > 1; const core = lazy ? q.slice(0, -1) : q; let d;
+  if (core === '*') d = 'zero or more times'; else if (core === '+') d = 'one or more times'; else if (core === '?') d = 'optionally (zero or one time)';
+  else { const m = /^\{(\d+)(,(\d*))?\}$/.exec(core); d = !m ? core : !m[2] ? 'exactly ' + m[1] + ' times' : m[3] === '' ? m[1] + ' or more times' : 'between ' + m[1] + ' and ' + m[3] + ' times'; }
+  return d + (lazy ? ', as few as possible (lazy)' : ', as many as possible (greedy)');
+}
+function tokenize(src) {
+  const out = []; let depth = 0; let open = 0; let i = 0;
+  const push = (text, type, desc) => out.push({ text, type, desc, depth });
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '\\') { const n = src[i + 1]; const t = src.slice(i, i + 2); push(t, /[bB]/.test(n) ? 'anchor' : 'class', 'Matches ' + (ESC[n] || 'the character "' + n + '"') + '.'); i += 2; continue; }
+    if (c === '[') { let j = i + 1; while (j < src.length && src[j] !== ']') j += src[j] === '\\' ? 2 : 1; const t = src.slice(i, j + 1); const inner = t.slice(1, -1); push(t, 'class', 'Matches ' + (inner[0] === '^' ? 'any character except: ' + inner.slice(1) : 'any one of: ' + inner.split('').join(', ')) + '.'); i = j + 1; continue; }
+    if (c === '(') { let t = '('; let desc = 'Starts a capture group.'; const rest = src.slice(i + 1); if (rest.startsWith('?:')) { t = '(?:'; desc = 'Starts a group that does not capture.'; } else if (rest.startsWith('?=')) { t = '(?='; desc = 'Starts a lookahead: the text after this point must match, but it is not consumed.'; } else if (rest.startsWith('?!')) { t = '(?!'; desc = 'Starts a negative lookahead: the text after this point must not match.'; } push(t, 'group', desc); depth++; open++; i += t.length; continue; }
+    if (c === ')') { if (!open) { push(')', 'error', 'A closing parenthesis with no matching opening one.'); i++; continue; } open--; depth--; push(')', 'group', 'Ends the group.'); i++; continue; }
+    if (c === '|') { push('|', 'alt', 'Alternation: matches what is on the left or what is on the right.'); i++; continue; }
+    if (c === '^') { push('^', 'anchor', 'Matches the start of the text (or of a line with the m flag).'); i++; continue; }
+    if (c === '$') { push('$', 'anchor', 'Matches the end of the text (or of a line with the m flag).'); i++; continue; }
+    if (c === '.') { push('.', 'class', 'Matches any single character except a line break (with the s flag, including line breaks).'); i++; continue; }
+    if ('*+?{'.includes(c)) { const m = c === '{' ? /^\{\d+(,\d*)?\}\??/.exec(src.slice(i)) : /^[*+?]\??/.exec(src.slice(i)); if (m) { push(m[0], 'quantifier', 'Repeats the previous part ' + quant(m[0]) + '.'); i += m[0].length; continue; } }
+    push(c, 'literal', 'Matches the character "' + c + '".'); i++;
+  }
+  if (open) out.push({ text: '', type: 'error', desc: open + ' group(s) are not closed: a closing ")" is missing.', depth: 0 });
+  return out;
+}
+function splitAtoms(p) {
+  const toks = tokenize(p); if (toks.some((t) => t.type === 'error')) return [p];
+  const atoms = []; let cur = ''; let open = 0;
+  for (const t of toks) {
+    if (t.depth === 0 && t.type === 'alt') return [p];
+    if (t.type === 'quantifier' && open === 0) { cur += t.text; continue; }
+    const isOpen = t.type === 'group' && t.text !== ')'; const isClose = t.type === 'group' && t.text === ')';
+    if (open === 0 && cur && !isClose) { atoms.push(cur); cur = ''; }
+    cur += t.text; if (isOpen) open++; if (isClose) open--;
+  }
+  if (cur) atoms.push(cur); return atoms;
+}
+function risky(p) { return /\((?:[^()\\]|\\.)*[+*]\)[+*{]/.test(p); }
+function jsLit(p) { let out = ''; let inC = false; for (let i = 0; i < p.length; i++) { const c = p[i]; if (c === '\\') { out += c + (p[i + 1] || ''); i++; continue; } if (c === '[') inC = true; else if (c === ']') inC = false; out += c === '/' && !inC ? '\\/' : c; } return out || '(?:)'; }
+function dq(s) { return '"' + s.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; }
+function gen(lang, p, fl, r) {
+  const notes = []; let code = ''; const has = r !== '';
+  const csR = r.replace(/\$(\d+)/g, (m0, d) => '$' + '{' + d + '}');
+  if (lang === 'javascript') { code = 'const re = /' + jsLit(p) + '/' + fl + ';\nconst text = "...";\n' + (fl.includes('g') ? 'const matches = [...text.matchAll(re)];\n' : 'const match = re.exec(text);\n') + (has ? 'const result = text.replace(re, ' + dq(r) + ');\n' : ''); }
+  else if (lang === 'python') { const map = { i: 're.IGNORECASE', m: 're.MULTILINE', s: 're.DOTALL' }; const o = fl.split('').map((f) => map[f]).filter(Boolean).join(' | '); if (fl.includes('u')) notes.push('Python 3 strings are Unicode already.'); code = 'import re\n\npattern = re.compile(r"' + p.replace(/"/g, '\\"') + '"' + (o ? ', ' + o : '') + ')\ntext = "..."\n' + (fl.includes('g') ? 'matches = list(pattern.finditer(text))\n' : 'match = pattern.search(text)\n') + (has ? 'result = pattern.sub(' + dq(r.replace(/\$(\d+)/g, '\\g<$1>')) + ', text' + (fl.includes('g') ? '' : ', count=1') + ')\n' : ''); }
+  else if (lang === 'csharp') { const map = { i: 'RegexOptions.IgnoreCase', m: 'RegexOptions.Multiline', s: 'RegexOptions.Singleline' }; const o = fl.split('').map((f) => map[f]).filter(Boolean).join(' | '); code = 'using System.Text.RegularExpressions;\n\nvar re = new Regex(@"' + p.replace(/"/g, '""') + '"' + (o ? ', ' + o : '') + ');\nvar text = "...";\n' + (fl.includes('g') ? 'var matches = re.Matches(text);\n' : 'var match = re.Match(text);\n') + (has ? 'var result = re.Replace(text, @"' + csR + '"' + (fl.includes('g') ? '' : ', 1') + ');\n' : ''); }
+  else if (lang === 'powershell') { const map = { i: 'IgnoreCase', m: 'Multiline', s: 'Singleline' }; const o = fl.split('').map((f) => map[f]).filter(Boolean).join(', '); code = "$text = '...'\n$pattern = '" + p.replace(/'/g, "''") + "'\n" + (fl.includes('g') ? '$matches = [regex]::Matches($text, $pattern' : '$match = [regex]::Match($text, $pattern') + (o ? ", '" + o + "'" : '') + ')\n' + (has ? "$result = [regex]::Replace($text, $pattern, '" + csR + "'" + (o ? ", '" + o + "'" : '') + ')\n' : ''); }
+  else { notes.push('Uses grep -P (Perl-compatible); lookarounds and \\d work, but named groups are written (?P<name>...) or (?<name>...) depending on the version.'); if (fl.includes('m')) notes.push('grep matches line by line already, so the m flag is not needed.'); code = 'grep -P' + (fl.includes('i') ? 'i' : '') + (fl.includes('g') ? 'o' : '') + " -- '" + p.replace(/'/g, "'\\''") + "' file.txt\n" + (has ? "perl -pe 's/" + jsLit(p) + '/' + r + '/' + fl.replace(/[^imsg]/g, '') + "' file.txt\n" : ''); if (has) notes.push('Replacement uses perl.'); }
+  return { code, notes: notes.join(' ') };
+}
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { v: null, runs: '1000', bench: null, copied: false, hist: [{ pattern: '(\\w+)@(\\w+)\\.(com|org)', flags: 'gi', replacement: '$1 at $2' }, { pattern: '^ubuntu.*\\.iso$', flags: 'i', replacement: '' }, { pattern: '\\b(1080p|2160p)\\b', flags: 'gi', replacement: '' }], err: null };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  base(o) {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = o.motion ?? this.props.motion ?? true;
+    const dark = o.dark ?? this.props.dark ?? true;
+    const sel = o.sel || {};
+    const bell = o.bell ?? 3;
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : '') + (o.rootExtra ? ' ' + o.rootExtra : ''),
+      tabs: TABS.map(([id, label, href]) => ({ label, href, cls: id === o.tab ? 'on' : '', cur: id === o.tab ? 'page' : 'false' })),
+      palBtn: o.pal ? 'on' : '', a11yBtn: o.a11y ? 'on' : '', a11yOpen: o.a11y ? 'true' : 'false', bellBtn: o.bellOpen ? 'on' : '',
+      bellHas: bell > 0, bellCount: bell > 99 ? '99+' : String(bell), bellLabel: bell ? 'Notifications, ' + bell + ' unread' : 'Notifications',
+      rail: RAIL.map(([label, n], i) => ({ label, n, cls: i === (o.rail ?? 0) ? 'on' : '' })),
+      rows: TORRENTS.filter((t) => !o.only || o.only.includes(t.id)).map((t) => ({ name: t.name, size: t.size, speed: t.speed, state: t.state, pct: t.pct + '%', barCls: t.pct >= 100 ? 'up' : '', cls: sel[t.id] ? 'sel' : '', boxCls: sel[t.id] ? 'on' : '' })),
+      appStyle: o.appStyle || '', addCls: o.addCls || '', searchCls: o.searchCls || '', seedCls: o.seedCls || '', detailsCls: o.detailsCls || '', bgQuery: o.bgQuery || '',
+      detName: 'ubuntu-24.04.1-desktop-amd64.iso', detSize: '5.7 GB', detPct: '64%'
+    };
+  }
+  renderVals() {
+    const stage = this.props.stage ?? 'matches';
+    const s = this.state;
+    const v = s.v ?? PRESET[stage];
+    const set = (patch) => this.setState({ v: { ...v, ...patch }, bench: null, err: null });
+    const fl = 'gimsuy'.split('').filter((f) => v.flags.includes(f)).join('');
+    const src = v.grep ? LIST_TEXT : v.text;
+    let matches = []; let err = ''; let timedOut = false; let ms = 0;
+    if (v.pat) {
+      if (risky(v.pat)) { timedOut = true; err = 'Took too long'; }
+      else {
+        try {
+          const re = new RegExp(v.pat, fl.includes('g') ? fl : fl + 'g');
+          const t0 = Date.now(); let m; let guard = 0;
+          while ((m = re.exec(src)) && guard++ < 5000) { matches.push({ index: m.index, end: m.index + m[0].length, text: m[0], groups: m.slice(1) }); if (m[0] === '') re.lastIndex++; if (!fl.includes('g')) break; }
+          ms = Date.now() - t0;
+        } catch (e) { err = String(e.message); }
+      }
+    }
+    const segs = []; let k = 0;
+    let status = '';
+    if (!err && v.grep) {
+      const lines = src.split('\n'); let pos = 0; const keep = [];
+      for (const ln of lines) { if (matches.some((m) => m.index >= pos && m.index <= pos + ln.length)) keep.push(ln); pos += ln.length + 1; }
+      segs.push({ t: keep.length ? keep.join('\n') : '(no matching lines)', isText: true, isMark: false, cls: '', k: 0 });
+      status = keep.length + ' of ' + lines.length + ' lines match (' + ms + ' ms)';
+    } else if (!err) {
+      let pos = 0;
+      for (const m of matches) { if (m.end === m.index) continue; if (m.index > pos) segs.push({ t: src.slice(pos, m.index), isText: true, isMark: false, cls: '', k: 0 }); segs.push({ t: m.text, isMark: true, isText: false, cls: k % 2 ? 'alt' : '', k: k++ }); pos = m.end; }
+      segs.push({ t: src.slice(pos), isText: true, isMark: false, cls: '', k: 0 });
+      status = v.pat ? matches.length + ' match' + (matches.length === 1 ? '' : 'es') + ' in ' + ms + ' ms' : '';
+    } else {
+      segs.push({ t: src, isText: true, isMark: false, cls: '', k: 0 });
+      status = timedOut ? 'The run was stopped after 250 ms.' : '';
+    }
+    let replaced = '';
+    if (!err && v.pat && v.repl) { try { replaced = src.replace(new RegExp(v.pat, fl), v.repl); } catch (e) { replaced = ''; } }
+    const toks = v.pat ? tokenize(v.pat) : [];
+    const groupsN = toks.filter((t) => t.type === 'group' && t.text === '(').length;
+    let trace = [];
+    if (!err && matches[0]) {
+      const atoms = splitAtoms(v.pat); let acc = ''; const f2 = fl.replace(/[gy]/g, '');
+      for (const a of atoms) { acc += a; let m = null; try { const re = new RegExp(acc, f2 + 'y'); re.lastIndex = matches[0].index; m = re.exec(src); } catch (e) { m = null; } trace.push({ n: trace.length + 1, atom: a, desc: m ? 'matched ' + JSON.stringify(m[0]) + ' so far (' + m[0].length + ' chars)' : 'failed here', cls: m ? '' : 'err' }); if (!m) break; }
+    }
+    const lang = v.lang;
+    const g = gen(lang, v.pat, fl, v.repl);
+    const benchText = timedOut ? 'Took too long' : s.bench ?? (stage === 'matches' ? '1000 runs in 4 ms, average 0.0040 ms, slowest 1 ms' : '');
+    const runBench = () => {
+      if (timedOut || err) return this.setState({ bench: timedOut ? 'Took too long' : 'Nothing to measure.' });
+      const n = Math.max(1, Math.min(100000, +s.runs || 1000)); const re = new RegExp(v.pat, fl.includes('g') ? fl : fl + 'g'); let max = 0; const t0 = Date.now();
+      for (let i = 0; i < n; i++) { const a = Date.now(); re.lastIndex = 0; while (re.exec(src)) { if (!fl.includes('g')) break; } max = Math.max(max, Date.now() - a); }
+      const total = Date.now() - t0;
+      this.setState({ bench: n + ' runs in ' + total + ' ms, average ' + (total / n).toFixed(4) + ' ms, slowest ' + max + ' ms' });
+    };
+    const shownErr = s.err || err;
+    return Object.assign(this.base({ tab: 'transfers' }), {
+      pat: v.pat, onPat: (e) => set({ pat: e.target.value }),
+      flags: 'imsugy'.split('').map((f) => ({ f, text: FLAG_TEXT[f], short: FLAG_SHORT[f], on: v.flags.includes(f), cls: v.flags.includes(f) ? 'on' : '', toggle: () => set({ flags: v.flags.includes(f) ? v.flags.replace(f, '') : v.flags + f }) })),
+      hasErr: !!shownErr, err: shownErr, errHelp: timedOut ? 'Nested repeats like (a+)+ can take a very long time on text that almost matches. The run was stopped after 250 ms, and Use pattern stays blocked until it finishes in time.' : 'Fix the pattern to see matches.',
+      text: src, onText: (e) => set({ text: e.target.value }), grep: v.grep, onGrep: (e) => set({ grep: e.target.checked }), status,
+      hl: segs,
+      mrows: matches.slice(0, 200).map((m, i) => ({ n: String(i + 1), text: m.text, groups: m.groups.map((x, j) => (j + 1) + ': ' + (x == null ? 'unset' : x)) })),
+      hasRows: !err && matches.length > 0, noRows: !!err || !matches.length,
+      repl: v.repl, onRepl: (e) => set({ repl: e.target.value }), replaced,
+      tokens: toks.map((t) => ({ text: t.text || '(end)', desc: t.desc, pad: (t.depth * 14) + 'px' })),
+      summary: v.pat ? (toks.some((t) => t.type === 'error') ? 'The pattern has a problem: ' + toks.find((t) => t.type === 'error').desc : toks.length + ' parts, ' + groupsN + ' capture group' + (groupsN === 1 ? '' : 's') + '.') : 'Type a pattern to see it explained.',
+      flagLine: fl ? 'Flags: ' + fl.split('').map((f) => FLAG_TEXT[f]).join('; ') : '',
+      trace, noTrace: !trace.length,
+      runs: s.runs, onRuns: (e) => this.setState({ runs: e.target.value }), bench: runBench, benchText, benchStyle: timedOut ? 'color: var(--errT); font-weight: 600' : '',
+      langs: LANGS.map(([id, label]) => ({ label, cls: id === lang ? 'on' : '', sel: id === lang ? 'true' : 'false', pick: () => set({ lang: id }) })),
+      code: g.code, notes: s.copied ? 'Copied.' : g.notes, copyLabel: 'Copy', copy: () => this.setState({ copied: true }),
+      hist: s.hist.map((h) => ({ label: '/' + h.pattern + '/' + h.flags, load: () => this.setState({ v: { ...v, pat: h.pattern, flags: h.flags, repl: h.replacement, grep: false }, err: null, bench: null }) })),
+      noHist: !s.hist.length, clearHist: () => this.setState({ hist: [] }),
+      use: () => { if (err) return this.setState({ err }); const next = [{ pattern: v.pat, flags: fl, replacement: v.repl }].concat(s.hist.filter((h) => !(h.pattern === v.pat && h.flags === fl))).slice(0, 30); this.setState({ hist: next }); }
+    });
+  }
+}
+</script>
+</body>
+</html>

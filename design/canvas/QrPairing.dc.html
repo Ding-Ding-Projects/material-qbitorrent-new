@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - QR pairing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px;white-space:nowrap}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.lbl{font-size:13px;font-weight:600}
+.input{height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px 'JetBrains Mono',monospace;box-sizing:border-box;width:100%}
+.input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.pill{min-height:52px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:progress}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on button,.motion-on a,.motion-on .input,.motion-on .rule,.motion-on .when{transition:background .2s,box-shadow .25s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+.root.dark{--errT:#FF7A90;--okT:#3FE09C;--warnT:#FFA466}
+.root.light{--errT:#B0102C;--okT:#0A7A49;--warnT:#9A4600}
+.subnav{display:flex;gap:6px;flex-wrap:wrap}
+.subnav a{min-height:40px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--muted);box-shadow:inset 0 0 0 1px var(--outline)}
+.subnav a:hover{color:var(--text);background:var(--high)}
+.subnav a[aria-current="page"]{background:var(--accent);color:var(--on);box-shadow:none}
+.h2{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:24px;font-weight:700;margin:0;line-height:1.2}
+.h3{font-size:16px;font-weight:700;margin:0}
+.lead{font-size:15px;line-height:1.5;color:var(--muted);margin:0}
+.note{font-size:13px;line-height:1.5;color:var(--muted);margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+textarea.input{height:auto;min-height:120px;padding:12px 14px;font-family:Inter,sans-serif;line-height:1.5;resize:vertical}
+select.input{font-family:Inter,sans-serif}
+.small.primary{background:var(--accent);color:var(--on);background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+.small.danger{background:#FF5470;color:#0E0F14}
+.small.ghost{background:none;box-shadow:inset 0 0 0 1px var(--outline)}
+.small.tonal{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.small:disabled{opacity:.5;cursor:not-allowed}
+.scrim{position:relative;border-radius:32px;background:color-mix(in srgb,#05060A 55%,transparent);box-shadow:inset 0 0 0 1px var(--outline);padding:36px;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
+.dialog{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline),0 24px 60px rgba(0,0,0,.45);padding:28px;width:min(540px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:14px}
+.dialog.back{opacity:.72;transform:scale(.95);filter:saturate(.7)}
+.dfoot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;align-items:center;margin-top:4px}
+.phrase{font:600 15px 'JetBrains Mono',monospace;padding:5px 12px;border-radius:10px;background:var(--high);display:inline-block}
+.check{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--accent);margin:0;flex:none}
+.bar{height:10px;border-radius:999px;background:var(--high);overflow:hidden}
+.bar>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 70%,#FF8A3D))}
+.console{font:500 12.5px/1.65 'JetBrains Mono',monospace;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);border-radius:16px;padding:12px 14px;overflow:auto;white-space:pre-wrap;margin:0}
+.toast{display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:18px;background:var(--high);box-shadow:inset 0 0 0 1px var(--outline),0 12px 32px rgba(0,0,0,.35);font-size:14px;line-height:1.4;align-self:flex-start}
+.warnbox{border-left:4px solid #FF8A3D;padding:10px 14px;background:var(--high);border-radius:12px;font-size:14px;line-height:1.5}
+.err{color:var(--errT);font-size:14px;line-height:1.45;margin:0}
+.okt{color:var(--okT)}
+.item{border-radius:20px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+:where(.item,.toast){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)}
+.ring circle{fill:none}
+.ring .bg{stroke:var(--high)}
+.ring .fg{stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+@keyframes m3xPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:none}}
+@keyframes m3xShake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes m3xIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes m3xSheen{from{background-position:-240px 0,0 0}to{background-position:480px 0,0 0}}
+@keyframes m3xPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+@keyframes m3xBlink{50%{opacity:.25}}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--i, 0) * 70ms)}
+.motion-on .dialog,.motion-on .toast{animation:m3xIn .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .dialog.back{animation:none}
+.motion-on .pop{animation:m3xPop .55s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on .shake{animation:m3xShake .5s cubic-bezier(.36,.07,.19,.97) both}
+.motion-on .pulse{animation:m3xPulse 1.4s ease-out infinite}
+.motion-on .blink{animation:m3xBlink 1s steps(2) infinite}
+.motion-on .bar>span{transition:width .35s linear}
+.motion-on .bar.live>span{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent),linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 70%,#FF8A3D));background-size:240px 100%,100% 100%;background-repeat:no-repeat;animation:m3xSheen 1.3s linear infinite}
+.motion-on .ring .fg{transition:stroke-dashoffset .95s linear,stroke .3s}
+.motion-on .dialog.back{transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .4s}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.scan{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start}
+.qr{background:#FFFFFF;padding:14px;border-radius:20px;line-height:0;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.qr .scanline{position:absolute;left:0;right:0;height:3px;top:0;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0}
+@keyframes qrDraw{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes qrLine{0%{top:0;opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+.motion-on .qr svg{animation:qrDraw 1.1s cubic-bezier(.6,.1,.3,1) .15s backwards}
+.motion-on .qr .scanline{animation:qrLine 1.1s cubic-bezier(.6,.1,.3,1) .15s}
+.secret{font:600 16px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:10px 14px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);word-break:break-all}
+.phone{width:260px;margin:0 auto;border-radius:40px;padding:14px;background:#0A0B10;box-shadow:inset 0 0 0 2px #2C2F3B,0 20px 50px rgba(0,0,0,.45)}
+.screen{border-radius:28px;background:#16171E;color:#ECEDF3;padding:22px 16px 26px;display:flex;flex-direction:column;gap:12px;min-height:300px}
+.screen .pm{font-size:12px;color:#A3A7B7}
+.pcode{font:700 28px 'JetBrains Mono',monospace;letter-spacing:.08em;color:#ECEDF3}
+.pitem{border-radius:18px;background:#1E2029;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.shield{width:96px;height:96px;border-radius:32px;display:grid;place-items:center;background:color-mix(in srgb,#2FD38F 22%,var(--surface))}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.5}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="9"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="Reopen closed tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+
+  <div style="flex: 1; max-width: 1240px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+    <div class="pagehead view"><span class="ptile"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM19 19h1v1h-1z"></path></svg></span><div style="display: flex; flex-direction: column; min-width: 0"><div class="ptitle">QR pairing</div><div class="psub">Pair a phone authenticator as a second factor for this app.</div></div></div>
+    <nav class="subnav" aria-label="Safety pages"><a href="TwoKeyConfirm.dc.html">Two-key confirmation</a><a href="LocksLadder.dc.html">Locks</a><a href="Authenticator.dc.html">Authenticator</a><a href="QrPairing.dc.html" aria-current="page">QR pairing</a><a href="SupportDesk.dc.html">Support desk</a><a href="VersionHistory.dc.html">Version history</a></nav>
+
+    <div class="two">
+      <section class="card" style="--i: 0" aria-labelledby="qp-h">
+        <sc-if value="{{isStart}}" hint-placeholder-val="{{ false }}">
+          <h2 id="qp-h" class="h2">Two-step check for this app</h2>
+          <p class="lead">Scan a QR code with an authenticator app on your phone. Nothing is sent anywhere; the code is drawn on this computer.</p>
+          <div class="row"><button class="pill" onClick="{{begin}}">Set up two-step check for this app</button></div>
+          <ol class="steps"><li>Show a QR code here.</li><li>Scan it with your phone's authenticator app.</li><li>Type the 6-digit code back to finish.</li></ol>
+        </sc-if>
+
+        <sc-if value="{{isScan}}" hint-placeholder-val="{{ true }}">
+          <h2 class="h2">Scan this code</h2>
+          <div class="scan">
+            <div class="qr"><svg width="232" height="232" viewBox="-2 -2 29 29" role="img" aria-label="QR code for the two-step check of this app" shape-rendering="crispEdges"><rect x="-2" y="-2" width="29" height="29" fill="#FFFFFF"></rect><path d="{{qrPath}}" fill="#0E0F14"></path></svg><span class="scanline" aria-hidden="true"></span></div>
+            <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+              <p class="note" style="font-size: 14px">Open your authenticator app, choose to add an account, and scan the square. The secret is hidden until you ask for it.</p>
+              <p class="note" style="font-size: 14px">Algorithm SHA1, 6 digits, 30 second period.</p>
+              <div class="row"><button class="small tonal" aria-expanded="{{secretOpen}}" onClick="{{toggleSecret}}">{{secretBtn}}</button></div>
+              <sc-if value="{{showSecret}}" hint-placeholder-val="{{ false }}"><code class="secret pop">{{secret}}</code><span class="note" role="status">Copied to the clipboard. Type it into the app if your phone cannot scan.</span></sc-if>
+            </div>
+          </div>
+          <h3 class="h3" style="margin-top: 6px">Type the code from your phone</h3>
+          <div class="row">
+            <input class="input" style="max-width: 200px; font-size: 20px; letter-spacing: .12em" type="text" inputmode="numeric" maxlength="8" autocomplete="one-time-code" aria-label="6-digit code" value="{{code}}" onChange="{{onCode}}" onKeyDown="{{codeKey}}">
+            <button class="small primary" onClick="{{verify}}">Verify and finish</button>
+            <button class="small ghost" onClick="{{cancel}}">Cancel</button>
+          </div>
+          <sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}"><p class="err shake" role="alert">That code did not match. Check the code on your phone and try again.</p></sc-if>
+          <p class="note">The setup is kept in memory for 15 minutes. After that, start the setup again.</p>
+        </sc-if>
+
+        <sc-if value="{{isPaired}}" hint-placeholder-val="{{ false }}">
+          <div class="row" style="gap: 20px; align-items: center; flex-wrap: nowrap">
+            <span class="shield pop"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2FD38F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4"></path></svg></span>
+            <div style="display: flex; flex-direction: column; gap: 6px"><h2 class="h2">Two-step check for this app</h2><p class="lead">A phone authenticator is paired. Unlocking locked elements asks for its code.</p></div>
+          </div>
+          <div class="toast" role="status"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2FD38F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg><b>Two-step check is on</b></div>
+          <div class="row"><button class="small danger" onClick="{{turnOff}}">Turn off two-step check</button></div>
+          <sc-if value="{{offHint}}" hint-placeholder-val="{{ false }}"><p class="note" role="status">Turning it off asks for the two-key check first: type <span class="phrase">turn off</span>, then hold. Unlocking will no longer ask for a code from your phone.</p></sc-if>
+        </sc-if>
+      </section>
+
+      <section class="card" style="--i: 1" aria-labelledby="ph-h">
+        <h2 id="ph-h" class="h2">On your phone</h2>
+        <div class="phone" aria-label="Phone authenticator preview" role="img">
+          <div class="screen">
+            <span class="pm">Authenticator</span>
+            <sc-if value="{{phoneWaiting}}" hint-placeholder-val="{{ false }}"><div class="pitem"><b style="font-size: 14px">No new account yet</b><span class="pm">Scan the square on your computer.</span></div></sc-if>
+            <sc-if value="{{phoneHas}}" hint-placeholder-val="{{ true }}"><div class="pitem pop"><span class="pm">Material qBittorrent</span><b style="font-size: 14px">This app</b><span class="pcode">305 118</span></div></sc-if>
+            <div class="pitem"><span class="pm">GitHub</span><b style="font-size: 14px">octo-dev</b><span class="pcode" style="font-size: 22px; color: #A3A7B7">771 042</span></div>
+          </div>
+        </div>
+        <p class="note">The new entry is named "Material qBittorrent: This app". Its code changes every 30 seconds.</p>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"scan","options":["start","scan","wrong-code","paired"]},"$preview":{"width":1440,"height":1080}}'>
+var SELF = 'QrPairing.dc.html';
+var TABS = [['Transfers', 'Transfers.dc.html'], ['Download machines', 'Machines.dc.html'], ['Activity', 'Toasts.dc.html'], ['Tools', SELF], ['RSS', 'Rss.dc.html'], ['Search', 'Search.dc.html'], ['Log', 'Log.dc.html'], ['Help', 'Help.dc.html'], ['Settings', 'Settings.dc.html']];
+function mqOn(hex) {
+  const h = (hex || '#7C5CFF').replace('#', '');
+  const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+}
+function mqBase(props) {
+  const accent = props.accent ?? '#7C5CFF';
+  const motion = props.motion ?? true;
+  const dark = props.dark ?? true;
+  return {
+    accent,
+    onAccent: mqOn(accent),
+    rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+    tabs: TABS.map(([label, href]) => ({ label, href, cls: label === 'Tools' ? 'on' : '', cur: label === 'Tools' ? 'page' : 'false' }))
+  };
+}
+// Local state belongs to the current stage lever: changing the lever starts that stage fresh.
+function mqLocal(c, def) { const p = c.props.stage ?? def; const l = c.state.loc; return l && l.for === p ? l : { for: p }; }
+function mqPut(c, def, obj) { c.setState({ loc: Object.assign({}, mqLocal(c, def), obj) }); }
+var DEF = 'scan';
+var SECRET = 'JX4N7QKD2ZPLW6RHTB3MY5CSVA7EGU2K';
+var QR = null;
+function qrPath() {
+  if (QR) return QR;
+  const N = 25; const m = []; const res = [];
+  for (let r = 0; r < N; r++) { m.push(new Array(N).fill(false)); res.push(new Array(N).fill(false)); }
+  const finder = (r0, c0) => { for (let i = -1; i <= 7; i++) for (let j = -1; j <= 7; j++) { const r = r0 + i, c = c0 + j; if (r < 0 || c < 0 || r >= N || c >= N) continue; res[r][c] = true; m[r][c] = i >= 0 && i <= 6 && j >= 0 && j <= 6 && (i === 0 || i === 6 || j === 0 || j === 6 || (i >= 2 && i <= 4 && j >= 2 && j <= 4)); } };
+  finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+  for (let i = 8; i < N - 8; i++) { res[6][i] = res[i][6] = true; m[6][i] = m[i][6] = i % 2 === 0; }
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const r = 18 + i, c = 18 + j; res[r][c] = true; m[r][c] = Math.max(Math.abs(i), Math.abs(j)) !== 1; }
+  res[N - 8][8] = true; m[N - 8][8] = true;
+  let s = 20261128;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { if (res[r][c]) continue; s = (s * 1103515245 + 12345) % 2147483648; m[r][c] = (s >> 16) % 100 < 47; }
+  let d = '';
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (m[r][c]) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+  QR = d;
+  return d;
+}
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { loc: null }; }
+  renderVals() {
+    const b = mqBase(this.props);
+    const L = mqLocal(this, DEF);
+    const put = (o) => mqPut(this, DEF, o);
+    const stage = L.stage ?? (L.for === 'wrong-code' ? 'scan' : L.for);
+    const code = L.code ?? (L.for === 'wrong-code' ? '305 181' : '');
+    const err = L.err ?? (L.for === 'wrong-code');
+    const shown = !!L.secret;
+    const verify = () => { if (String(code).replace(/\s/g, '') === '305118') put({ stage: 'paired', err: false }); else put({ err: true }); };
+    return Object.assign(b, {
+      isStart: stage === 'start', isScan: stage === 'scan', isPaired: stage === 'paired',
+      begin: () => put({ stage: 'scan', code: '', err: false, secret: false }),
+      qrPath: qrPath(),
+      secretOpen: shown ? 'true' : 'false',
+      secretBtn: shown ? 'Hide secret key' : 'Show secret key',
+      toggleSecret: () => put({ secret: !shown }),
+      showSecret: shown,
+      secret: SECRET.replace(/(.{4})/g, '$1 ').trim(),
+      code,
+      onCode: (e) => put({ code: e.target.value, err: false }),
+      codeKey: (e) => { if (e.key === 'Enter') verify(); },
+      verify,
+      cancel: () => put({ stage: 'start', code: '', err: false, secret: false }),
+      hasErr: !!err,
+      turnOff: () => put({ offHint: true }),
+      offHint: !!L.offHint,
+      phoneWaiting: stage === 'start',
+      phoneHas: stage !== 'start'
+    });
+  }
+}
+</script>
+</body>
+</html>
