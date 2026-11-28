@@ -489,7 +489,7 @@ ipcMain.handle('images:prefetch', async (_e, on) => { settings.machines.prefetch
 ipcMain.handle('machines:use', async () => { settings.engine = 'machines'; await saveSettings(); await startEngine(); if (settings.machines.prefetch !== false) images.ensure(settings.machines.os, settings.machines.provider).catch(() => {}); return publicSettings(); });
 
 // Feature modules (see src/renderer/features/README.md): main-process actions.
-const featureGroups = await Promise.all(['tools', 'personal', 'safety', 'system'].map((g) => import(`../main/features/group-${g}.mjs`).then((m) => m.default).catch(() => ({}))));
+const featureGroups = await Promise.all(['tools', 'personal', 'safety', 'system', 'docs'].map((g) => import(`../main/features/group-${g}.mjs`).then((m) => m.default).catch(() => ({}))));
 const FEATURE_HANDLERS = Object.assign({}, ...featureGroups);
 ipcMain.handle('feature', async (_e, id, action, args = []) => {
   const fn = FEATURE_HANDLERS[id]?.[action];

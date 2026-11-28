@@ -4,9 +4,10 @@ import tools from './group-tools.js';
 import personal from './group-personal.js';
 import safety from './group-safety.js';
 import system from './group-system.js';
+import docs from './group-docs.js';
 
-export const FEATURES = [...tools, ...personal, ...safety, ...system].filter((f) => f && f.id);
-const CAT = { tools: 'Tools', personal: 'Personal', safety: 'Safety', system: 'System' };
+export const FEATURES = [...tools, ...personal, ...safety, ...system, ...docs].filter((f) => f && f.id);
+const CAT = { tools: 'Tools', personal: 'Personal', safety: 'Safety', system: 'System', docs: 'Documents and data' };
 
 function store(id) {
   const k = (key) => `mqb.f.${id}.${key}`;
