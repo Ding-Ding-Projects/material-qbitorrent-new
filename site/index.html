@@ -24,17 +24,18 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="site.css">
+<style>.nav .nav-demo{height:38px;padding:0 18px;color:var(--accent-on);text-decoration:none}.nav .nav-demo:hover{color:var(--accent-on)}.hero .btn.demo{border-color:var(--accent)}.feature.demo-card{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 12%,var(--surface))}</style>
 <script>document.documentElement.classList.toggle('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches)</script>
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
-<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a><a href="index.html" aria-current="page">Home</a><a href="machines.html">Download machines</a><a href="features.html">Features</a><a href="docs.html">Docs</a><a href="index.html#download">Download</a></nav>
+<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a><a href="index.html" aria-current="page">Home</a><a href="machines.html">Download machines</a><a href="features.html">Features</a><a href="docs.html">Docs</a><a href="index.html#download">Download</a><a class="btn primary nav-demo" href="demo/app/index.html">Try the demo</a></nav>
 <main>
 <section class="hero">
 <div><span class="state seeding">New · Download machines</span>
 <h1>Download inside a throwaway machine. Keep only the files.</h1>
 <p>Material qBittorrent can run every torrent inside its own Ubuntu or Windows 11 machine on Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. When a download finishes, its files are copied into your folder and the machine deletes itself. Machines are set up for you, NordVPN included if you want it.</p>
-<div class="acts"><a class="btn primary" href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases" data-asset="auto">Download the app</a><a class="btn" href="machines.html">How download machines work</a></div></div>
+<div class="acts"><a class="btn primary" href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases" data-asset="auto">Download the app</a><a class="btn demo" href="demo/app/index.html">Try the demo</a><a class="btn" href="machines.html">How download machines work</a></div></div>
 <div class="stage" aria-hidden="true"><span class="vm a">Ubuntu</span><span class="vm b">Windows 11</span><span class="vm c">Ubuntu</span><span class="drop"></span><span class="folder">Your folder</span></div>
 </section>
 <section><h2>Everything you expect, redesigned</h2><p style="color:var(--muted)">A Material Expressive interface with motion that respects reduced motion, and no account needed.</p>

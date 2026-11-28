@@ -24,11 +24,12 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="site.css">
+<style>.nav .nav-demo{height:38px;padding:0 18px;color:var(--accent-on);text-decoration:none}.nav .nav-demo:hover{color:var(--accent-on)}.hero .btn.demo{border-color:var(--accent)}.feature.demo-card{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 12%,var(--surface))}</style>
 <script>document.documentElement.classList.toggle('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches)</script>
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
-<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a><a href="index.html">Home</a><a href="machines.html">Download machines</a><a href="features.html">Features</a><a href="docs.html" aria-current="page">Docs</a><a href="index.html#download">Download</a></nav>
+<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a><a href="index.html">Home</a><a href="machines.html">Download machines</a><a href="features.html">Features</a><a href="docs.html" aria-current="page">Docs</a><a href="index.html#download">Download</a><a class="btn primary nav-demo" href="demo/app/index.html">Try the demo</a></nav>
 <main>
 <article class="doc"><h1>Documentation</h1>
 <h2>Install</h2><p>Windows: run the installer or the portable .exe from the latest release. Linux: the AppImage or the .deb. From source: <code>build.bat --run</code> on Windows, <code>scripts/build.sh --run</code> on Linux or macOS (both fetch a checked portable Node.js if needed), or <code>cd desktop &amp;&amp; npm ci &amp;&amp; node scripts/vendor-fonts.mjs &amp;&amp; npm start</code>.</p>

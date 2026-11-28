@@ -1,5 +1,5 @@
 # Builds the static site pages from small bodies so every page shares one shell.
-import pathlib, html, json
+import pathlib, html, json, shutil, datetime
 HERE=pathlib.Path(__file__).resolve().parent
 VERSION=json.loads((HERE.parent/'desktop'/'package.json').read_text())['version']
 BASE='https://ding-ding-projects.github.io/material-qbitorrent-new/'
@@ -34,11 +34,12 @@ def page(fname,title,desc,body,script=False):
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="site.css">
+<style>.nav .nav-demo{{height:38px;padding:0 18px;color:var(--accent-on);text-decoration:none}}.nav .nav-demo:hover{{color:var(--accent-on)}}.hero .btn.demo{{border-color:var(--accent)}}.feature.demo-card{{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 12%,var(--surface))}}</style>
 <script>document.documentElement.classList.toggle('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches)</script>
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
-<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a>{nav}</nav>
+<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a>{nav}<a class="btn primary nav-demo" href="{DEMO}">Try the demo</a></nav>
 <main>
 {body}
 </main>
@@ -63,12 +64,14 @@ FEATURES=[
  ('Appliance image','A bootable image for a spare PC or a VM that starts everything by itself.','features.html#appliance'),
  ('One-click deployer','Deploys to this PC or a Docker host over SSH, with the source of its release bundled inside.','features.html#deployer'),
 ]
+DEMO='demo/app/index.html'  # built by build_demo() below
+DEMO_CARD=f'<a class="feature demo-card" href="{DEMO}"><span class="state seeding">Demo</span><h3>Try every feature in your browser</h3><p>The real app window with simulated torrents, download machines, share links and tools. Nothing is installed, downloaded or uploaded.</p></a>'
 REL=REPO+'/releases'  # fallback target; download.js swaps in the real file of the latest release
 index=f'''<section class="hero">
 <div><span class="state seeding">New · Download machines</span>
 <h1>Download inside a throwaway machine. Keep only the files.</h1>
 <p>Material qBittorrent can run every torrent inside its own Ubuntu or Windows 11 machine on Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. When a download finishes, its files are copied into your folder and the machine deletes itself. Machines are set up for you, NordVPN included if you want it.</p>
-<div class="acts"><a class="btn primary" href="{REL}" data-asset="auto">Download the app</a><a class="btn" href="machines.html">How download machines work</a></div></div>
+<div class="acts"><a class="btn primary" href="{REL}" data-asset="auto">Download the app</a><a class="btn demo" href="{DEMO}">Try the demo</a><a class="btn" href="machines.html">How download machines work</a></div></div>
 <div class="stage" aria-hidden="true"><span class="vm a">Ubuntu</span><span class="vm b">Windows 11</span><span class="vm c">Ubuntu</span><span class="drop"></span><span class="folder">Your folder</span></div>
 </section>
 <section><h2>Everything you expect, redesigned</h2><p style="color:var(--muted)">A Material Expressive interface with motion that respects reduced motion, and no account needed.</p>
@@ -200,6 +203,49 @@ ARTICLES=[
 ]
 LIST='<ul class="related">'+''.join(f'<li><a href="{u}">{t}</a>: {d}</li>' for u,t,d,_ in [('machines.html','Download machines','Throwaway machines for every torrent.',0)]+ARTICLES)+'</ul>'
 
-for f,t,d,b,sc in [('index.html','Material qBittorrent: download inside a throwaway machine','Run every torrent inside its own disposable Ubuntu or Windows machine and keep only the files.',index,True),('machines.html','Download machines · Material qBittorrent','How download machines keep torrents away from your computer.',machines,False),('features.html','Features · Material qBittorrent','Every feature of Material qBittorrent.',features.replace('<h1>Features</h1>','<h1>Features</h1><h2>Articles</h2>'+LIST+'<h2>Quick tour</h2>',1),False),('docs.html','Docs · Material qBittorrent','Install, first run, keyboard, self-hosting and troubleshooting.',docs,True)]+[(u,t+' · Material qBittorrent',d,b,False) for u,t,d,b in ARTICLES]:
+for f,t,d,b,sc in [('index.html','Material qBittorrent: download inside a throwaway machine','Run every torrent inside its own disposable Ubuntu or Windows machine and keep only the files.',index,True),('machines.html','Download machines · Material qBittorrent','How download machines keep torrents away from your computer.',machines,False),('features.html','Features · Material qBittorrent','Every feature of Material qBittorrent.',features.replace('<h1>Features</h1>','<h1>Features</h1>'+DEMO_CARD+'<h2>Articles</h2>'+LIST+'<h2>Quick tour</h2>',1),False),('docs.html','Docs · Material qBittorrent','Install, first run, keyboard, self-hosting and troubleshooting.',docs,True)]+[(u,t+' · Material qBittorrent',d,b,False) for u,t,d,b in ARTICLES]:
     pathlib.Path(HERE/f).write_text(page(f,t,d,b,sc))
+def write_demo_docs(src,out):
+    """The offline documentation page reads bundled articles through the main process; the demo gets them as one JSON file."""
+    import re
+    arts=[]
+    for f in sorted(src.glob('*.md')) if src.is_dir() else []:
+        if f.name.lower()=='readme.md': continue
+        md=f.read_text(encoding='utf-8')
+        m=re.search(r'^#\s+(.+?)\s*#*\s*$',md,re.M)
+        body=re.sub(r'^#.*\n+','',md,count=1)
+        para=next((p for p in re.split(r'\n\s*\n',body) if p.strip() and not re.match(r'[#>|`-]',p.strip())),'')
+        g=re.search(r'^<!--\s*group:\s*(.+?)\s*-->',md,re.M)
+        arts.append({'slug':f.stem,'title':m.group(1) if m else f.stem,'summary':re.sub(r'\s+',' ',para).strip()[:220],'group':g.group(1) if g else 'General','bytes':len(md.encode('utf-8')),'markdown':md})
+    out.write_text(json.dumps({'articles':arts},ensure_ascii=False))
+
+def build_demo():
+    """Copies the real window code into demo/app/ and loads the simulated back end (demo/demo-bridge.js) before it."""
+    src=HERE.parent/'desktop'/'src'
+    if not (src/'renderer'/'index.html').is_file():
+        print('demo skipped: desktop/src/renderer not found'); return
+    demo=HERE/'demo'
+    for name,sub in (('app','renderer'),('shared','shared')):  # app.js imports ../shared/magnet.js
+        out=demo/name
+        if out.exists(): shutil.rmtree(out)
+        shutil.copytree(src/sub,out,ignore=shutil.ignore_patterns('login.html','login.js'))
+    if (src/'changelog.json').is_file(): shutil.copy(src/'changelog.json',demo/'changelog.json')  # the Changelog page reads ../changelog.json
+    write_demo_docs(HERE.parent/'desktop'/'docs'/'features',demo/'docs.json')
+    idx=demo/'app'/'index.html'
+    text=idx.read_text()
+    built=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    bar=('<div class="mqb-demo-bar" id="mqb-demo-bar" role="region" aria-label="Demo">'
+         '<p><b>Demo</b> — runs in your browser, nothing is downloaded or uploaded. <a href="../../index.html#download">Download the app</a></p>'
+         '<span class="mqb-demo-note" id="mqb-demo-note" role="status" aria-live="polite"></span>'
+         '<div class="mqb-demo-acts"><button type="button" data-demo="tour">Take the tour</button><button type="button" data-demo="setup">Show setup</button>'
+         '<button type="button" data-demo="reset">Reset demo</button><a href="../../index.html">Back to the site</a>'
+         '<button type="button" data-demo="hide" aria-label="Hide the demo bar" title="Hide the demo bar">×</button></div></div>\n')
+    scripts=f'<script src="../demo-data.js"></script>\n<script src="../demo-bridge.js" data-version="{html.escape(VERSION)}" data-built="{built}"></script>\n'
+    marker='<script type="module" src="app.js"></script>'
+    if marker not in text or '<body>' not in text: raise SystemExit('demo: the window index.html changed; update build_demo() in site/_layout.py')
+    text=text.replace('<body>\n','<body>\n'+bar,1).replace(marker,scripts+marker,1)
+    text=text.replace('<title>Material qBittorrent</title>','<title>Material qBittorrent demo</title>\n<meta name="robots" content="noindex">\n<link rel="icon" href="../../icon.png">',1)
+    idx.write_text(text)
+    print('demo ok')
+build_demo()
 print('ok')

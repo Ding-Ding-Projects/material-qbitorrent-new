@@ -43,3 +43,9 @@ src/icons/skin/build-icons/icons/*.png
 build/
 .tools/
 compose.override.yaml
+
+# Browser demo: copied from desktop/src by site/_layout.py
+site/demo/app/
+site/demo/shared/
+site/demo/changelog.json
+site/demo/docs.json

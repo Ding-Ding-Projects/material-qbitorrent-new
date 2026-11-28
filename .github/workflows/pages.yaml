@@ -3,7 +3,7 @@ name: Docs site
 on:
   push:
     branches: [main, "ai/**"]
-    paths: ["site/**", ".github/workflows/pages.yaml"]
+    paths: ["site/**", "desktop/src/renderer/**", "desktop/src/shared/**", "desktop/src/changelog.json", "desktop/docs/features/**", ".github/workflows/pages.yaml"]
   workflow_dispatch:
 
 permissions:
