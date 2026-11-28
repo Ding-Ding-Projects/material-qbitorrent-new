@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · Material qBittorrent</title>
+<meta name="description" content="Install, first run, keyboard, self-hosting and troubleshooting.">
+<meta property="og:title" content="Docs · Material qBittorrent">
+<meta property="og:description" content="Install, first run, keyboard, self-hosting and troubleshooting.">
+<meta property="og:image" content="https://ding-ding-projects.github.io/material-qbitorrent-new/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="site.css">
+<script>document.documentElement.classList.toggle('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches)</script>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a><a href="index.html">Home</a><a href="machines.html">Download machines</a><a href="features.html">Features</a><a href="docs.html" aria-current="page">Docs</a><a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases">Download</a></nav>
+<main>
+<article class="doc"><h1>Documentation</h1>
+<h2>Install</h2><p>Windows: run the installer or the portable .exe from the latest release. Linux: the AppImage or the .deb. From source: <code>build.bat --run</code> on Windows, or <code>cd desktop &amp;&amp; npm ci &amp;&amp; node scripts/vendor-fonts.mjs &amp;&amp; npm start</code>.</p>
+<h2>First run</h2><p>Pick Download machines (recommended), the built-in engine, or a connection to a qBittorrent you already run. Choose a download folder, and whether magnet links open here.</p>
+<h2>Keyboard</h2><p>Ctrl+Shift+F command palette · Ctrl+N add · Ctrl+V paste magnet · Ctrl+P / Ctrl+R pause / resume · Del remove · Ctrl+1…8 tabs · Alt+R regex search.</p>
+<h2>Self-hosting</h2><pre>docker compose up -d            # web app + FTP
+docker compose -f compose.vpn.yaml up -d   # behind NordVPN</pre><p>On Windows, <code>host.bat</code> does the same with a menu, waits for the health check and prints the links. Open the web UI, create the owner account, and use the same account for FTP.</p>
+<h2>Engines</h2><p><b>Download machines</b> run torrents in separate machines. <b>Built-in</b> runs torrents inside the app. <b>qBittorrent Web API</b> drives a qBittorrent or qbittorrent-nox you already run, and enables search plugins, recheck and adding trackers.</p>
+<h2>Troubleshooting</h2><p>The Log tab records what the app did and why. Download machine problems show the exact step that failed with a Retry.</p></article>
+</main>
+<footer class="site">Material qBittorrent is free and open source (GPL-2.0-or-later), based on qBittorrent. No account needed. · <a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new" style="color:inherit">Source</a></footer>
+</body>
+</html>

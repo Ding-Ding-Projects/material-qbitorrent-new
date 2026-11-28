@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download machines · Material qBittorrent</title>
+<meta name="description" content="How download machines keep torrents away from your computer.">
+<meta property="og:title" content="Download machines · Material qBittorrent">
+<meta property="og:description" content="How download machines keep torrents away from your computer.">
+<meta property="og:image" content="https://ding-ding-projects.github.io/material-qbitorrent-new/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="site.css">
+<script>document.documentElement.classList.toggle('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches)</script>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a><a href="index.html">Home</a><a href="machines.html" aria-current="page">Download machines</a><a href="features.html">Features</a><a href="docs.html">Docs</a><a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases">Download</a></nav>
+<main>
+<article class="doc">
+<span class="state seeding">Flagship</span>
+<h1>Download machines</h1>
+<p>Download machines keep torrents away from your computer. Each torrent can run inside its own throwaway machine, or several can share one machine you keep. Your computer only ever receives the finished files.</p>
+<img src="screens/machines.png" alt="The Machines tab in Material qBittorrent">
+<h2>How it works</h2>
+<ol><li>You add a torrent: a magnet link, a .torrent file, or a link from your browser.</li>
+<li>Material qBittorrent creates a machine for it (or uses your shared machine). Ubuntu machines get qbittorrent-nox; Windows 11 machines get qBittorrent. Both have the Web UI turned on and a strong random password.</li>
+<li>If you turned on NordVPN, the machine installs it, connects to a P2P server and turns on a kill switch before any torrent starts.</li>
+<li>The torrent downloads inside the machine. When it finishes, qBittorrent copies it into a shared outbox, and the app moves it into the download folder you chose.</li>
+<li>A disposable machine deletes itself once its files are out. A kept machine stays for your next downloads.</li></ol>
+<h2>Choose how</h2>
+<ul><li><b>One per download</b> keeps every torrent apart. <b>One shared machine</b> is quicker for many small downloads.</li>
+<li><b>Ubuntu</b> or <b>Windows 11</b>.</li>
+<li><b>Delete it</b> after the download, or <b>keep it</b>.</li>
+<li><b>Provider</b>: Multipass (Ubuntu), VirtualBox, VMware Workstation or Fusion, Hyper-V, or Windows Sandbox (always wiped when it closes).</li></ul>
+<h2>Fully automatic</h2>
+<p>Missing tools are installed for you: Multipass, Vagrant and VirtualBox with winget on Windows or Homebrew on a Mac, plus the Vagrant VMware plugin. Your system shows its own permission prompt when it needs one. VMware Workstation or Fusion, Hyper-V and Windows Sandbox are part of your system or a separate VMware install, so the app tells you exactly what to turn on.</p>
+<h2>NordVPN</h2>
+<p>Ubuntu machines use the NordVPN app with your access token and turn on its kill switch. Windows machines use OpenVPN with your NordVPN service credentials and a firewall kill switch that only allows the tunnel and your local network. Your details are stored encrypted on your computer and only sent into your own machines.</p>
+<h2>Good to know</h2>
+<ul><li>The first machine downloads an Ubuntu or Windows image. That takes a while; later machines start faster.</li>
+<li>Windows 11 machines need more memory: 4 GB is the default.</li>
+<li>Finished files never overwrite yours: if a name already exists, the machine name is added to the copy.</li></ul>
+</article>
+</main>
+<footer class="site">Material qBittorrent is free and open source (GPL-2.0-or-later), based on qBittorrent. No account needed. · <a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new" style="color:inherit">Source</a></footer>
+</body>
+</html>

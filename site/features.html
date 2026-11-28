@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Features · Material qBittorrent</title>
+<meta name="description" content="Every feature of Material qBittorrent.">
+<meta property="og:title" content="Features · Material qBittorrent">
+<meta property="og:description" content="Every feature of Material qBittorrent.">
+<meta property="og:image" content="https://ding-ding-projects.github.io/material-qbitorrent-new/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="site.css">
+<script>document.documentElement.classList.toggle('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches)</script>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a><a href="index.html">Home</a><a href="machines.html">Download machines</a><a href="features.html" aria-current="page">Features</a><a href="docs.html">Docs</a><a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases">Download</a></nav>
+<main>
+<article class="doc"><h1>Features</h1>
+<h2 id="magnets">Magnet links</h2><p>The desktop app can be your browser's handler for magnet links: click one and Material qBittorrent comes forward with a short "Magnet caught" animation and the Add sheet filled in. Paste a magnet link, a 40-character info hash or a link to a .torrent file; the preview shows the name, hash, trackers and web seeds as you type. Drop .torrent files anywhere on the window.</p>
+<h2 id="rss">RSS and search</h2><p>Follow RSS and Atom feeds, download items by hand, or let rules do it: each rule has "must contain" and "must not contain" patterns, a category and a save folder, with a live count of matching items. Search uses qBittorrent's search plugins when the engine is set to qBittorrent.</p>
+<h2 id="automation">Automation</h2><p>Stop seeding at a share ratio or after a time, keep only a few downloads active at once, switch to slower speeds by hand or on a weekly schedule, and add every .torrent saved into a watched folder.</p>
+<h2 id="details">Torrent details</h2><p>File priorities, categories and tags, download in order, force recheck, reannounce, add trackers and export the .torrent file. A torrent creator shares your own files and gives you a magnet link.</p>
+<h2 id="hosted">Self-hosted web app</h2><p>Run the same interface in Docker on your network. The first account created becomes the owner. Finished files can be harvested over FTP with the owner account; FTP is read-only by default.</p>
+<h2 id="vpn">NordVPN with a kill switch</h2><p>The web app can run behind an official NordVPN container. Sign in from the web interface, pick a country and server group, and choose the kill switches: NordVPN's own, and one that pauses every torrent while the VPN is down.</p>
+<h2 id="appliance">Appliance image</h2><p>A Debian image that boots straight into the web app, FTP and NordVPN, and shows its addresses on the console.</p>
+<h2 id="deployer">One-click deployer</h2><p>Deploy the web app to this PC or a Docker host over SSH. The deployer carries the source of its release, checks it, and gives back the working links.</p>
+<h2 id="more">And more</h2><p>Command palette (Ctrl+Shift+F), context menus everywhere, closable tabs, a regex builder on every search, notifications, activity charts, sounds, text size, a guided tour, tray icon, keep-awake while downloading, settings and torrent list export.</p></article>
+</main>
+<footer class="site">Material qBittorrent is free and open source (GPL-2.0-or-later), based on qBittorrent. No account needed. · <a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new" style="color:inherit">Source</a></footer>
+</body>
+</html>
