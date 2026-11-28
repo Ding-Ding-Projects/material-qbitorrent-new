@@ -51,7 +51,7 @@ virt-customize -a "$WORK/base.qcow2" \
   --run-command 'growpart /dev/sda 1 || true; resize2fs /dev/sda1 || true' \
   --mkdir /opt/debs \
   --copy-in "$WORK/debs:/opt" \
-  --run-command 'cd /opt/debs && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-download ./*.deb && rm -rf /opt/debs' \
+  --run-command 'DEBIAN_FRONTEND=noninteractive apt-get install -y --no-download /opt/debs/*.deb && rm -rf /opt/debs' \
   --mkdir /opt/material-qbittorrent/downloads \
   --copy-in "$WORK/mqb/compose.yaml:/opt/material-qbittorrent" \
   --copy-in "$WORK/mqb/compose.vpn.yaml:/opt/material-qbittorrent" \
