@@ -20,6 +20,7 @@
     "@fontsource/inter": "^5.2.5",
     "@fontsource/jetbrains-mono": "^5.2.5",
     "@fontsource/space-grotesk": "^5.2.5",
+    "ftp-srv": "^4.6.3",
     "parse-torrent": "^11.0.24",
     "webtorrent": "^3.0.21"
   },

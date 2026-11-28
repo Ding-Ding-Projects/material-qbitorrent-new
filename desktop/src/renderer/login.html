@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'">
+<title>Sign in · Material qBittorrent</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body style="overflow:auto">
+<div class="backdrop" aria-hidden="true"></div>
+<main style="position:relative;z-index:1;min-height:100vh;display:grid;place-items:center;padding:24px">
+  <form class="dialog" id="form" style="width:min(480px,100%)" aria-labelledby="title">
+    <div class="logo splash-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0-4.5-4.5M12 14l4.5-4.5M5 19h14"/></svg></div>
+    <h2 id="title">Sign in</h2>
+    <p class="lead" id="lead">Material qBittorrent on your network.</p>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <label for="user" style="font-weight:600">Username</label>
+      <input class="field" id="user" autocomplete="username" required>
+      <label for="pass" style="font-weight:600">Password</label>
+      <input class="field" id="pass" type="password" autocomplete="current-password" required>
+      <div id="confirm-wrap" hidden style="display:flex;flex-direction:column;gap:12px"><label for="pass2" style="font-weight:600">Repeat password</label><input class="field" id="pass2" type="password" autocomplete="new-password"></div>
+    </div>
+    <p class="err-msg" id="err" hidden role="alert"></p>
+    <footer><button class="btn primary" id="go" type="submit">Sign in</button></footer>
+  </form>
+</main>
+<script type="module" src="login.js"></script>
+</body>
+</html>
