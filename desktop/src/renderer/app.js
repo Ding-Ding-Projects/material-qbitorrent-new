@@ -2,6 +2,7 @@ import { api } from './bridge.js';
 import { parseMagnet } from '../shared/magnet.js';
 import { renderVpnCard, updateVpnBanner } from './vpn.js';
 import { setupFeatures } from './features.js';
+import { attachRegexBuilder } from './regex-builder.js';
 
 // ---------- helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -515,6 +516,9 @@ $('#btn-select-all').onclick = actions.selectAll;
 $('#btn-bulk-pause').onclick = actions.pause;
 $('#btn-bulk-resume').onclick = actions.resume;
 $('#btn-bulk-remove').onclick = actions.remove;
+attachRegexBuilder($('#search'), { sample: () => S.torrents.map((t) => t.name), onApply: () => { S.regex = true; $('#btn-regex').setAttribute('aria-pressed', 'true'); renderList(false); } });
+attachRegexBuilder($('#log-filter'), { sample: () => [] });
+addEventListener('mousedown', (e) => { if (!e.target.closest('.rx-pop, [aria-label="Build a regular expression"]')) document.querySelector('.rx-pop')?.remove(); });
 $('#search').addEventListener('input', (e) => { S.search = e.target.value; renderList(false); });
 $('#sort-chips').innerHTML = SORTS.map(([id, l]) => `<button class="chip" data-sort="${id}" aria-pressed="${S.sort === id}">${l}</button>`).join('');
 $('#sort-chips').onclick = (e) => { const b = e.target.closest('[data-sort]'); if (!b) return; S.sort = b.dataset.sort; $('#sort-chips').querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', c === b)); renderList(true); };
@@ -535,7 +539,7 @@ function switchView(name) {
   if (name === 'log') F.renderLog();
   if (name === 'help') F.renderHelp();
 }
-F = setupFeatures({ api, notify, $, switchView, refresh: () => refresh(), openEngine: () => actions['open-engine'](), rerenderSettings: () => renderSettings() });
+F = setupFeatures({ api, notify, $, switchView, refresh: () => refresh(), openEngine: () => actions['open-engine'](), rerenderSettings: () => renderSettings(), attachRegexBuilder });
 $('#log-filter').addEventListener('input', () => F.renderLog());
 // Tabs: every tab is open by default; closed tabs stay closed until reopened.
 let closedTabs = [];

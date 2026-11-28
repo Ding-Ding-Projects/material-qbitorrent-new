@@ -2,7 +2,7 @@
 
 This is the tracked inventory of the house feature catalogue for this project. "done" means it is built and was exercised. "partial" lists what is missing. "unbuilt" means it has not been started. Nothing here is complete until every applicable row is "done".
 
-Counts: 34 done · 14 partial · 67 unbuilt · 11 not applicable (126 total).
+Counts: 35 done · 13 partial · 67 unbuilt · 11 not applicable (126 total).
 
 | Feature | Title | Status | Notes |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ Counts: 34 done · 14 partial · 67 unbuilt · 11 not applicable (126 total).
 | `onboarding-wizard` | Practical in-app onboarding | done |  |
 | `extension-support` | app extension support | unbuilt |  |
 | `tabs` | Browser-style tabbed navigation | done | close, middle-click close, reopen from +, Open every tab, persisted |
-| `regex-search` | Regex builder on every search surface | partial | regex toggle with error, no full builder |
+| `regex-search` | Regex builder on every search surface | done | builder beside the transfer search, log filter and RSS rule fields, with live match counts |
 | `command-palette` | `Ctrl+Shift+F` command palette | done |  |
 | `context-menus` | A context menu on every element | done |  |
 | `menu-shortcuts` | Context menus show working shortcuts | done |  |

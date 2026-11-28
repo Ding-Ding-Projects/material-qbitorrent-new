@@ -111,7 +111,7 @@ export function setupFeatures(ctx) {
       const hits = all.filter((i) => (!re || re.test(i.title)) && !(not && not.test(i.title)));
       $('#rr-test').textContent = re || not ? `Matches ${hits.length} of ${all.length} current items${hits[0] ? `, for example "${hits[0].title}"` : ''}.` : '';
     };
-    ['#rr-must', '#rr-not'].forEach((id) => ($(id).oninput = testRule));
+    ['#rr-must', '#rr-not'].forEach((id) => { $(id).oninput = testRule; ctx.attachRegexBuilder?.($(id), { sample: () => Object.values(state).flatMap((s) => s.items || []).map((i) => i.title) }); });
     $('#rss-add').onclick = async () => { const r = await call('rss:add-feed', { url: $('#rss-url').value.trim() }); notify(r.ok ? 'ok' : 'bad', r.ok ? 'Feed added' : 'Could not add the feed', r.error || r.warning || `${r.title || ''} · ${r.items ?? 0} items`); rssSel = $('#rss-url').value.trim(); renderRss(); };
     $('#rss-refresh').onclick = async () => { notify('info', 'Refreshing feeds…', ''); await call('rss:refresh'); renderRss(); };
     $('#rss-auto').onclick = async () => { const b = $('#rss-auto'); const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); await call('rss:set', { autoDownload: v }); };
