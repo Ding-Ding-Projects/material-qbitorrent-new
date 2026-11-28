@@ -3,6 +3,7 @@ import { parseMagnet } from '../shared/magnet.js';
 import { renderVpnCard, updateVpnBanner } from './vpn.js';
 import { setupFeatures } from './features.js';
 import { attachRegexBuilder } from './regex-builder.js';
+import { setupMachines } from './machines.js';
 
 // ---------- helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -499,7 +500,7 @@ addEventListener('keydown', (e) => {
   else if (e.ctrlKey && k === 'm') { e.preventDefault(); actions.copyMagnet(); }
   else if (e.ctrlKey && k === 'a') { e.preventDefault(); actions.selectAll(); }
   else if (e.ctrlKey && k === 'd') { e.preventDefault(); toggleDetails(); }
-  else if (e.ctrlKey && /^[1-7]$/.test(k)) switchView(VIEWS[+k - 1]);
+  else if (e.ctrlKey && /^[1-8]$/.test(k)) switchView(VIEWS[+k - 1]);
   else if (e.altKey && k === 'r') toggleRegex();
   else if (k === 'delete') actions.remove();
   else if (k === 'enter') actions.openFolder();
@@ -526,7 +527,8 @@ document.querySelectorAll('[data-win]').forEach((b) => (b.onclick = () => api.wi
 $('#btn-bell').onclick = () => { const d = $('#drawer'); d.hidden = !d.hidden; if (!d.hidden) renderDrawer(); };
 
 // ---------- views ----------
-const VIEWS = ['transfers', 'activity', 'rss', 'searchv', 'log', 'help', 'settings'];
+const VIEWS = ['transfers', 'machines', 'activity', 'rss', 'searchv', 'log', 'help', 'settings'];
+let MC = null;
 let F = null;
 function switchView(name) {
   if (closedTabs?.includes(name)) { closedTabs = closedTabs.filter((x) => x !== name); drawTabs(); }
@@ -535,16 +537,18 @@ function switchView(name) {
   if (name === 'settings') renderSettings();
   if (name === 'activity') renderActivity();
   if (name === 'rss') F.renderRss();
+  if (name === 'machines') MC.render();
   if (name === 'searchv') F.renderSearch();
   if (name === 'log') F.renderLog();
   if (name === 'help') F.renderHelp();
 }
 F = setupFeatures({ api, notify, $, switchView, refresh: () => refresh(), openEngine: () => actions['open-engine'](), rerenderSettings: () => renderSettings(), attachRegexBuilder });
 $('#log-filter').addEventListener('input', () => F.renderLog());
+MC = setupMachines({ api, notify, $ });
 // Tabs: every tab is open by default; closed tabs stay closed until reopened.
 let closedTabs = [];
 try { closedTabs = JSON.parse(localStorage.getItem('mqb.closedTabs') || '[]'); } catch { closedTabs = []; }
-const TAB_LABEL = { transfers: 'Transfers', activity: 'Activity', rss: 'RSS', searchv: 'Search', log: 'Log', help: 'Help', settings: 'Settings' };
+const TAB_LABEL = { transfers: 'Transfers', machines: 'Machines', activity: 'Activity', rss: 'RSS', searchv: 'Search', log: 'Log', help: 'Help', settings: 'Settings' };
 function drawTabs() {
   document.querySelectorAll('.tab[data-view]').forEach((t) => {
     t.hidden = closedTabs.includes(t.dataset.view);
@@ -716,7 +720,7 @@ function onboarding() {
     const steps = `<div class="steps">${[0, 1, 2].map((i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>`;
     let body = '';
     if (step === 0) body = `<div class="logo splash-logo"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0-4.5-4.5M12 14l4.5-4.5M5 19h14"/></svg></div><h2 id="onb-title">Welcome to Material qBittorrent</h2><p class="lead">Pick how torrents should run. You can change this later in Settings.</p>
-      <div class="engines"><button class="engine-card" data-e="builtin" aria-pressed="${pick.engine === 'builtin'}"><b>Built-in engine</b><span>Works right away. Magnet links, DHT, trackers and web seeds.</span></button><button class="engine-card" data-e="qbittorrent" aria-pressed="${pick.engine === 'qbittorrent'}"><b>Connect to qBittorrent</b><span>Use a qBittorrent or qbittorrent-nox you already run, through its Web API.</span></button></div>`;
+      <div class="engines">${api.hosted ? '' : `<button class="engine-card" data-e="machines" aria-pressed="${pick.engine === 'machines'}"><b>Download machines <span class="state seeding" style="margin-left:6px">Recommended</span></b><span>Each torrent runs in its own throwaway Ubuntu or Windows machine. Only finished files reach your computer.</span></button>`}<button class="engine-card" data-e="builtin" aria-pressed="${pick.engine === 'builtin'}"><b>Built-in engine</b><span>Works right away. Magnet links, DHT, trackers and web seeds.</span></button><button class="engine-card" data-e="qbittorrent" aria-pressed="${pick.engine === 'qbittorrent'}"><b>Connect to qBittorrent</b><span>Use a qBittorrent or qbittorrent-nox you already run, through its Web API.</span></button></div>`;
     else if (step === 1) body = `<h2 id="onb-title">Where should downloads go?</h2><p class="lead">New torrents are saved in this folder.</p><div class="row2"><input class="field" id="onb-path" value="${esc(S.settings.savePath)}" aria-label="Download folder">${api.hosted ? '' : '<button class="btn" id="onb-browse">Browse</button>'}</div>`;
     else body = `<h2 id="onb-title">${api.hosted ? 'Harvest files over FTP' : 'Open magnet links here'}</h2><p class="lead">${api.hosted ? 'Finished files can be downloaded from any device on your network with an FTP client. Turn it on in Settings > FTP harvest.' : 'Make Material qBittorrent the app your browser uses for magnet links.'}</p>${api.hosted ? '' : `<label class="check"><input type="checkbox" id="onb-magnet" ${pick.magnet ? 'checked' : ''}>Make this the default app for magnet links</label>`}`;
     $('#onb').innerHTML = steps + body + `<footer>${step ? '<button class="btn ghost" id="onb-back">Back</button>' : '<button class="btn ghost" id="onb-skip">Skip</button>'}<button class="btn primary" id="onb-next">${step === 2 ? 'Start' : 'Next'}</button></footer>`;
@@ -727,7 +731,7 @@ function onboarding() {
     $('#onb-skip') && ($('#onb-skip').onclick = finish);
     $('#onb-next').onclick = async () => {
       if (step === 1) await api.settings.set({ savePath: $('#onb-path').value });
-      if (step === 2) { if (!api.hosted) await api.settings.set({ magnetHandler: $('#onb-magnet').checked }); if (pick.engine === 'builtin') await api.settings.set({ engine: 'builtin' }); return finish(); }
+      if (step === 2) { if (!api.hosted) await api.settings.set({ magnetHandler: $('#onb-magnet').checked }); if (pick.engine === 'builtin') await api.settings.set({ engine: 'builtin' }); if (pick.engine === 'machines') { await api.machines.use(); switchView('machines'); } return finish(); }
       step++; draw();
     };
   };
@@ -737,6 +741,11 @@ function onboarding() {
 
 // ---------- engine events ----------
 api.onEngineEvent((e) => {
+  if (e.type && e.type.startsWith('machine') && $('#view-machines').classList.contains('active')) MC.render();
+  if (e.type === 'machine-ready') notify('ok', 'Download machine ready', e.id, { burst: true });
+  if (e.type === 'machine-copied') notify('ok', 'Copied to your download folder', e.name, { burst: true });
+  if (e.type === 'machine-finished') notify('ok', 'Download machine finished and deleted', e.name);
+  if (e.type === 'machine' && e.state === 'failed') notify('bad', 'Download machine problem', e.message);
   if (e.type === 'log' && $('#view-log').classList.contains('active')) F.renderLog();
   if (e.type === 'rss-download') notify('ok', 'RSS rule matched', `${e.title} (${e.rule})`, { burst: true });
   if (e.type === 'share-limit') notify('info', 'Share limit reached', e.name);
@@ -834,7 +843,7 @@ window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, moti
   S.settings = await api.settings.get();
   applyAppearance(S.settings.appearance);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyAppearance(S.settings.appearance));
-  if (api.hosted) { document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true)); $('#btn-logout').hidden = false; $('#btn-logout').onclick = api.logout; }
+  if (api.hosted) { $('#tab-machines').remove(); document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true)); $('#btn-logout').hidden = false; $('#btn-logout').onclick = api.logout; }
   if (S.info.platform === 'darwin') document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true));
   await refresh();
   applyVocab();

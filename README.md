@@ -1,6 +1,10 @@
 # Material qBittorrent
 
-A modern take on qBittorrent with a Material Expressive interface. It comes in four forms:
+A modern take on qBittorrent with a Material Expressive interface.
+
+**Flagship: download machines.** Every torrent can run inside its own throwaway Ubuntu or Windows 11 machine, or share one machine you keep. Machines can run on Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. Your computer only ever receives the finished files, which are copied into the download folder you chose. Machines are created fully automatically: the tools they need are installed for you, and NordVPN with its kill switch is optional. Open the **Machines** tab in the desktop app.
+
+It comes in four forms:
 
 | Form | What it is | Get it |
 | --- | --- | --- |

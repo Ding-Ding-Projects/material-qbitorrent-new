@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('mqb', {
     openFolder: invoke('torrents:open-folder'),
   },
   window: { control: invoke('window:control') },
+  machines: Object.fromEntries(['list', 'tools', 'install', 'create', 'destroy', 'power', 'set-options', 'set-vpn', 'use'].map((k) => [k.replace(/-(.)/g, (_, c) => c.toUpperCase()), invoke(`machines:${k}`)])),
   call: (channel, ...args) => ipcRenderer.invoke('core', channel, args),
   createTorrent: invoke('torrents:create'),
   saveFile: invoke('file:save'),

@@ -1,0 +1,129 @@
+// Download machines engine: torrents run inside one or more machines
+// (see ../vm.mjs). Each machine is driven through its qBittorrent Web API;
+// this engine merges them into one list and routes every action to the
+// machine that holds the torrent.
+import { QbittorrentEngine } from './qbittorrent.mjs';
+import { parseMagnet } from '../../shared/magnet.js';
+
+export class MachinesEngine {
+  constructor({ manager, getOptions, onEvent }) {
+    this.kind = 'machines';
+    this.label = 'Download machines';
+    this.manager = manager;
+    this.getOptions = getOptions; // () => ({ mode: 'shared' | 'per-download', os, provider, disposable, nordvpn })
+    this.onEvent = onEvent ?? (() => {});
+    this.engines = new Map();
+    this.pending = []; // { machineId, kind: 'magnet'|'file', payload, opts }
+    this.owner = new Map(); // torrent id -> machine id
+    this.timer = null;
+    this.limits = { dl: -1, up: -1 };
+  }
+
+  async start() {
+    this.timer = setInterval(() => this.#tick().catch((e) => this.onEvent({ type: 'error', message: e.message })), 3000);
+    await this.#tick();
+    return { name: this.label, version: `${this.manager.machines.length} machine(s)` };
+  }
+  async stop() { clearInterval(this.timer); for (const e of this.engines.values()) await e.stop().catch(() => {}); }
+
+  async #connect(m) {
+    if (this.engines.has(m.id) || m.state !== 'ready' || !m.url) return;
+    const e = new QbittorrentEngine({ url: m.url, username: m.username, password: m.password, onEvent: (ev) => this.onEvent({ ...ev, machine: m.id }) });
+    try { await e.start(); this.engines.set(m.id, e); await e.setLimits(this.limits).catch(() => {}); } catch { /* retried next tick */ }
+  }
+
+  async #tick() {
+    for (const m of this.manager.machines) await this.#connect(m);
+    for (const [id, e] of this.engines) if (!this.manager.get(id)) { await e.stop(); this.engines.delete(id); }
+    // Deliver torrents that were waiting for their machine.
+    for (const p of [...this.pending]) {
+      const e = this.engines.get(p.machineId);
+      if (!e) { const m = this.manager.get(p.machineId); if (!m || m.state === 'failed') this.pending.splice(this.pending.indexOf(p), 1); continue; }
+      this.pending.splice(this.pending.indexOf(p), 1);
+      if (p.kind === 'magnet') await e.addMagnet(p.payload, { ...p.opts, savePath: undefined });
+      else await e.addTorrentFile(p.payload, { ...p.opts, savePath: undefined });
+      this.onEvent({ type: 'machine-added', id: p.machineId, name: p.name });
+    }
+    // Disposable per-download machines delete themselves once their torrent is done and copied out.
+    for (const m of this.manager.machines) {
+      if (m.purpose !== 'per-download' || !m.disposable || m.state !== 'ready') continue;
+      const e = this.engines.get(m.id);
+      if (!e) continue;
+      const list = e.list();
+      if (list.length && list.every((t) => t.progress >= 1) && this.pending.every((p) => p.machineId !== m.id)) {
+        await this.manager.copyOut();
+        const fs = await import('node:fs/promises');
+        const left = (await fs.readdir(m.outbox).catch(() => [])).filter((n) => !['machine-ip.txt', 'setup.log'].includes(n));
+        if (!left.length && (m.copied || 0) > 0) {
+          this.onEvent({ type: 'machine-finished', id: m.id, name: list[0].name });
+          await e.stop(); this.engines.delete(m.id);
+          await this.manager.destroy(m.id);
+        }
+      }
+    }
+  }
+
+  async #target(name) {
+    const o = this.getOptions();
+    if (o.mode !== 'per-download') {
+      const shared = this.manager.machines.find((m) => m.purpose === 'shared' && m.state !== 'failed');
+      if (shared) return shared.id;
+    }
+    const r = await this.manager.create({ os: o.os, provider: o.provider, disposable: o.disposable, nordvpn: o.nordvpn, purpose: o.mode === 'per-download' ? 'per-download' : 'shared', name: o.mode === 'per-download' ? `For ${name}` : '' });
+    if (!r.ok) throw new Error(r.error);
+    return r.id;
+  }
+
+  async addMagnet(uri, opts = {}) {
+    const m = parseMagnet(uri);
+    const name = m.name || m.infoHash || 'torrent';
+    const id = await this.#target(name);
+    this.pending.push({ machineId: id, kind: 'magnet', payload: uri, opts, name });
+    if (m.infoHash) this.owner.set(m.infoHash, id);
+    this.onEvent({ type: 'machine-queued', id, name });
+    await this.#tick();
+    return { id: m.infoHash || null, machine: id };
+  }
+
+  async addTorrentFile(buffer, opts = {}) {
+    const id = await this.#target('torrent file');
+    this.pending.push({ machineId: id, kind: 'file', payload: buffer, opts, name: 'torrent file' });
+    await this.#tick();
+    return { id: null, machine: id };
+  }
+
+  list() {
+    const out = [];
+    for (const [mid, e] of this.engines) for (const t of e.list()) { this.owner.set(t.id, mid); out.push({ ...t, machine: mid, tags: [...t.tags, this.manager.get(mid)?.name || mid] }); }
+    for (const p of this.pending) {
+      const h = p.kind === 'magnet' ? parseMagnet(p.payload).infoHash : null;
+      if (h && !out.some((t) => t.id === h)) out.push({ id: h, name: p.name, size: 0, progress: 0, state: 'metadata', dlspeed: 0, upspeed: 0, eta: null, ratio: 0, peers: 0, downloaded: 0, uploaded: 0, savePath: 'machine', addedOn: Date.now(), category: '', tags: ['waiting for machine'], magnet: p.payload, error: null, machine: p.machineId });
+    }
+    return out;
+  }
+
+  #by(ids) {
+    const groups = new Map();
+    for (const id of ids) { const mid = this.owner.get(id); const e = this.engines.get(mid); if (e) { if (!groups.has(e)) groups.set(e, []); groups.get(e).push(id); } }
+    return groups;
+  }
+  async #each(ids, fn) { for (const [e, list] of this.#by(ids)) await fn(e, list); return { ok: true }; }
+  pause(ids) { return this.#each(ids, (e, l) => e.pause(l)); }
+  resume(ids) { return this.#each(ids, (e, l) => e.resume(l)); }
+  remove(ids, del) { return this.#each(ids, (e, l) => e.remove(l, del)); }
+  setCategory(ids, c) { return this.#each(ids, (e, l) => e.setCategory(l, c)); }
+  setTags(ids, t) { return this.#each(ids, (e, l) => e.setTags(l, t)); }
+  setSequential(ids, on) { return this.#each(ids, (e, l) => e.setSequential(l, on)); }
+  recheck(ids) { return this.#each(ids, (e, l) => e.recheck(l)); }
+  reannounce(ids) { return this.#each(ids, (e, l) => e.reannounce(l)); }
+  async setFilePriority(id, i, p) { const e = this.engines.get(this.owner.get(id)); return e ? e.setFilePriority(id, i, p) : { ok: false }; }
+  async addTrackers(id, urls) { const e = this.engines.get(this.owner.get(id)); return e ? e.addTrackers(id, urls) : { ok: false }; }
+  async exportTorrent(id) { const e = this.engines.get(this.owner.get(id)); return e ? e.exportTorrent(id) : null; }
+  async details(id) { const e = this.engines.get(this.owner.get(id)); const d = e ? await e.details(id) : null; return d ? { ...d, machine: this.owner.get(id) } : null; }
+  async setLimits(l) { this.limits = l; for (const e of this.engines.values()) await e.setLimits(l).catch(() => {}); }
+  stats() {
+    let dl = 0; let up = 0;
+    for (const e of this.engines.values()) { const s = e.stats(); dl += s.dl; up += s.up; }
+    return { dl, up, dhtNodes: 0, limits: this.limits, machines: this.manager.machines.length };
+  }
+}

@@ -15,6 +15,7 @@
     <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0-4.5-4.5M12 14l4.5-4.5M5 19h14"/></svg></span>Material qBittorrent</div>
     <nav class="tabs" role="tablist" aria-label="Main tabs">
       <button class="tab" role="tab" id="tab-transfers" aria-selected="true" data-view="transfers"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/></svg>Transfers <span class="count" id="tab-count">0</span></button>
+      <button class="tab" role="tab" id="tab-machines" aria-selected="false" data-view="machines"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Machines</button>
       <button class="tab" role="tab" id="tab-activity" aria-selected="false" data-view="activity"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Activity</button>
       <button class="tab" role="tab" id="tab-rss" aria-selected="false" data-view="rss"><svg class="i" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>RSS</button>
       <button class="tab" role="tab" id="tab-searchv" aria-selected="false" data-view="searchv"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button>
@@ -75,6 +76,7 @@
     <div class="wrap" id="settings"></div>
   </section>
 
+  <section class="view page" id="view-machines" role="tabpanel" aria-labelledby="tab-machines"><div class="wrap" id="machines"></div></section>
   <section class="view page" id="view-rss" role="tabpanel" aria-labelledby="tab-rss"><div class="wrap" id="rss"></div></section>
   <section class="view page" id="view-searchv" role="tabpanel" aria-labelledby="tab-searchv"><div class="wrap" id="search-view"></div></section>
   <section class="view page" id="view-log" role="tabpanel" aria-labelledby="tab-log"><div class="wrap"><div class="card"><h2>Execution log</h2><p>What the app did and why: automation, RSS, VPN and engine events.</p><label class="search" style="max-width:520px"><span class="sr-only">Filter the log</span><input id="log-filter" placeholder="Filter (regular expression)"></label></div><div class="card" id="log-list"></div></div></section>

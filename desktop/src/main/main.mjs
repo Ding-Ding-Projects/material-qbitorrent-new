@@ -1,6 +1,8 @@
 // Material qBittorrent: desktop main process.
 import { app, BrowserWindow, ipcMain, dialog, shell, Notification, safeStorage, nativeTheme, Tray, Menu, nativeImage, powerSaveBlocker } from 'electron';
 import { Automation } from '../core/automation.mjs';
+import { MachineManager } from './vm.mjs';
+import { MachinesEngine } from './engines/machines.mjs';
 import fs from 'node:fs/promises';
 import fssync from 'node:fs';
 import path from 'node:path';
@@ -56,13 +58,15 @@ const DEFAULTS = () => ({
   preventSleep: true,
   startWithSystem: false,
   minimizeToTray: true,
+  machines: { mode: 'per-download', os: 'ubuntu', provider: 'multipass', disposable: true, nordvpn: false },
+  machineVpn: { tokenEnc: '', serviceUserEnc: '', servicePassEnc: '', country: '' },
 });
 
 async function loadSettings() {
   try {
     const raw = JSON.parse(await fs.readFile(settingsFile(), 'utf8'));
     const d = DEFAULTS();
-    settings = { ...d, ...raw, qbt: { ...d.qbt, ...raw.qbt }, appearance: { ...d.appearance, ...raw.appearance }, limits: { ...d.limits, ...raw.limits } };
+    settings = { ...d, ...raw, machines: { ...d.machines, ...raw.machines }, machineVpn: { ...d.machineVpn, ...raw.machineVpn }, qbt: { ...d.qbt, ...raw.qbt }, appearance: { ...d.appearance, ...raw.appearance }, limits: { ...d.limits, ...raw.limits } };
   } catch {
     settings = DEFAULTS();
   }
@@ -72,9 +76,14 @@ async function saveSettings() {
   await fs.writeFile(settingsFile(), JSON.stringify(settings, null, 2));
 }
 function publicSettings() {
-  const { qbt, ...rest } = settings;
-  return { ...rest, qbt: { url: qbt.url, username: qbt.username, hasPassword: !!qbt.passwordEnc }, isMagnetHandler: isMagnetHandler() };
+  const { qbt, machineVpn, ...rest } = settings;
+  return { ...rest, qbt: { url: qbt.url, username: qbt.username, hasPassword: !!qbt.passwordEnc }, machineVpn: { country: machineVpn.country, hasToken: !!machineVpn.tokenEnc, hasService: !!machineVpn.serviceUserEnc }, isMagnetHandler: isMagnetHandler() };
 }
+const dec = (enc) => {
+  if (!enc) return '';
+  try { return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(enc, 'base64')) : Buffer.from(enc, 'base64').toString('utf8'); } catch { return ''; }
+};
+let machines = null;
 function decryptPassword() {
   const enc = settings.qbt.passwordEnc;
   if (!enc) return '';
@@ -104,7 +113,9 @@ async function startEngine() {
   engine = null;
   const dataDir = app.getPath('userData');
   try {
-    if (settings.engine === 'qbittorrent') {
+    if (settings.engine === 'machines') {
+      engine = new MachinesEngine({ manager: machines, getOptions: () => settings.machines, onEvent: onEngineEvent });
+    } else if (settings.engine === 'qbittorrent') {
       engine = new QbittorrentEngine({ url: settings.qbt.url, username: settings.qbt.username, password: decryptPassword(), onEvent: onEngineEvent });
     } else {
       engine = new BuiltinEngine({ dataDir, defaultSavePath: settings.savePath, onEvent: onEngineEvent });
@@ -314,6 +325,39 @@ ipcMain.handle('torrents:remove', (_e, { ids, deleteFiles }) => engine?.remove(o
 ipcMain.handle('torrents:details', (_e, id) => (okIds([id]).length ? engine?.details(id) : null));
 ipcMain.handle('torrents:open-folder', (_e, p) => (typeof p === 'string' ? shell.openPath(p) : null));
 ipcMain.handle('shell:copy-magnet', (_e, text) => text);
+// Download machines (flagship): create, list, delete, power, options, VPN details.
+const MACHINE_OPTS = { mode: ['shared', 'per-download'], os: ['ubuntu', 'windows'], provider: ['multipass', 'virtualbox', 'vmware', 'hyperv', 'sandbox'] };
+ipcMain.handle('machines:list', () => machines.list());
+ipcMain.handle('machines:tools', () => machines.tools());
+ipcMain.handle('machines:install', (_e, tool) => (['multipass', 'vagrant', 'virtualbox', 'vmwareUtility'].includes(tool) ? machines.install(tool) : { ok: false }));
+ipcMain.handle('machines:create', (_e, o = {}) => machines.create({
+  os: MACHINE_OPTS.os.includes(o.os) ? o.os : 'ubuntu', provider: MACHINE_OPTS.provider.includes(o.provider) ? o.provider : 'multipass',
+  disposable: o.disposable !== false, nordvpn: !!o.nordvpn, purpose: 'shared', name: String(o.name || '').slice(0, 60),
+  cpus: Math.min(16, Math.max(1, +o.cpus || 2)), memoryGb: Math.min(64, Math.max(1, +o.memoryGb || 2)), diskGb: Math.min(2000, Math.max(20, +o.diskGb || 40)),
+}));
+ipcMain.handle('machines:destroy', (_e, id) => machines.destroy(String(id)));
+ipcMain.handle('machines:power', (_e, { id, on }) => machines.power(String(id), !!on));
+ipcMain.handle('machines:set-options', async (_e, o = {}) => {
+  const m = settings.machines;
+  for (const k of ['mode', 'os', 'provider']) if (MACHINE_OPTS[k].includes(o[k])) m[k] = o[k];
+  for (const k of ['disposable', 'nordvpn']) if (typeof o[k] === 'boolean') m[k] = o[k];
+  if (m.provider === 'sandbox') { m.os = 'windows'; m.disposable = true; }
+  if (m.provider === 'multipass') m.os = 'ubuntu';
+  await saveSettings();
+  return publicSettings();
+});
+ipcMain.handle('machines:set-vpn', async (_e, o = {}) => {
+  const v = settings.machineVpn;
+  if (typeof o.token === 'string' && o.token) v.tokenEnc = encryptPassword(o.token.trim());
+  if (typeof o.serviceUser === 'string' && o.serviceUser) v.serviceUserEnc = encryptPassword(o.serviceUser.trim());
+  if (typeof o.servicePass === 'string' && o.servicePass) v.servicePassEnc = encryptPassword(o.servicePass);
+  if (typeof o.country === 'string') v.country = o.country.replace(/[^A-Za-z_ ]/g, '').slice(0, 40);
+  if (o.clear) Object.assign(v, { tokenEnc: '', serviceUserEnc: '', servicePassEnc: '' });
+  await saveSettings();
+  return publicSettings();
+});
+ipcMain.handle('machines:use', async () => { settings.engine = 'machines'; await saveSettings(); await startEngine(); return publicSettings(); });
+
 // Shared automation, RSS, search and torrent tools (same channels as the hosted server).
 ipcMain.handle('core', async (_e, channel, args = []) => {
   const fn = automation?.handlers()[channel];
@@ -361,6 +405,9 @@ app.whenReady().then(async () => {
   await loadSettings();
   if (settings.magnetHandler && !SMOKE) registerMagnetHandler();
   createWindow();
+  machines = new MachineManager({ dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e), getSavePath: () => settings.savePath,
+    getVpn: () => ({ token: dec(settings.machineVpn.tokenEnc), serviceUser: dec(settings.machineVpn.serviceUserEnc), servicePass: dec(settings.machineVpn.servicePassEnc), country: settings.machineVpn.country }) });
+  await machines.load();
   await startEngine();
   automation = new Automation({ getEngine: () => engine, getSettings: () => settings, saveSettings, dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e) });
   await automation.start();
@@ -369,7 +416,7 @@ app.whenReady().then(async () => {
   handleArgv(process.argv);
   if (process.env.MQB_SMOKE_MAGNET) deliver({ kind: 'magnet', uri: process.env.MQB_SMOKE_MAGNET, parsed: parseMagnet(process.env.MQB_SMOKE_MAGNET) });
 });
-app.on('before-quit', () => { app.isQuitting = true; automation?.stop(); });
+app.on('before-quit', () => { app.isQuitting = true; automation?.stop(); machines?.stop(); });
 app.on('window-all-closed', async () => {
   await engine?.stop().catch(() => {});
   app.quit();
