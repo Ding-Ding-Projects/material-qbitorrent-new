@@ -155,6 +155,7 @@ jobs:
   # Boots the finished appliance image in a VM (BIOS and UEFI) and checks that the web app and FTP
   # come up on their own. Runs beside the release and does not hold it back.
   appliance-boot:
+    name: appliance-boot (${{ matrix.firmware }}, ${{ matrix.variant }})
     needs: appliance
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -162,6 +163,7 @@ jobs:
       fail-fast: false
       matrix:
         firmware: [bios, uefi]
+        variant: [vpn, plain]
     steps:
       - uses: actions/download-artifact@v4
         with: { name: appliance, path: img }
@@ -171,7 +173,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf >/dev/null
           ls -l /dev/kvm
-      - name: Boot the appliance (${{ matrix.firmware }})
+      - name: Boot the appliance (${{ matrix.firmware }}, ${{ matrix.variant }})
         run: |
           cp img/material-qbittorrent-appliance.qcow2 disk.qcow2
           qemu-img resize disk.qcow2 24G
@@ -180,6 +182,7 @@ jobs:
           qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 $FW \
             -drive file=disk.qcow2,if=virtio \
             -netdev user,id=n0,hostfwd=tcp:127.0.0.1:8080-:8080,hostfwd=tcp:127.0.0.1:2121-:2121 -device virtio-net-pci,netdev=n0 \
+            $( [ "${{ matrix.variant }}" = plain ] && echo "-fw_cfg name=opt/mqb/novpn,string=1" ) \
             -display none -serial file:serial.log -daemonize -pidfile qemu.pid
           start=$(date +%s)
           until curl -fsS -m 5 http://127.0.0.1:8080/healthz > health.json 2>/dev/null; do
@@ -196,7 +199,7 @@ jobs:
           echo "--- end of console ---"; tail -n 40 serial.log || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "appliance-boot-${{ matrix.firmware }}", path: serial.log, if-no-files-found: ignore }
+        with: { name: "appliance-boot-${{ matrix.firmware }}-${{ matrix.variant }}", path: serial.log, if-no-files-found: ignore }
 
   release:
     needs: [meta, images, desktop, appliance]

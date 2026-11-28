@@ -3,9 +3,14 @@
 # sidecar runs by default (sign in from Settings > VPN in the web UI); creating
 # /opt/material-qbittorrent/vpn-disabled runs the plain variant instead.
 set -eu
+modprobe qemu_fw_cfg 2>/dev/null || true
 cd /opt/material-qbittorrent
 if [ -f images.tar.gz ]; then gunzip -c images.tar.gz | docker load && rm -f images.tar.gz; fi
 IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')
 export MQB_PUBLIC_HOST="${IP:-}" MQB_DOWNLOADS_DIR=/opt/material-qbittorrent/downloads
+# A VM can also ask for the plain variant through QEMU's firmware config (used by the boot test).
+if [ -r /sys/firmware/qemu_fw_cfg/by_name/opt/mqb/novpn/raw ]; then touch vpn-disabled; fi
 if [ -f vpn-disabled ]; then F=compose.yaml; else F=compose.vpn.yaml; fi
+echo "mqb: starting $F" > /dev/console 2>/dev/null || true
 docker compose -f "$F" up -d
+echo "mqb: containers started" > /dev/console 2>/dev/null || true
