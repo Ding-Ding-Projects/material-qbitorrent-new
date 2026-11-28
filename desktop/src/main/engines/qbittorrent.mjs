@@ -95,6 +95,8 @@ export class QbittorrentEngine {
       magnet: t.magnet_uri,
       error: t.state === 'error' || t.state === 'missingFiles' ? t.state : null,
       sequential: !!t.seq_dl,
+      dlLimit: t.dl_limit > 0 ? t.dl_limit : -1,
+      upLimit: t.up_limit > 0 ? t.up_limit : -1,
     }));
     for (const t of this.cache) {
       const before = this.known.get(t.id);
@@ -110,6 +112,8 @@ export class QbittorrentEngine {
     if (opts.savePath) form.savepath = opts.savePath;
     if (opts.category) form.category = opts.category;
     if (opts.paused) { form.paused = 'true'; form.stopped = 'true'; }
+    if (opts.limits?.dl > 0) form.dlLimit = String(opts.limits.dl);
+    if (opts.limits?.up > 0) form.upLimit = String(opts.limits.up);
     const fd = new FormData();
     for (const [k, v] of Object.entries(form)) fd.append(k, v);
     await this.#request('torrents/add', { method: 'POST', body: fd });
@@ -189,6 +193,14 @@ export class QbittorrentEngine {
   async setSequential(ids, on) {
     const flip = this.cache.filter((t) => ids.includes(t.id) && !!t.sequential !== on).map((t) => t.id);
     if (flip.length) await this.#request('torrents/toggleSequentialDownload', { method: 'POST', form: { hashes: flip.join('|') } });
+    await this.refresh();
+    return { ok: true };
+  }
+
+  async setTorrentLimits(ids, { dl = -1, up = -1 } = {}) {
+    const hashes = ids.join('|');
+    await this.#request('torrents/setDownloadLimit', { method: 'POST', form: { hashes, limit: String(dl > 0 ? dl : 0) } });
+    await this.#request('torrents/setUploadLimit', { method: 'POST', form: { hashes, limit: String(up > 0 ? up : 0) } });
     await this.refresh();
     return { ok: true };
   }

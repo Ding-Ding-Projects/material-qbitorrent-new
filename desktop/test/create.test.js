@@ -34,6 +34,12 @@ test('creates a torrent from a folder, seeds it, exports the .torrent', { timeou
     assert.equal(again.category, 'mine');
     assert.deepEqual(again.tags, ['a', 'b']);
     await assert.rejects(e.recheck([r.id]), /qBittorrent engine/);
+    await e.setTorrentLimits([r.id], { dl: 100 * 1024, up: 20 * 1024 });
+    const lim = e.list().find((x) => x.id === r.id);
+    assert.equal(lim.dlLimit, 100 * 1024);
+    assert.equal(lim.upLimit, 20 * 1024);
+    const tor = e.client.torrents.find((x) => x.infoHash === r.id);
+    assert.equal(tor.client.throttleGroups.down.getRate?.() ?? tor.client.throttleGroups.down.rate, 100 * 1024);
   } finally {
     await e.stop();
   }

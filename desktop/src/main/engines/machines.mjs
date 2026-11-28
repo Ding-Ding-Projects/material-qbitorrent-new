@@ -121,6 +121,7 @@ export class MachinesEngine {
   remove(ids, del) { return this.#each(ids, (e, l) => e.remove(l, del)); }
   setCategory(ids, c) { return this.#each(ids, (e, l) => e.setCategory(l, c)); }
   setTags(ids, t) { return this.#each(ids, (e, l) => e.setTags(l, t)); }
+  setTorrentLimits(ids, l) { return this.#each(ids, (e, x) => e.setTorrentLimits(x, l)); }
   setSequential(ids, on) { return this.#each(ids, (e, l) => e.setSequential(l, on)); }
   recheck(ids) { return this.#each(ids, (e, l) => e.recheck(l)); }
   reannounce(ids) { return this.#each(ids, (e, l) => e.reannounce(l)); }

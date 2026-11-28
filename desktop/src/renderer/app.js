@@ -177,7 +177,7 @@ function renderList(animate) {
       const cls = t.state === 'error' ? 'err' : t.progress >= 1 ? (t.state === 'seeding' ? 'seed' : 'done') : '';
       const active = t.dlspeed > 0 || t.state === 'metadata' ? 'active' : '';
       return `<button class="row ${animate || !lastIds.has(t.id) ? 'enter' : ''}" role="option" data-id="${t.id}" aria-selected="${S.selected.has(t.id)}">
-        <span class="ico">${icon(stateIcon(t))}</span>
+        <span class="ico" style="--p:${t.progress.toFixed(4)};--ring:${t.state === 'error' ? 'var(--err)' : t.progress >= 1 ? (t.state === 'seeding' ? 'var(--up)' : 'var(--ok)') : 'var(--accent)'}" aria-hidden="true">${icon(stateIcon(t))}</span>
         <span style="min-width:0"><span class="name">${esc(t.name)}</span>
           <span class="sub"><span class="state ${t.state}">${esc(t.state)}</span><span>${pct(t.progress)}</span><span>${t.peers} peers</span>${t.category ? `<span>${esc(t.category)}</span>` : ''}${GOALS[t.id] ? `<span class="state ${GOALS[t.id].reached ? 'seeding' : 'metadata'}">${GOALS[t.id].reached ? `Paused at ${goalText(GOALS[t.id])}` : `Goal ${goalText(GOALS[t.id])}`}</span>` : ''}</span>
           <span class="bar ${cls} ${active}"><i style="width:${(t.progress * 100).toFixed(2)}%"></i></span></span>
@@ -245,6 +245,8 @@ async function renderDetails(reload) {
       <button class="btn" data-act="copyMagnet">${icon(I.magnet)}Copy magnet</button><button class="btn" data-act="openFolder">${icon(I.folder)}Folder</button><button class="btn danger" data-act="remove">${icon(I.trash)}Remove</button></div>
       <div class="setting" style="padding:8px 0;border:0"><span class="lbl">Download goal</span><p class="help">${GOALS[t.id]?.reached ? `Paused at its goal of ${goalText(GOALS[t.id])}. Press Resume to finish the rest.` : GOALS[t.id] ? `Pauses at ${goalText(GOALS[t.id])}, keeping everything downloaded.` : t.progress >= 1 ? 'Finished.' : 'Download everything, or stop part-way and finish later.'}</p>
         <div class="ctl" style="flex-wrap:wrap"><div class="seg" id="d-goal" role="group" aria-label="Download goal">${[['none', 'All'], ['percent', '%'], ['bytes', 'GB']].map(([g, l]) => `<button data-dg="${g}" aria-pressed="${(GOALS[t.id]?.type || 'none') === g}">${l}</button>`).join('')}</div><label class="sr-only" for="d-goal-v">Goal amount</label><input class="field" id="d-goal-v" type="number" min="0.5" step="0.5" style="min-width:90px;width:100px" value="${GOALS[t.id] ? (GOALS[t.id].type === 'percent' ? GOALS[t.id].value : +(GOALS[t.id].value / 1073741824).toFixed(2)) : ''}" ${GOALS[t.id] ? '' : 'hidden'}><button class="btn" id="d-goal-set" ${GOALS[t.id] ? '' : 'hidden'}>Set</button></div></div>
+      <div class="setting" style="padding:8px 0;border:0"><span class="lbl">Speed limit for this torrent</span><p class="help">${t.dlLimit > 0 || t.upLimit > 0 ? `Now ↓ ${t.dlLimit > 0 ? speed(t.dlLimit) : 'no limit'} · ↑ ${t.upLimit > 0 ? speed(t.upLimit) : 'no limit'}` : 'No limit of its own.'}</p>
+        <div class="ctl"><label class="sr-only" for="d-dl">Download KB/s</label><input class="field" id="d-dl" type="number" min="0" placeholder="↓ KB/s" value="${t.dlLimit > 0 ? Math.round(t.dlLimit / 1024) : ''}" style="min-width:0;width:100px"><label class="sr-only" for="d-up">Upload KB/s</label><input class="field" id="d-up" type="number" min="0" placeholder="↑ KB/s" value="${t.upLimit > 0 ? Math.round(t.upLimit / 1024) : ''}" style="min-width:0;width:100px"><button class="btn" id="d-lim-set">Set</button></div></div>
       <dl class="kv"><dt>Progress</dt><dd>${pct(t.progress)} · ${bytes(t.size * t.progress)} of ${bytes(t.size)}</dd><dt>Left</dt><dd>${bytes(Math.max(0, t.size * (1 - t.progress)))}</dd><dt>Speed</dt><dd>↓ ${speed(t.dlspeed)} · ↑ ${speed(t.upspeed)}</dd><dt>Time left</dt><dd>${t.progress >= 1 ? 'done' : eta(t.eta)}</dd><dt>Peers</dt><dd>${t.peers}</dd><dt>State</dt><dd>${esc(t.state)}</dd></dl>
       <div class="setting" style="padding:8px 0;border:0"><label for="d-cat">Category</label><p class="help">Group torrents in the side rail.</p><div class="ctl"><input class="field" id="d-cat" list="cat-list" style="min-width:150px" value="${esc(t.category)}"><datalist id="cat-list">${[...new Set(S.torrents.map((x) => x.category).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div></div>
       <div><span style="font-weight:600">Tags</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${t.tags.map((g) => `<span class="tagchip">${esc(g)}<button data-rmtag="${esc(g)}" aria-label="Remove tag ${esc(g)}">×</button></span>`).join('')}<input class="field" id="d-tag" placeholder="Add tag" style="min-width:110px;height:30px"></div></div>
@@ -282,6 +284,10 @@ $('#details').addEventListener('click', (e) => {
     $('#d-goal-v').hidden = $('#d-goal-set').hidden = false;
     $('#d-goal-v').value = dg.dataset.dg === 'percent' ? 50 : 10;
     return $('#d-goal-v').focus();
+  }
+  if (e.target.id === 'd-lim-set') {
+    const dl = (+$('#d-dl').value || 0) * 1024; const up = (+$('#d-up').value || 0) * 1024;
+    return api.call('torrents:limits', { ids: selectedIds(), dl, up }).then((r) => { notify(r?.ok === false ? 'bad' : 'ok', r?.ok === false ? 'Limit not set' : 'Speed limit set', r?.error || (dl || up ? `${dl ? `↓ ${dl / 1024} KB/s ` : ''}${up ? `↑ ${up / 1024} KB/s` : ''}` : 'No limit')); refresh(); });
   }
   if (e.target.id === 'd-goal-set') {
     const type = $('#d-goal [aria-pressed="true"]').dataset.dg;
@@ -405,6 +411,7 @@ function openAdd(text) {
   $('#add-magnet').value = text || '';
   $('#add-path').value = S.settings?.savePath || '';
   $('#add-paused').checked = !!S.settings?.addPaused;
+  $('#add-dl').value = ''; $('#add-up').value = '';
   $('#add-scrim').hidden = false;
   renderParse();
   setTimeout(() => $('#add-magnet').focus(), 30);
@@ -425,9 +432,10 @@ $('#add-form').addEventListener('submit', async (e) => {
   const m = renderParse();
   if (!m) return;
   $('#add-submit').disabled = true;
+  const limits = { dl: (+$('#add-dl').value || 0) * 1024, up: (+$('#add-up').value || 0) * 1024 };
   const r = m.url
-    ? await api.call('torrents:add-url', { url: m.url, savePath: $('#add-path').value, paused: $('#add-paused').checked })
-    : await api.torrents.addMagnet({ uri: m.uri, savePath: $('#add-path').value, paused: $('#add-paused').checked });
+    ? await api.call('torrents:add-url', { url: m.url, savePath: $('#add-path').value, paused: $('#add-paused').checked, limits })
+    : await api.torrents.addMagnet({ uri: m.uri, savePath: $('#add-path').value, paused: $('#add-paused').checked, limits });
   if (r.ok) {
     const goal = goalFromAdd();
     const id = m.infoHash || r.id;
@@ -437,7 +445,7 @@ $('#add-form').addEventListener('submit', async (e) => {
       await loadGoals();
     }
     closeAdd();
-    notify('ok', 'Torrent added', `${m.name || m.infoHash || m.url}${goal ? ` · stops at ${goalText(goal)}` : ''}`);
+    notify('ok', 'Torrent added', `${m.name || m.infoHash || m.url}${goal ? ` · stops at ${goalText(goal)}` : ''}${limits.dl || limits.up ? ` · capped ${limits.dl ? `↓${limits.dl / 1024} KB/s ` : ''}${limits.up ? `↑${limits.up / 1024} KB/s` : ''}` : ''}`);
     refresh();
   }
   else { notify('bad', 'Could not add the torrent', r.error); $('#add-submit').disabled = false; }
@@ -551,6 +559,39 @@ addEventListener('keydown', (e) => {
   else if (k === 'enter') actions.openFolder();
 });
 
+// ---------- ripple on press ----------
+addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('.btn, .chip, .iconbtn, .tab, .rail button, .seg button');
+  if (!b || !document.documentElement.classList.contains('motion')) return;
+  const r = b.getBoundingClientRect();
+  const d = Math.max(r.width, r.height);
+  const s2 = document.createElement('span');
+  s2.className = 'ripple';
+  Object.assign(s2.style, { width: `${d}px`, height: `${d}px`, left: `${e.clientX - r.left - d / 2}px`, top: `${e.clientY - r.top - d / 2}px` });
+  b.appendChild(s2);
+  setTimeout(() => s2.remove(), 600);
+});
+
+// ---------- page headers ----------
+const PAGE_HEADS = {
+  machines: ['Download machines', 'Every torrent in its own machine. Only finished files reach you.', 'M3 4h18v12H3zM8 20h8M12 16v4'],
+  activity: ['Activity', 'Live speeds and what your session has done.', 'M3 12h4l3-8 4 16 3-8h4'],
+  rss: ['RSS', 'Follow feeds and let rules download new items.', 'M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16'],
+  searchv: ['Search', 'Search with qBittorrent plugins.', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14m9 16-3.5-3.5'],
+  log: ['Log', 'What the app did, and why.', 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'],
+  help: ['Help', 'Keyboard, how it works, what is new, and a guided tour.', 'M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18'],
+  settings: ['Settings', 'Every option explains itself.', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M4 12h2M18 12h2M12 4v2M12 18v2'],
+};
+for (const [view, [t, sub, d]] of Object.entries(PAGE_HEADS)) {
+  const wrap = document.querySelector(`#view-${view} .wrap`);
+  if (!wrap || wrap.parentElement.querySelector('.pagehead')) continue;
+  const h = document.createElement('header');
+  h.className = 'pagehead';
+  h.innerHTML = `<span class="tile" aria-hidden="true">${icon(d)}</span><div><h1>${esc(t)}</h1><p>${esc(sub)}</p></div>`;
+  wrap.parentElement.insertBefore(h, wrap);
+  h.style.maxWidth = '1100px'; h.style.marginInline = 'auto'; h.style.width = '100%';
+}
+
 // ---------- toolbar ----------
 $('#btn-add').onclick = actions.add;
 $('#btn-create').onclick = () => actions.create();
@@ -589,6 +630,9 @@ const VIEWS = ['transfers', 'machines', 'activity', 'rss', 'searchv', 'log', 'he
 let MC = null;
 let F = null;
 function switchView(name) {
+  switchViewNow(name);
+}
+function switchViewNow(name) {
   if (closedTabs?.includes(name)) { closedTabs = closedTabs.filter((x) => x !== name); drawTabs(); }
   document.querySelectorAll('.tab[data-view]').forEach((t) => t.setAttribute('aria-selected', t.dataset.view === name));
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));

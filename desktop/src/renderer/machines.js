@@ -26,12 +26,12 @@ export function setupMachines({ api, notify, $ }) {
     <section class="hero-card card">
       <div class="hero-art" aria-hidden="true"><span class="vm v1"></span><span class="vm v2"></span><span class="vm v3"></span><span class="pipe"></span><span class="folder"></span></div>
       <div><span class="state ${using ? 'seeding' : 'paused'}">${using ? 'On for new torrents' : 'Off'}</span>
-      <h2 style="font-size:34px;margin-top:8px">Download machines</h2>
+      <h2 style="font-size:34px;margin-top:8px">Keep torrents off your computer</h2>
       <p style="max-width:640px">Every torrent can run inside its own throwaway Ubuntu or Windows download machine, or share one you keep. Your computer only ever receives the finished files, copied into <b>${esc(s.savePath)}</b>. Everything is set up for you, NordVPN included if you want it.</p>
       <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap">${using ? '<button class="btn" id="mc-off">Turn off</button>' : '<button class="btn primary" id="mc-on" style="height:52px;padding:0 26px">Use download machines</button>'}<button class="btn" id="mc-new">Create a download machine now</button></div></div>
     </section>
     <div class="card"><h2>How download machines are used</h2><p>Changes apply to the next torrent you add.</p>
-      <div class="setting"><span class="lbl">Download machines per download</span><p class="help">One per download keeps every torrent apart. One shared download machine is faster for many small downloads.</p><div class="ctl">${seg('mc-mode', o.mode, [['per-download', 'One per download'], ['shared', 'One shared download machine']])}</div></div>
+      <div class="setting"><span class="lbl">One machine or many</span><p class="help">One per download keeps every torrent apart. One shared download machine is faster for many small downloads.</p><div class="ctl">${seg('mc-mode', o.mode, [['per-download', 'One per download'], ['shared', 'One shared download machine']])}</div></div>
       <div class="setting"><span class="lbl">System</span><p class="help">The operating system inside the download machine.</p><div class="ctl">${seg('mc-os', o.os, [['ubuntu', 'Ubuntu'], ['windows', 'Windows 11', o.provider === 'multipass' ? 'Multipass makes Ubuntu download machines' : '']])}</div></div>
       <div class="setting"><span class="lbl">After the download</span><p class="help">Disposable download machines delete themselves once the files are copied out.</p><div class="ctl">${seg('mc-keep', o.disposable ? 'dispose' : 'keep', [['dispose', 'Delete it'], ['keep', 'Keep it', o.provider === 'sandbox' ? 'Windows Sandbox is always wiped' : '']])}</div></div>
       <div class="setting"><span class="lbl">NordVPN inside the download machine</span><p class="help">Installs NordVPN, connects to a P2P server and turns on its kill switch.</p><div class="ctl">${sw('mc-vpn', o.nordvpn, 'NordVPN inside the download machine')}</div></div>

@@ -200,11 +200,11 @@ const handlers = {
   'engine:test-qbt': async (o = {}) => { try { return await testQbittorrent({ url: o.url, username: o.username, password: o.password || (await decrypt(settings.qbt.passwordEnc)) }); } catch (e) { return { ok: false, error: e.message }; } },
   'engine:restart': () => startEngine(),
   'torrents:list': () => ({ torrents: engine?.list() ?? [], stats: engine?.stats() ?? { dl: 0, up: 0, dhtNodes: 0 }, engine: { ok: !!engine, kind: engine?.kind ?? settings.engine, ...engineInfo } }),
-  'torrents:add-magnet': async ({ uri, savePath, paused, category } = {}) => {
+  'torrents:add-magnet': async ({ uri, savePath, paused, category, limits } = {}) => {
     const p = parseMagnet(uri);
     if (!p.ok) return { ok: false, error: p.error };
     if (!engine) return { ok: false, error: 'The engine is not running.' };
-    try { return { ok: true, ...(await engine.addMagnet(p.uri, { savePath: savePath || settings.savePath, paused: paused ?? settings.addPaused, category })) }; }
+    try { return { ok: true, ...(await engine.addMagnet(p.uri, { savePath: savePath || settings.savePath, paused: paused ?? settings.addPaused, category, limits: (l => (l && (+l.dl > 0 || +l.up > 0) ? { dl: +l.dl > 0 ? Math.round(+l.dl) : -1, up: +l.up > 0 ? Math.round(+l.up) : -1 } : undefined))(limits) })) }; }
     catch (e) { return { ok: false, error: e.message }; }
   },
   'torrents:pause': (ids) => engine?.pause(okIds(ids)),

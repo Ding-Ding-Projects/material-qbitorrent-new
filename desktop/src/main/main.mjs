@@ -305,12 +305,12 @@ ipcMain.handle('engine:test-qbt', async (_e, opts) => {
 });
 ipcMain.handle('engine:restart', () => startEngine());
 ipcMain.handle('torrents:list', () => ({ torrents: engine?.list() ?? [], stats: engine?.stats() ?? { dl: 0, up: 0, dhtNodes: 0 }, engine: { ok: !!engine, kind: engine?.kind ?? settings.engine, ...engineInfo } }));
-ipcMain.handle('torrents:add-magnet', async (_e, { uri, savePath, paused, category }) => {
+ipcMain.handle('torrents:add-magnet', async (_e, { uri, savePath, paused, category, limits }) => {
   const parsed = parseMagnet(uri);
   if (!parsed.ok) return { ok: false, error: parsed.error };
   if (!engine) return { ok: false, error: 'The engine is not running. Open Settings > Engine.' };
   try {
-    const r = await engine.addMagnet(parsed.uri, { savePath: savePath || settings.savePath, paused: paused ?? settings.addPaused, category });
+    const r = await engine.addMagnet(parsed.uri, { savePath: savePath || settings.savePath, paused: paused ?? settings.addPaused, category, limits: (l => (l && (+l.dl > 0 || +l.up > 0) ? { dl: +l.dl > 0 ? Math.round(+l.dl) : -1, up: +l.up > 0 ? Math.round(+l.up) : -1 } : undefined))(limits) });
     return { ok: true, ...r };
   } catch (err) {
     return { ok: false, error: err.message };

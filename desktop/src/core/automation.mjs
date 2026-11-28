@@ -564,10 +564,16 @@ export class Automation {
       },
       'rss:remove-rule': async ({ name } = {}) => { const c = this.cfg.rss; c.rules = c.rules.filter((r) => r.name !== name); await this.saveSettings(); return { ok: true }; },
       'rss:download': async ({ link } = {}) => { try { await this.addLink(link, { savePath: this.getSettings().savePath }); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } },
-      'torrents:add-url': async ({ url, savePath, paused } = {}) => { try { await this.addLink(String(url || '').trim(), { savePath: savePath || this.getSettings().savePath, paused }); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } },
+      'torrents:add-url': async ({ url, savePath, paused, limits } = {}) => { try { const r = await this.addLink(String(url || '').trim(), { savePath: savePath || this.getSettings().savePath, paused, limits: limits && (+limits.dl > 0 || +limits.up > 0) ? { dl: +limits.dl > 0 ? Math.round(+limits.dl) : -1, up: +limits.up > 0 ? Math.round(+limits.up) : -1 } : undefined }); return { ok: true, id: r?.id }; } catch (e) { return { ok: false, error: e.message }; } },
       'torrents:file-priority': async ({ id, index, priority } = {}) => E().setFilePriority(ids(id)[0], +index, +priority),
       'torrents:set-category': async ({ ids: list, category } = {}) => E().setCategory(ids(list), String(category || '')),
       'torrents:set-tags': async ({ ids: list, tags } = {}) => E().setTags(ids(list), (Array.isArray(tags) ? tags : []).map(String).filter(Boolean)),
+      'torrents:limits': async ({ ids: list, dl = -1, up = -1 } = {}) => {
+        const n = (v) => (+v > 0 ? Math.round(+v) : -1);
+        const e = E();
+        if (!e.setTorrentLimits) return { ok: false, error: 'This engine cannot limit single torrents.' };
+        return e.setTorrentLimits(ids(list), { dl: n(dl), up: n(up) });
+      },
       'torrents:sequential': async ({ ids: list, on } = {}) => E().setSequential(ids(list), !!on),
       'torrents:recheck': async ({ ids: list } = {}) => E().recheck(ids(list)),
       'torrents:reannounce': async ({ ids: list } = {}) => E().reannounce(ids(list)),

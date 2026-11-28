@@ -3,6 +3,8 @@
 // links resolve without any external service.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+const { ThrottleGroup } = createRequire(import.meta.url)('speed-limiter');
 
 const STATE_FILE = 'builtin-session.json';
 
@@ -47,7 +49,7 @@ export class BuiltinEngine {
       const raw = await fs.readFile(path.join(this.dataDir, STATE_FILE), 'utf8');
       const saved = JSON.parse(raw);
       for (const item of saved.torrents ?? []) {
-        await this.addMagnet(item.magnet, { savePath: item.savePath, paused: item.paused, addedOn: item.addedOn, category: item.category, tags: item.tags, restoring: true });
+        await this.addMagnet(item.magnet, { savePath: item.savePath, paused: item.paused, addedOn: item.addedOn, category: item.category, tags: item.tags, limits: item.limits, restoring: true });
       }
       if (saved.limits) this.setLimits(saved.limits);
     } catch {
@@ -96,11 +98,13 @@ export class BuiltinEngine {
         addedOn: opts.addedOn ?? Date.now(),
         category: opts.category ?? '',
         tags: opts.tags ?? [],
+        limits: opts.limits ?? null,
       };
       const finish = () => {
         this.meta.set(torrent.infoHash, meta);
         this.#wire(torrent, meta);
         if (opts.paused) torrent.pause();
+        if (opts.limits && (opts.limits.dl > 0 || opts.limits.up > 0)) { meta.limits = opts.limits; this.#applyTorrentLimits(torrent, opts.limits); }
         if (!opts.restoring) this.#save().catch(() => {});
         resolve({ id: torrent.infoHash });
       };
@@ -152,6 +156,7 @@ export class BuiltinEngine {
     this.limits = { dl, up };
     this.client?.throttleDownload?.(dl > 0 ? dl : -1);
     this.client?.throttleUpload?.(up > 0 ? up : -1);
+    for (const t of this.client?.torrents || []) { const m = this.meta.get(t.infoHash); if (m?.limits) this.#applyTorrentLimits(t, m.limits); }
     this.#save().catch(() => {});
   }
 
@@ -183,6 +188,8 @@ export class BuiltinEngine {
           magnet: t.magnetURI || m.magnet,
           error: t.__error ?? null,
           sequential: !!m.sequential,
+          dlLimit: m.limits?.dl > 0 ? m.limits.dl : -1,
+          upLimit: m.limits?.up > 0 ? m.limits.up : -1,
         };
       });
   }
@@ -238,6 +245,36 @@ export class BuiltinEngine {
     }
     await this.#save();
     return { ok: true };
+  }
+
+  /**
+   * Per-torrent speed caps. Connections the torrent opens itself go through
+   * the torrent's own throttle; the global limit still caps the total.
+   */
+  async setTorrentLimits(ids, { dl = -1, up = -1 } = {}) {
+    for (const id of ids) {
+      const t = this.#find(id);
+      const m = this.meta.get(id);
+      if (m) m.limits = { dl, up };
+      if (t) this.#applyTorrentLimits(t, { dl, up });
+    }
+    await this.#save();
+    return { ok: true };
+  }
+
+  #applyTorrentLimits(t, { dl = -1, up = -1 }) {
+    const g = (t.__mqbGroups ||= { down: new ThrottleGroup({ rate: 0, enabled: false }), up: new ThrottleGroup({ rate: 0, enabled: false }) });
+    const glob = this.limits;
+    const eff = (own, all) => { const v = [own, all].map(Number).filter((x) => x > 0); return v.length ? Math.min(...v) : -1; };
+    const d = eff(dl, glob.dl); const u = eff(up, glob.up);
+    g.down.setEnabled(d > 0); if (d > 0) g.down.setRate(d);
+    g.up.setEnabled(u > 0); if (u > 0) g.up.setRate(u);
+    if (!t.__mqbClientProxy && (dl > 0 || up > 0)) {
+      // The torrent reads client.throttleGroups when it opens connections.
+      const real = t.client;
+      t.__mqbClientProxy = Object.create(real, { throttleGroups: { get: () => g } });
+      t.client = t.__mqbClientProxy;
+    }
   }
 
   async recheck() {
