@@ -70,6 +70,8 @@ virt-customize -a "$WORK/base.qcow2" \
   --run-command 'chmod +x /usr/local/bin/mqb-start /usr/local/bin/mqb-banner /usr/local/bin/mqb-grow' \
   --run-command 'systemctl enable docker material-qbittorrent mqb-banner mqb-grow' \
   --run-command 'systemctl disable ssh.service ssh.socket 2>/dev/null || true' \
+  --copy-in "$HERE/files/80-mqb-dhcp.network:/etc/systemd/network" \
+  --run-command 'systemctl enable systemd-networkd systemd-resolved 2>/dev/null || true; touch /etc/cloud/cloud-init.disabled; mkdir -p /etc/systemd/system/systemd-networkd-wait-online.service.d && printf "[Service]\nExecStart=\nExecStart=/lib/systemd/systemd-networkd-wait-online --any --timeout=60\n" > /etc/systemd/system/systemd-networkd-wait-online.service.d/any.conf' \
   --run-command 'echo "Material qBittorrent appliance. Open the address shown on the console in a browser." > /etc/motd' \
   --root-password disabled
 

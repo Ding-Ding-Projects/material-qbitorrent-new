@@ -7,7 +7,10 @@ REPORTS=0
 UNHEALTHY=0
 while true; do
   IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')
-  if curl -fsS -m 3 http://127.0.0.1:8080/healthz >/dev/null 2>&1; then H="healthy"; UNHEALTHY=0; else H="starting"; UNHEALTHY=$((UNHEALTHY + 1)); fi
+  if curl -fsS -m 3 http://127.0.0.1:8080/healthz >/dev/null 2>&1; then
+    H="healthy"; UNHEALTHY=0
+    if [ "${ANNOUNCED:-}" != "$IP" ]; then ANNOUNCED="$IP"; echo "mqb: web app healthy at http://${IP:-no-network}:8080/" > /dev/console 2>/dev/null || true; fi
+  else H="starting"; UNHEALTHY=$((UNHEALTHY + 1)); fi
   {
     echo ""
     echo "  Material qBittorrent appliance   [$H]"
@@ -20,6 +23,7 @@ while true; do
     REPORTS=$((REPORTS + 1))
     {
       echo "mqb: web app not answering yet (report $REPORTS of 5)"
+      ip -br addr 2>&1 | sed 's/^/mqb: addr /'
       systemctl is-active material-qbittorrent docker 2>&1 | sed 's/^/mqb: service /'
       docker ps -a --format 'mqb: {{.Names}} {{.Status}}' 2>&1
       for c in $(docker ps -a --format '{{.Names}}' 2>/dev/null); do

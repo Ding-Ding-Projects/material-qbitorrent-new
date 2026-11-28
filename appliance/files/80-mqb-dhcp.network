@@ -1,0 +1,12 @@
+# Get an address by DHCP on every wired network card, so the appliance works on any PC or VM
+# without cloud-init. Docker's own interfaces (veth*, docker0, br-*) are not matched.
+[Match]
+Type=ether
+Name=en* eth*
+
+[Network]
+DHCP=yes
+IPv6AcceptRA=yes
+
+[DHCPv4]
+UseDomains=yes
