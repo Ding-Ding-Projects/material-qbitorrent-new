@@ -1,8 +1,13 @@
 #!/bin/sh
-# Writes the web and FTP addresses plus health to the console login screen.
+# Writes the web and FTP addresses plus health to the console login screen. If the web app
+# is still not healthy a few minutes after boot, it also prints the container status and the
+# last log lines to the console (a few times, a minute apart), so a problem is visible on the
+# screen without needing to sign in.
+REPORTS=0
+UNHEALTHY=0
 while true; do
   IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}')
-  if curl -fsS -m 3 http://127.0.0.1:8080/healthz >/dev/null 2>&1; then H="healthy"; else H="starting"; fi
+  if curl -fsS -m 3 http://127.0.0.1:8080/healthz >/dev/null 2>&1; then H="healthy"; UNHEALTHY=0; else H="starting"; UNHEALTHY=$((UNHEALTHY + 1)); fi
   {
     echo ""
     echo "  Material qBittorrent appliance   [$H]"
@@ -10,5 +15,18 @@ while true; do
     echo "  FTP:     ftp://${IP:-no-network}:2121/   (owner account)"
     echo ""
   } > /etc/issue
+  # 18 checks x 10 s = 3 minutes without an answer; then report every 6 checks, at most 5 times.
+  if [ "$UNHEALTHY" -ge 18 ] && [ $(( UNHEALTHY % 6 )) -eq 0 ] && [ "$REPORTS" -lt 5 ]; then
+    REPORTS=$((REPORTS + 1))
+    {
+      echo "mqb: web app not answering yet (report $REPORTS of 5)"
+      systemctl is-active material-qbittorrent docker 2>&1 | sed 's/^/mqb: service /'
+      docker ps -a --format 'mqb: {{.Names}} {{.Status}}' 2>&1
+      for c in $(docker ps -a --format '{{.Names}}' 2>/dev/null); do
+        docker logs --tail 12 "$c" 2>&1 | sed "s/^/mqb: [$c] /"
+      done
+      journalctl -u material-qbittorrent --no-pager -n 8 -o cat 2>&1 | sed 's/^/mqb: [start] /'
+    } | cut -c1-300 > /dev/kmsg 2>/dev/null || true
+  fi
   sleep 10
 done
