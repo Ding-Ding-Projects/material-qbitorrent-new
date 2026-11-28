@@ -110,7 +110,7 @@ test('school wording and voice choice', () => {
   assert.equal(clamp('x', 0.5, 2, 1), 1);
 });
 
-test('the group exports the six features with the module contract', () => {
-  assert.deepEqual(group.map((f) => f.id), ['school-mode', 'language', 'funny-emoji', 'adhd-modes', 'narration', 'dim-sum']);
+test('the group exports the personal features with the module contract', () => {
+  assert.deepEqual(group.map((f) => f.id), ['school-mode', 'language', 'funny-emoji', 'adhd-modes', 'narration', 'dim-sum', 'appearance-editor', 'logo-customization']);
   for (const f of group) { assert.ok(f.title && f.icon && f.category === 'personal'); assert.equal(typeof f.settings, 'function'); assert.equal(typeof f.commands, 'function'); }
 });

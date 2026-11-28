@@ -30,7 +30,7 @@ export function attachRegexBuilder(input, { sample = () => [], onApply } = {}) {
       <label style="font-weight:600" for="rx-kind">Match</label><select class="field" id="rx-kind">${KINDS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
       <label style="font-weight:600" for="rx-words">Words</label><input class="field" id="rx-words" placeholder="ubuntu desktop">
       <div class="mono" id="rx-out" style="word-break:break-all;color:var(--muted)">(empty)</div><div id="rx-hits" style="font-size:12px;color:var(--muted)"></div>
-      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" id="rx-cancel" type="button">Cancel</button><button class="btn primary" id="rx-use" type="button">Use</button></div></div>`;
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn ghost" id="rx-cancel" type="button">Cancel</button><button class="btn" id="rx-more" type="button" title="Flags, test text, replace, explanation, code and more">Workbench</button><button class="btn primary" id="rx-use" type="button">Use</button></div></div>`;
     document.body.appendChild(pop);
     const r = btn.getBoundingClientRect();
     pop.style.left = `${Math.min(r.left, innerWidth - 370)}px`;
@@ -46,6 +46,11 @@ export function attachRegexBuilder(input, { sample = () => [], onApply } = {}) {
     };
     pop.querySelector('#rx-words').oninput = build;
     pop.querySelector('#rx-kind').onchange = build;
+    pop.querySelector('#rx-more').onclick = async () => {
+      const p = build(); pop.remove();
+      const { openWorkbench } = await import('./regex/workbench.js');
+      openWorkbench({ input, sample, onApply, initial: p, returnFocus: btn });
+    };
     pop.querySelector('#rx-cancel').onclick = () => pop.remove();
     pop.querySelector('#rx-use').onclick = () => { const p = build(); input.value = p; input.dispatchEvent(new Event('input', { bubbles: true })); onApply?.(p); pop.remove(); input.focus(); };
     pop.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') pop.remove(); });

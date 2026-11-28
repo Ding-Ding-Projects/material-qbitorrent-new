@@ -6,5 +6,7 @@ import funnyEmoji from './personal/funny-emoji.js';
 import adhdModes from './personal/adhd-modes.js';
 import narration from './personal/narration.js';
 import dimSum from './personal/dim-sum.js';
+import appearanceEditor from './look/appearance-editor.js';
+import logoCustomization from './look/logo-customization.js';
 
-export default [schoolMode, language, funnyEmoji, adhdModes, narration, dimSum];
+export default [schoolMode, language, funnyEmoji, adhdModes, narration, dimSum, appearanceEditor, logoCustomization];
