@@ -1,0 +1,10 @@
+[Unit]
+Description=Grow the Material qBittorrent system partition to fill the disk
+Before=docker.service material-qbittorrent.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/mqb-grow
+
+[Install]
+WantedBy=multi-user.target

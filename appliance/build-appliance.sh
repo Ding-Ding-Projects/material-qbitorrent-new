@@ -12,14 +12,17 @@ VPN_IMAGE=${2:?vpn image, e.g. ghcr.io/ding-ding-projects/material-qbittorrent-n
 OUT=${3:-dist-appliance}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
-BASE_URL=https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-amd64.qcow2
+# The "generic" image has Debian's standard kernel with drivers for real PCs (disks, network cards),
+# so the .img.gz also boots from a USB stick or an internal disk; "genericcloud" only has VM drivers.
+# It boots with BIOS and UEFI.
+BASE_URL=https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-generic-amd64.qcow2
 mkdir -p "$OUT"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 echo "==> Base image"
 curl -fsSL -o "$WORK/base.qcow2" "$BASE_URL"
-curl -fsSL "${BASE_URL%/*}/SHA512SUMS" | grep " debian-12-genericcloud-amd64.qcow2$" | sed "s#debian-12-genericcloud-amd64.qcow2#$WORK/base.qcow2#" | sha512sum -c -
+curl -fsSL "${BASE_URL%/*}/SHA512SUMS" | grep " debian-12-generic-amd64.qcow2$" | sed "s#debian-12-generic-amd64.qcow2#$WORK/base.qcow2#" | sha512sum -c -
 qemu-img resize "$WORK/base.qcow2" 16G
 
 echo "==> Saving container images"
@@ -62,8 +65,10 @@ virt-customize -a "$WORK/base.qcow2" \
   --copy-in "$HERE/files/mqb-start:/usr/local/bin" \
   --copy-in "$HERE/files/mqb-banner:/usr/local/bin" \
   --copy-in "$HERE/files/mqb-banner.service:/etc/systemd/system" \
-  --run-command 'chmod +x /usr/local/bin/mqb-start /usr/local/bin/mqb-banner' \
-  --run-command 'systemctl enable docker material-qbittorrent mqb-banner' \
+  --copy-in "$HERE/files/mqb-grow:/usr/local/bin" \
+  --copy-in "$HERE/files/mqb-grow.service:/etc/systemd/system" \
+  --run-command 'chmod +x /usr/local/bin/mqb-start /usr/local/bin/mqb-banner /usr/local/bin/mqb-grow' \
+  --run-command 'systemctl enable docker material-qbittorrent mqb-banner mqb-grow' \
   --run-command 'echo "Material qBittorrent appliance. Open the address shown on the console in a browser." > /etc/motd' \
   --root-password disabled
 

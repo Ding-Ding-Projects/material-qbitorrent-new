@@ -1,0 +1,10 @@
+#!/bin/sh
+# Grows the system partition to fill the disk it was written to (USB stick, SSD or a
+# larger virtual disk). Safe to run on every boot: it does nothing once the disk is full.
+set -u
+ROOT=$(findmnt -no SOURCE /) || exit 0
+DISK=$(lsblk -no PKNAME "$ROOT" 2>/dev/null | head -n1)
+PART=$(cat "/sys/class/block/$(basename "$ROOT")/partition" 2>/dev/null || echo 1)
+[ -n "$DISK" ] || exit 0
+growpart "/dev/$DISK" "$PART" >/dev/null 2>&1 || true
+resize2fs "$ROOT" >/dev/null 2>&1 || true

@@ -152,6 +152,50 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: appliance, path: dist-appliance/* }
 
+  # Boots the finished appliance image in a VM (BIOS and UEFI) and checks that the web app and FTP
+  # come up on their own. Runs beside the release and does not hold it back.
+  appliance-boot:
+    needs: appliance
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: appliance, path: img }
+      - name: Enable KVM and install QEMU
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf >/dev/null
+          ls -l /dev/kvm
+      - name: Boot the appliance (${{ matrix.firmware }})
+        run: |
+          cp img/material-qbittorrent-appliance.qcow2 disk.qcow2
+          qemu-img resize disk.qcow2 24G
+          FW=""
+          if [ "${{ matrix.firmware }}" = uefi ]; then cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd; FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd"; fi
+          qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 $FW \
+            -drive file=disk.qcow2,if=virtio \
+            -netdev user,id=n0,hostfwd=tcp:127.0.0.1:8080-:8080,hostfwd=tcp:127.0.0.1:2121-:2121 -device virtio-net-pci,netdev=n0 \
+            -display none -serial file:serial.log -daemonize -pidfile qemu.pid
+          start=$(date +%s)
+          until curl -fsS -m 5 http://127.0.0.1:8080/healthz > health.json 2>/dev/null; do
+            if [ $(( $(date +%s) - start )) -gt 1500 ]; then echo "The web app did not answer within 25 minutes" >&2; tail -n 80 serial.log; exit 1; fi
+            sleep 10
+          done
+          echo "Web app healthy after $(( $(date +%s) - start )) s: $(cat health.json)"
+          exec 3<>/dev/tcp/127.0.0.1/2121 && timeout 10 head -n1 <&3 | tee ftp.txt && grep -q '^220' ftp.txt
+          echo "FTP answered."
+      - name: Console log
+        if: always()
+        run: tail -n 60 serial.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "appliance-boot-${{ matrix.firmware }}", path: serial.log, if-no-files-found: ignore }
+
   release:
     needs: [meta, images, desktop, appliance]
     runs-on: ubuntu-latest
