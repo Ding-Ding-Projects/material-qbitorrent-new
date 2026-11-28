@@ -1,0 +1,217 @@
+// Built-in engine: WebTorrent running in the main process.
+// Works out of the box, speaks TCP/uTP/WebRTC, DHT and trackers, so magnet
+// links resolve without any external service.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const STATE_FILE = 'builtin-session.json';
+
+function stateOf(t, paused) {
+  if (t.__error) return 'error';
+  if (paused) return t.progress >= 1 ? 'completed' : 'paused';
+  if (!t.ready) return 'metadata';
+  if (t.done) return 'seeding';
+  if (t.numPeers === 0) return 'stalled';
+  return 'downloading';
+}
+
+export class BuiltinEngine {
+  constructor({ dataDir, defaultSavePath, onEvent }) {
+    this.kind = 'builtin';
+    this.label = 'Built-in engine';
+    this.dataDir = dataDir;
+    this.defaultSavePath = defaultSavePath;
+    this.onEvent = onEvent ?? (() => {});
+    this.client = null;
+    this.meta = new Map(); // infoHash -> { savePath, paused, addedOn, category, tags, magnet }
+    this.limits = { dl: -1, up: -1 };
+  }
+
+  async start() {
+    const { default: WebTorrent } = await import('webtorrent');
+    this.client = new WebTorrent({ dht: true, lsd: true, utp: true });
+    this.client.on('error', (err) => this.onEvent({ type: 'error', message: String(err?.message ?? err) }));
+    await this.#restore();
+    return { name: this.label, version: WebTorrent.VERSION ?? 'webtorrent' };
+  }
+
+  async stop() {
+    await this.#save();
+    await new Promise((resolve) => (this.client ? this.client.destroy(() => resolve()) : resolve()));
+    this.client = null;
+  }
+
+  async #restore() {
+    try {
+      const raw = await fs.readFile(path.join(this.dataDir, STATE_FILE), 'utf8');
+      const saved = JSON.parse(raw);
+      for (const item of saved.torrents ?? []) {
+        await this.addMagnet(item.magnet, { savePath: item.savePath, paused: item.paused, addedOn: item.addedOn, category: item.category, tags: item.tags, restoring: true });
+      }
+      if (saved.limits) this.setLimits(saved.limits);
+    } catch {
+      /* first run */
+    }
+  }
+
+  async #save() {
+    const torrents = [...this.meta.entries()].map(([hash, m]) => ({ hash, ...m }));
+    await fs.mkdir(this.dataDir, { recursive: true });
+    await fs.writeFile(path.join(this.dataDir, STATE_FILE), JSON.stringify({ torrents, limits: this.limits }, null, 2));
+  }
+
+  #find(id) {
+    return this.client?.torrents.find((t) => t.infoHash === id) ?? null;
+  }
+
+  #wire(torrent, meta) {
+    torrent.on('error', (err) => {
+      torrent.__error = String(err?.message ?? err);
+      this.onEvent({ type: 'torrent-error', id: torrent.infoHash, name: torrent.name, message: torrent.__error });
+    });
+    torrent.on('metadata', () => {
+      meta.magnet = torrent.magnetURI;
+      this.#save().catch(() => {});
+      this.onEvent({ type: 'metadata', id: torrent.infoHash, name: torrent.name });
+    });
+    torrent.on('done', () => this.onEvent({ type: 'finished', id: torrent.infoHash, name: torrent.name }));
+  }
+
+  async addMagnet(uri, opts = {}) {
+    if (!this.client) throw new Error('Engine is not running.');
+    const savePath = opts.savePath || this.defaultSavePath;
+    await fs.mkdir(savePath, { recursive: true });
+    return new Promise((resolve, reject) => {
+      let torrent;
+      try {
+        torrent = this.client.add(uri, { path: savePath, paused: !!opts.paused, deselect: false });
+      } catch (err) {
+        return reject(err);
+      }
+      const meta = {
+        magnet: uri,
+        savePath,
+        paused: !!opts.paused,
+        addedOn: opts.addedOn ?? Date.now(),
+        category: opts.category ?? '',
+        tags: opts.tags ?? [],
+      };
+      const finish = () => {
+        this.meta.set(torrent.infoHash, meta);
+        this.#wire(torrent, meta);
+        if (opts.paused) torrent.pause();
+        if (!opts.restoring) this.#save().catch(() => {});
+        resolve({ id: torrent.infoHash });
+      };
+      if (torrent.infoHash) finish();
+      else torrent.once('infoHash', finish);
+      torrent.once('error', (e) => reject(e));
+    });
+  }
+
+  async addTorrentFile(buffer, opts = {}) {
+    if (!this.client) throw new Error('Engine is not running.');
+    const parsed = await import('parse-torrent').then((m) => m.default(Buffer.from(buffer)));
+    const { default: toMagnetURI } = await import('parse-torrent').then((m) => ({ default: m.toMagnetURI }));
+    return this.addMagnet(toMagnetURI(parsed), opts);
+  }
+
+  pause(ids) {
+    for (const id of ids) {
+      const t = this.#find(id);
+      const m = this.meta.get(id);
+      if (t) {
+        t.pause();
+        for (const w of t.wires ?? []) w.destroy?.();
+      }
+      if (m) m.paused = true;
+    }
+    return this.#save();
+  }
+
+  resume(ids) {
+    for (const id of ids) {
+      this.#find(id)?.resume();
+      const m = this.meta.get(id);
+      if (m) m.paused = false;
+    }
+    return this.#save();
+  }
+
+  async remove(ids, deleteFiles = false) {
+    for (const id of ids) {
+      const t = this.#find(id);
+      if (t) await new Promise((r) => t.destroy({ destroyStore: deleteFiles }, () => r()));
+      this.meta.delete(id);
+    }
+    return this.#save();
+  }
+
+  setLimits({ dl = -1, up = -1 }) {
+    this.limits = { dl, up };
+    this.client?.throttleDownload?.(dl > 0 ? dl : -1);
+    this.client?.throttleUpload?.(up > 0 ? up : -1);
+    this.#save().catch(() => {});
+  }
+
+  list() {
+    if (!this.client) return [];
+    return this.client.torrents
+      .filter((t) => t.infoHash)
+      .map((t) => {
+        const m = this.meta.get(t.infoHash) ?? {};
+        const paused = !!m.paused;
+        const size = t.length || 0;
+        return {
+          id: t.infoHash,
+          name: t.name || t.infoHash,
+          size,
+          progress: t.progress || 0,
+          state: stateOf(t, paused),
+          dlspeed: paused ? 0 : t.downloadSpeed || 0,
+          upspeed: paused ? 0 : t.uploadSpeed || 0,
+          eta: !paused && t.timeRemaining && Number.isFinite(t.timeRemaining) ? Math.round(t.timeRemaining / 1000) : null,
+          ratio: t.downloaded ? t.uploaded / t.downloaded : 0,
+          peers: t.numPeers || 0,
+          downloaded: t.downloaded || 0,
+          uploaded: t.uploaded || 0,
+          savePath: m.savePath ?? t.path,
+          addedOn: m.addedOn ?? Date.now(),
+          category: m.category ?? '',
+          tags: m.tags ?? [],
+          magnet: t.magnetURI || m.magnet,
+          error: t.__error ?? null,
+        };
+      });
+  }
+
+  details(id) {
+    const t = this.#find(id);
+    if (!t) return null;
+    return {
+      files: (t.files ?? []).map((f) => ({ name: f.path, size: f.length, progress: f.progress ?? 0 })),
+      peers: (t.wires ?? []).map((w) => ({
+        address: `${w.remoteAddress ?? '?'}:${w.remotePort ?? ''}`,
+        client: w.peerExtendedHandshake?.v?.toString?.() ?? w.type ?? 'peer',
+        dl: w.downloadSpeed?.() ?? 0,
+        up: w.uploadSpeed?.() ?? 0,
+      })),
+      trackers: (t.announce ?? []).map((url) => ({ url, status: 'announced' })),
+      pieces: t.pieces?.length ?? 0,
+      pieceLength: t.pieceLength ?? 0,
+      infoHash: t.infoHash,
+      comment: t.comment ?? '',
+      created: t.created ? new Date(t.created).toISOString() : null,
+    };
+  }
+
+  stats() {
+    const c = this.client;
+    return {
+      dl: c?.downloadSpeed ?? 0,
+      up: c?.uploadSpeed ?? 0,
+      dhtNodes: c?.dht?.nodes?.count?.() ?? c?.dht?.nodes?.toArray?.().length ?? 0,
+      limits: this.limits,
+    };
+  }
+}

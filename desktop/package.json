@@ -1,0 +1,92 @@
+{
+  "name": "material-qbittorrent",
+  "productName": "Material qBittorrent",
+  "version": "0.1.0",
+  "description": "A modern desktop BitTorrent client with a Material Expressive interface, built-in engine and qBittorrent Web API support.",
+  "license": "GPL-2.0-or-later",
+  "author": "Ding-Ding-Projects",
+  "homepage": "https://github.com/Ding-Ding-Projects/material-qbitorrent-new",
+  "main": "src/main/main.mjs",
+  "type": "module",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "build": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.2.5",
+    "@fontsource/jetbrains-mono": "^5.2.5",
+    "@fontsource/space-grotesk": "^5.2.5",
+    "parse-torrent": "^11.0.24",
+    "webtorrent": "^3.0.21"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "org.dingding.materialqbittorrent",
+    "productName": "Material qBittorrent",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "assets/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "protocols": [
+      {
+        "name": "Magnet link",
+        "schemes": [
+          "magnet"
+        ]
+      }
+    ],
+    "fileAssociations": [
+      {
+        "ext": "torrent",
+        "name": "Torrent file",
+        "role": "Viewer"
+      }
+    ],
+    "win": {
+      "target": [
+        "squirrel",
+        "portable"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "squirrelWindows": {
+      "iconUrl": "https://raw.githubusercontent.com/Ding-Ding-Projects/material-qbitorrent-new/main/desktop/assets/icon.ico"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network",
+      "mimeTypes": [
+        "x-scheme-handler/magnet",
+        "application/x-bittorrent"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.utilities"
+    }
+  }
+}
