@@ -1,0 +1,22 @@
+/* Print / PDF edition: black on white, no chrome, every collapsed part expanded, link addresses shown. */
+@page { margin: 16mm 14mm; }
+html, body { background: #FFFFFF !important; color: #000000 !important; font-size: 11pt !important; filter: none !important; }
+* { animation: none !important; transition: none !important; box-shadow: none !important; text-shadow: none !important; }
+:root { --text: #000000; --muted: #333333; --bg: #FFFFFF; --surface: #FFFFFF; --high: #F2F2F2; --top: #EEEEEE; --outline: #999999; --atext: #000000; --uptext: #000000; --oktext: #000000; --accent-on: #FFFFFF; }
+.bar, .aurora, .marq, .scrim, .menu, .drawer, .toasts, .narr, .popover, .a11y-panel, .pop, .skip, .js-only, .tabrow, .menu-sheet, .lightbox,
+.shot, .ill, .illo, .frame, .stage, .gal, .toc, .tocfoot, .anchor, .atool, .cbar, .info, .dcap, .ctas, .relcard, .callout .pill, .faqbar, .docsearch, .og, .ogh, .mqb-lockbtn, [data-copy], [data-copy-from], .marqctl, #lightbox { display: none !important; }
+a { color: #000000 !important; text-decoration: underline; }
+main a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 9pt; word-break: break-all; }
+.accentword { background: none !important; color: #000000 !important; -webkit-text-fill-color: #000000; }
+.h1, .ah1, .h2 { font-size: 22pt !important; line-height: 1.15 !important; }
+.hero, .layout, .story, .demo, .dlgrid, .two, .status, .bento, .pgrid, .tgrid, .related, .fcols { display: block !important; }
+.tile, .card, .stcard, .faq, .rcard, .pc, .tool, .rel, .step, .dlmain, .demo, .callout, .cent, .prow { background: #FFFFFF !important; border: 1px solid #999999; border-radius: 6px !important; margin: 0 0 8pt; break-inside: avoid; }
+.doc section h2, .doc > section > h2 { break-before: page; }
+.doc section:first-child h2 { break-before: auto; }
+details > *:not(summary) { display: block !important; }
+details .a { display: block !important; }
+.sec { padding-top: 18pt !important; }
+.cmd, .con, .out { background: #FFFFFF !important; color: #000000 !important; border: 1px solid #999999; }
+.foot { border-top: 1px solid #999999; background: #FFFFFF !important; }
+.honest, .warnbox, .warn { background: #FFFFFF !important; border: 1px solid #000000; }
+img { max-width: 100% !important; }

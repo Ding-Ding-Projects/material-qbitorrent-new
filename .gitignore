@@ -49,3 +49,5 @@ site/demo/app/
 site/demo/shared/
 site/demo/changelog.json
 site/demo/docs.json
+# Site: the window modules the site reuses, copied from desktop/src/renderer by site/_layout.py
+site/shared-ui/
