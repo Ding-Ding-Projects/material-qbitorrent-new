@@ -62,6 +62,15 @@ function httpBridge() {
     onEngineEvent: on('engine:event'),
     onEngineStatus: on('engine:status'),
     onWindowState: () => () => {},
+    call: (channel, ...args) => call(channel)(...args),
+    createTorrent: async () => ({ ok: false, hostedPath: true }),
+    saveFile: async ({ name, base64, text, mime }) => {
+      const blob = base64 ? new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: mime || 'application/octet-stream' }) : new Blob([text ?? ''], { type: mime || 'text/plain' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name || 'export'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      return { ok: true, path: name };
+    },
+    exportSettings: call('settings:export'),
+    importSettings: call('settings:import'),
     logout: () => fetch('api/logout', { method: 'POST' }).then(() => (location.href = 'login.html')),
   };
 }

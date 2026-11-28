@@ -1,5 +1,6 @@
 // Material qBittorrent: desktop main process.
-import { app, BrowserWindow, ipcMain, dialog, shell, Notification, safeStorage, nativeTheme } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, shell, Notification, safeStorage, nativeTheme, Tray, Menu, nativeImage, powerSaveBlocker } from 'electron';
+import { Automation } from '../core/automation.mjs';
 import fs from 'node:fs/promises';
 import fssync from 'node:fs';
 import path from 'node:path';
@@ -50,6 +51,9 @@ const DEFAULTS = () => ({
   confirmDelete: true,
   notifications: true,
   magnetHandler: true,
+  preventSleep: true,
+  startWithSystem: false,
+  minimizeToTray: true,
 });
 
 async function loadSettings() {
@@ -113,6 +117,38 @@ async function startEngine() {
   }
 }
 
+// ---------- automation, tray, sleep ----------
+let automation = null;
+let tray = null;
+let sleepBlock = null;
+function updateTrayAndSleep() {
+  const list = engine?.list() ?? [];
+  const active = list.filter((t) => t.progress < 1 && t.state !== 'paused' && t.state !== 'error');
+  const st = engine?.stats() ?? { dl: 0, up: 0 };
+  const fmt = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB/s` : `${Math.round(n / 1024)} KB/s`);
+  if (tray) tray.setToolTip(`Material qBittorrent\n↓ ${fmt(st.dl)}  ↑ ${fmt(st.up)}\n${active.length} downloading`);
+  const want = settings.preventSleep && active.length > 0;
+  if (want && sleepBlock == null) sleepBlock = powerSaveBlocker.start('prevent-app-suspension');
+  if (!want && sleepBlock != null) { powerSaveBlocker.stop(sleepBlock); sleepBlock = null; }
+}
+function createTray() {
+  if (tray || SMOKE) return;
+  try {
+    tray = new Tray(nativeImage.createFromPath(path.join(here, '../../assets/icon.png')).resize({ width: 16, height: 16 }));
+    const all = () => (engine?.list() ?? []).map((t) => t.id);
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: 'Show Material qBittorrent', click: () => { win?.show(); win?.focus(); } },
+      { type: 'separator' },
+      { label: 'Resume all', click: () => engine?.resume(all()) },
+      { label: 'Pause all', click: () => engine?.pause(all()) },
+      { label: 'Alternative speed limits', type: 'checkbox', checked: !!settings.automation?.altEnabled, click: (item) => automation?.handlers()['auto:set']({ altEnabled: item.checked }) },
+      { type: 'separator' },
+      { label: 'Quit', click: () => { app.isQuitting = true; app.quit(); } },
+    ]));
+    tray.on('click', () => { if (win?.isVisible()) win.focus(); else win?.show(); });
+  } catch { tray = null; }
+}
+
 // ---------- arrivals (magnet links and .torrent files from the OS) ----------
 function deliver(item) {
   if (win) {
@@ -160,6 +196,9 @@ function createWindow() {
     },
   });
   win.once('ready-to-show', () => win.show());
+  win.on('close', (e) => {
+    if (settings.minimizeToTray && tray && !app.isQuitting) { e.preventDefault(); win.hide(); }
+  });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -211,6 +250,7 @@ ipcMain.handle('settings:set', async (_e, patch = {}) => {
     settings.appearance = { ...settings.appearance, ...patch.appearance };
     delete patch.appearance;
   }
+  if ('startWithSystem' in patch && !SMOKE) app.setLoginItemSettings({ openAtLogin: !!patch.startWithSystem });
   if ('magnetHandler' in patch) {
     if (patch.magnetHandler) registerMagnetHandler();
     else app.removeAsDefaultProtocolClient('magnet');
@@ -272,6 +312,40 @@ ipcMain.handle('torrents:remove', (_e, { ids, deleteFiles }) => engine?.remove(o
 ipcMain.handle('torrents:details', (_e, id) => (okIds([id]).length ? engine?.details(id) : null));
 ipcMain.handle('torrents:open-folder', (_e, p) => (typeof p === 'string' ? shell.openPath(p) : null));
 ipcMain.handle('shell:copy-magnet', (_e, text) => text);
+// Shared automation, RSS, search and torrent tools (same channels as the hosted server).
+ipcMain.handle('core', async (_e, channel, args = []) => {
+  const fn = automation?.handlers()[channel];
+  if (!fn) return { ok: false, error: 'Unknown action.' };
+  try { return await fn(...(Array.isArray(args) ? args : [])); } catch (err) { return { ok: false, error: err.message }; }
+});
+ipcMain.handle('torrents:create', async (_e, opts = {}) => {
+  if (!engine?.createTorrent) return { ok: false, error: 'Creating torrents needs the built-in engine.' };
+  const pick = await dialog.showOpenDialog(win, { title: 'Files or folder to share', properties: [opts.folder ? 'openDirectory' : 'openFile', ...(opts.folder ? [] : ['multiSelections'])] });
+  if (pick.canceled || !pick.filePaths.length) return { ok: false, canceled: true };
+  try {
+    const r = await engine.createTorrent(pick.filePaths, opts);
+    const save = await dialog.showSaveDialog(win, { title: 'Save the .torrent file', defaultPath: `${r.name}.torrent`, filters: [{ name: 'Torrent', extensions: ['torrent'] }] });
+    if (!save.canceled && save.filePath) await fs.writeFile(save.filePath, r.torrentFile);
+    return { ok: true, id: r.id, magnet: r.magnet, name: r.name, savedTo: save.filePath || null };
+  } catch (err) { return { ok: false, error: err.message }; }
+});
+ipcMain.handle('file:save', async (_e, { name, base64, text } = {}) => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: String(name || 'export') });
+  if (r.canceled || !r.filePath) return { ok: false, canceled: true };
+  await fs.writeFile(r.filePath, base64 ? Buffer.from(base64, 'base64') : String(text ?? ''));
+  return { ok: true, path: r.filePath };
+});
+ipcMain.handle('settings:export', () => { const { qbt, ...rest } = settings; return { ...rest, qbt: { url: qbt.url, username: qbt.username } }; });
+ipcMain.handle('settings:import', async (_e, data = {}) => {
+  if (typeof data !== 'object' || !data) return { ok: false, error: 'That is not a settings file.' };
+  const keep = settings.qbt.passwordEnc;
+  const d = DEFAULTS();
+  settings = { ...d, ...data, qbt: { ...d.qbt, ...(data.qbt || {}), passwordEnc: keep }, appearance: { ...d.appearance, ...(data.appearance || {}) }, limits: { ...d.limits, ...(data.limits || {}) } };
+  await saveSettings();
+  await startEngine();
+  automation?.restartWatch();
+  return { ok: true };
+});
 ipcMain.handle('window:control', (_e, action) => {
   if (!win) return;
   if (action === 'minimize') win.minimize();
@@ -286,9 +360,14 @@ app.whenReady().then(async () => {
   if (settings.magnetHandler && !SMOKE) registerMagnetHandler();
   createWindow();
   await startEngine();
+  automation = new Automation({ getEngine: () => engine, getSettings: () => settings, saveSettings, dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e) });
+  await automation.start();
+  createTray();
+  setInterval(updateTrayAndSleep, 2000);
   handleArgv(process.argv);
   if (process.env.MQB_SMOKE_MAGNET) deliver({ kind: 'magnet', uri: process.env.MQB_SMOKE_MAGNET, parsed: parseMagnet(process.env.MQB_SMOKE_MAGNET) });
 });
+app.on('before-quit', () => { app.isQuitting = true; automation?.stop(); });
 app.on('window-all-closed', async () => {
   await engine?.stop().catch(() => {});
   app.quit();

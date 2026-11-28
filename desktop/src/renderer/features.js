@@ -1,0 +1,265 @@
+// RSS, search, execution log, automation settings, backups, torrent creator,
+// help (changelog, docs, shortcuts) and the guided tour.
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const info = (t) => `<button class="info" type="button" aria-label="About this setting" title="${esc(t)}" data-info="${esc(t)}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16v-5m0-3h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18"/></svg></button>`;
+const sw = (id, on, label) => `<button class="switch" role="switch" id="${id}" aria-checked="${!!on}" aria-label="${esc(label)}"></button>`;
+const row = (label, help, ctl, tip = '') => `<div class="setting"><span class="lbl">${label} ${tip ? info(tip) : ''}</span><p class="help">${help}</p><div class="ctl">${ctl}</div></div>`;
+const bytes = (n) => { n = +n || 0; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return `${n.toFixed(n < 10 && i ? 1 : 0)} ${u[i]}`; };
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export function setupFeatures(ctx) {
+  const { api, notify, $ } = ctx;
+  const call = (ch, ...a) => api.call(ch, ...a);
+
+  // ---------- Automation, desktop and backup cards in Settings ----------
+  async function renderAutomationCards(host) {
+    const a = await call('auto:get');
+    const s = await api.settings.get();
+    const kb = (v) => Math.round((v || 0) / 1024);
+    const el = document.createElement('div');
+    el.innerHTML = `
+    <div class="card" id="set-auto"><h2>Automation</h2><p>Share limits, the download queue, alternative speeds and a watched folder.</p>
+      ${row('Stop seeding at ratio', '0 means no limit. For example 2 stops after uploading twice the size.', `<input class="field" style="min-width:110px" id="au-ratio" type="number" step="0.1" min="0" value="${a.maxRatio}">`, 'Like qBittorrent\'s share ratio limit.')}
+      ${row('Stop seeding after (minutes)', '0 means no limit.', `<input class="field" style="min-width:110px" id="au-mins" type="number" min="0" value="${a.maxSeedMinutes}">`)}
+      ${row('When a limit is reached', 'Pause keeps the files and the torrent. Remove keeps the files and drops the torrent.', `<div class="seg" id="au-action">${['pause', 'remove'].map((v) => `<button data-v="${v}" aria-pressed="${a.limitAction === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div>`)}
+      ${row('Download at most', 'Torrents beyond this wait in the queue. 0 means no limit.', `<input class="field" style="min-width:110px" id="au-queue" type="number" min="0" value="${a.maxActiveDownloads}"> <span>at once</span>`, 'The qBittorrent engine uses its own queue settings.')}
+      ${row('Alternative speed limits', `${a.altActive ? '<b style="color:var(--up)">Active now.</b> ' : ''}Slower limits you can switch on, or schedule.`, `${sw('au-alt', a.altEnabled, 'Alternative speed limits')}`)}
+      ${row('Alternative limits (KB/s)', 'Download / upload while alternative limits are on.', `<input class="field" style="min-width:100px" id="au-altdl" type="number" min="1" value="${kb(a.altLimits.dl)}" aria-label="Alternative download limit"><input class="field" style="min-width:100px" id="au-altup" type="number" min="1" value="${kb(a.altLimits.up)}" aria-label="Alternative upload limit">`)}
+      ${row('Schedule', `Turn alternative limits on automatically.${a.scheduleActive ? ' <b style="color:var(--up)">In the scheduled window now.</b>' : ''}`, `${sw('au-sched', a.schedule.enabled, 'Use the schedule')}<input class="field" style="min-width:110px" id="au-from" type="time" value="${esc(a.schedule.from)}" aria-label="From"><input class="field" style="min-width:110px" id="au-to" type="time" value="${esc(a.schedule.to)}" aria-label="To">`)}
+      ${row('Days', 'Days the schedule applies.', `<div class="chips" id="au-days">${DAYS.map((d, i) => `<button class="chip" data-d="${i}" aria-pressed="${a.schedule.days.includes(i)}">${d}</button>`).join('')}</div>`)}
+      ${row('Watched folder', 'Any .torrent file saved here is added automatically, then renamed to .added.', `<input class="field" id="au-watch" value="${esc(a.watchDir)}" placeholder="${api.hosted ? '/downloads/watch' : 'Choose a folder'}">${api.hosted ? '' : '<button class="btn" id="au-watch-browse">Browse</button>'}`)}
+      <footer style="justify-content:flex-start"><button class="btn primary" id="au-save">Save automation</button></footer>
+    </div>
+    ${api.hosted ? '' : `<div class="card"><h2>This computer</h2><p>How the app behaves on your desktop.</p>
+      ${row('Keep the computer awake while downloading', 'Stops sleep only while something is downloading.', sw('dk-sleep', s.preventSleep, 'Keep awake while downloading'))}
+      ${row('Start with the system', 'Opens the app when you sign in to your computer.', sw('dk-login', s.startWithSystem, 'Start with the system'))}
+      ${row('Close to the tray', 'Closing the window keeps downloads running in the tray. Quit from the tray menu.', sw('dk-tray', s.minimizeToTray, 'Close to the tray'))}
+    </div>`}
+    <div class="card"><h2>Backup</h2><p>Move your settings to another computer or keep a copy. Passwords are never included.</p>
+      ${row('Settings', 'Export to a JSON file, or import one.', '<button class="btn" id="bk-export">Export settings</button><button class="btn" id="bk-import">Import settings</button><input type="file" id="bk-file" accept=".json,application/json" hidden>')}
+      ${row('Torrent list', 'Export every torrent as JSON, CSV or a list of magnet links.', '<button class="btn" data-exp="json">JSON</button><button class="btn" data-exp="csv">CSV</button><button class="btn" data-exp="magnets">Magnet links</button>')}
+    </div>`;
+    host.append(...el.children);
+
+    const toggle = (id, fn) => { const b = $(`#${id}`); if (b) b.onclick = async () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); await fn(v); }; };
+    toggle('au-alt', (v) => call('auto:set', { altEnabled: v }).then(() => notify('ok', v ? 'Alternative speed limits on' : 'Alternative speed limits off', '')));
+    toggle('dk-sleep', (v) => api.settings.set({ preventSleep: v }));
+    toggle('dk-login', (v) => api.settings.set({ startWithSystem: v }));
+    toggle('dk-tray', (v) => api.settings.set({ minimizeToTray: v }));
+    $('#au-action').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) $('#au-action').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
+    $('#au-days').onclick = (e) => { const b = e.target.closest('[data-d]'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };
+    $('#au-watch-browse') && ($('#au-watch-browse').onclick = async () => { const p = await api.torrents.pickFolder(); if (p) $('#au-watch').value = p; });
+    $('#au-save').onclick = async () => {
+      const num = (id) => Math.max(0, +$(id).value || 0);
+      await call('auto:set', {
+        maxRatio: num('#au-ratio'), maxSeedMinutes: Math.round(num('#au-mins')), maxActiveDownloads: Math.round(num('#au-queue')),
+        limitAction: $('#au-action [aria-pressed="true"]').dataset.v,
+        altLimits: { dl: Math.max(1, num('#au-altdl')) * 1024, up: Math.max(1, num('#au-altup')) * 1024 },
+        schedule: { enabled: $('#au-sched').getAttribute('aria-checked') === 'true', from: $('#au-from').value, to: $('#au-to').value, days: [...document.querySelectorAll('#au-days [aria-pressed="true"]')].map((b) => +b.dataset.d) },
+        watchDir: $('#au-watch').value.trim(),
+      });
+      notify('ok', 'Automation saved', '');
+    };
+    $('#au-sched').onclick = () => { const b = $('#au-sched'); b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); };
+    $('#bk-export').onclick = async () => { const data = await api.exportSettings(); await api.saveFile({ name: 'material-qbittorrent-settings.json', text: JSON.stringify(data, null, 2), mime: 'application/json' }); notify('ok', 'Settings exported', ''); };
+    $('#bk-import').onclick = () => $('#bk-file').click();
+    $('#bk-file').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try { const r = await api.importSettings(JSON.parse(await f.text())); notify(r.ok ? 'ok' : 'bad', r.ok ? 'Settings imported' : 'Import failed', r.error || ''); ctx.rerenderSettings(); }
+      catch { notify('bad', 'Import failed', 'That file is not valid JSON.'); }
+    };
+    document.querySelectorAll('[data-exp]').forEach((b) => (b.onclick = async () => {
+      const r = await call('torrents:list-export', { format: b.dataset.exp });
+      if (!r.ok) return notify('bad', 'Export failed', r.error || '');
+      await api.saveFile({ name: `torrents.${r.ext}`, text: r.text, mime: r.mime });
+      notify('ok', 'Torrent list exported', '');
+    }));
+  }
+
+  // ---------- RSS ----------
+  let rssSel = null;
+  async function renderRss() {
+    const host = $('#rss');
+    const { config, state } = await call('rss:get');
+    const feeds = config.feeds;
+    const sel = rssSel && feeds.find((f) => f.url === rssSel) ? rssSel : feeds[0]?.url;
+    const st = sel ? state[sel] : null;
+    host.innerHTML = `
+    <div class="card"><h2>RSS feeds</h2><p>Follow feeds and download new items automatically with rules.</p>
+      <div class="row2"><label class="sr-only" for="rss-url">Feed address</label><input class="field" id="rss-url" placeholder="https://example.org/feed.xml"><button class="btn primary" id="rss-add">Add feed</button><button class="btn" id="rss-refresh">Refresh all</button></div>
+      ${row('Auto-download with rules', 'New items that match a rule are added right away.', sw('rss-auto', config.autoDownload, 'Auto-download'))}
+      ${row('Check every (minutes)', 'How often feeds are refreshed.', `<input class="field" style="min-width:100px" id="rss-every" type="number" min="5" value="${config.refreshMinutes}">`)}
+    </div>
+    <div class="grid2" style="grid-template-columns:minmax(260px,1fr) 2fr">
+      <div class="card"><h2>Feeds</h2>${feeds.length ? feeds.map((f) => `<div class="item" style="display:flex;gap:8px;align-items:center;margin-bottom:6px;${f.url === sel ? 'outline:2px solid var(--accent)' : ''}"><button class="btn ghost" style="flex:1;justify-content:flex-start;height:auto;padding:6px 8px;text-align:left" data-feed="${esc(f.url)}">${esc(f.name || f.url)}<br><small style="color:var(--muted);font-weight:400">${state[f.url]?.error ? `Error: ${esc(state[f.url].error)}` : `${state[f.url]?.items?.length ?? 0} items`}</small></button><button class="iconbtn" data-rmfeed="${esc(f.url)}" aria-label="Remove feed"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('') : '<p style="color:var(--muted)">No feeds yet. Add one above.</p>'}</div>
+      <div class="card"><h2>${esc(st?.title || 'Items')}</h2>${st?.items?.length ? st.items.slice(0, 100).map((it) => `<div class="item" style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><span style="flex:1;min-width:0"><b style="display:block;word-break:break-word">${esc(it.title)}</b><small style="color:var(--muted)">${esc(it.date)}${it.size ? ` · ${bytes(it.size)}` : ''}</small></span><button class="btn" data-dl="${esc(it.link)}">Download</button></div>`).join('') : '<p style="color:var(--muted)">Pick a feed to see its items.</p>'}</div>
+    </div>
+    <div class="card"><h2>Download rules</h2><p>Patterns are regular expressions, matched without case. Leave "must not contain" empty to skip it.</p>
+      ${config.rules.map((r) => `<div class="item" style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><span style="flex:1"><b>${esc(r.name)}</b> ${r.enabled ? '' : '<span class="state paused">off</span>'}<br><small class="mono">+ ${esc(r.mustContain || '(anything)')}${r.mustNotContain ? `  − ${esc(r.mustNotContain)}` : ''}${r.category ? ` → ${esc(r.category)}` : ''}</small></span><button class="btn" data-editrule="${esc(r.name)}">Edit</button><button class="iconbtn" data-rmrule="${esc(r.name)}" aria-label="Delete rule"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('') || '<p style="color:var(--muted)">No rules yet.</p>'}
+      <div class="grid2" style="margin-top:12px">
+        <label>Name<input class="field" id="rr-name" style="width:100%"></label><label>Must contain<input class="field mono" id="rr-must" style="width:100%" placeholder="ubuntu.*desktop"></label>
+        <label>Must not contain<input class="field mono" id="rr-not" style="width:100%" placeholder="beta|rc"></label><label>Category<input class="field" id="rr-cat" style="width:100%"></label>
+        <label>Save to (optional)<input class="field" id="rr-path" style="width:100%"></label><label class="check"><input type="checkbox" id="rr-on" checked>Enabled</label>
+      </div>
+      <p class="help" id="rr-test"></p>
+      <footer style="justify-content:flex-start"><button class="btn primary" id="rr-save">Save rule</button></footer>
+    </div>`;
+    const testRule = () => {
+      let re = null; let not = null;
+      try { re = $('#rr-must').value ? new RegExp($('#rr-must').value, 'i') : null; not = $('#rr-not').value ? new RegExp($('#rr-not').value, 'i') : null; } catch { $('#rr-test').textContent = 'That pattern is not valid.'; return; }
+      const all = Object.values(state).flatMap((s) => s.items || []);
+      const hits = all.filter((i) => (!re || re.test(i.title)) && !(not && not.test(i.title)));
+      $('#rr-test').textContent = re || not ? `Matches ${hits.length} of ${all.length} current items${hits[0] ? `, for example "${hits[0].title}"` : ''}.` : '';
+    };
+    ['#rr-must', '#rr-not'].forEach((id) => ($(id).oninput = testRule));
+    $('#rss-add').onclick = async () => { const r = await call('rss:add-feed', { url: $('#rss-url').value.trim() }); notify(r.ok ? 'ok' : 'bad', r.ok ? 'Feed added' : 'Could not add the feed', r.error || r.warning || `${r.title || ''} · ${r.items ?? 0} items`); rssSel = $('#rss-url').value.trim(); renderRss(); };
+    $('#rss-refresh').onclick = async () => { notify('info', 'Refreshing feeds…', ''); await call('rss:refresh'); renderRss(); };
+    $('#rss-auto').onclick = async () => { const b = $('#rss-auto'); const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); await call('rss:set', { autoDownload: v }); };
+    $('#rss-every').onchange = (e) => call('rss:set', { refreshMinutes: Math.max(5, +e.target.value || 30) });
+    host.querySelectorAll('[data-feed]').forEach((b) => (b.onclick = () => { rssSel = b.dataset.feed; renderRss(); }));
+    host.querySelectorAll('[data-rmfeed]').forEach((b) => (b.onclick = async () => { await call('rss:remove-feed', { url: b.dataset.rmfeed }); renderRss(); }));
+    host.querySelectorAll('[data-dl]').forEach((b) => (b.onclick = async () => { const r = await call('rss:download', { link: b.dataset.dl }); notify(r.ok ? 'ok' : 'bad', r.ok ? 'Added from RSS' : 'Could not add', r.error || ''); }));
+    host.querySelectorAll('[data-rmrule]').forEach((b) => (b.onclick = async () => { await call('rss:remove-rule', { name: b.dataset.rmrule }); renderRss(); }));
+    host.querySelectorAll('[data-editrule]').forEach((b) => (b.onclick = () => {
+      const r = config.rules.find((x) => x.name === b.dataset.editrule);
+      $('#rr-name').value = r.name; $('#rr-must').value = r.mustContain; $('#rr-not').value = r.mustNotContain; $('#rr-cat').value = r.category; $('#rr-path').value = r.savePath; $('#rr-on').checked = r.enabled; testRule();
+    }));
+    $('#rr-save').onclick = async () => {
+      const r = await call('rss:save-rule', { name: $('#rr-name').value.trim(), mustContain: $('#rr-must').value, mustNotContain: $('#rr-not').value, category: $('#rr-cat').value.trim(), savePath: $('#rr-path').value.trim(), enabled: $('#rr-on').checked });
+      notify(r.ok ? 'ok' : 'bad', r.ok ? 'Rule saved' : 'Could not save the rule', r.error || ''); if (r.ok) renderRss();
+    };
+  }
+
+  // ---------- Search (qBittorrent search plugins) ----------
+  let searchId = null; let searchTimer = null;
+  async function renderSearch() {
+    const host = $('#search-view');
+    const p = await call('search:plugins');
+    if (!p.ok) {
+      host.innerHTML = `<div class="card"><h2>Search</h2><p>${esc(p.error)}</p><footer style="justify-content:flex-start"><button class="btn primary" data-go="engine">Open engine settings</button></footer></div>`;
+      host.querySelector('[data-go]').onclick = () => ctx.openEngine();
+      return;
+    }
+    const enabled = (p.plugins || []).filter((x) => x.enabled);
+    host.innerHTML = `<div class="card"><h2>Search</h2><p>Searches with the qBittorrent search plugins you have installed (${enabled.length} enabled).</p>
+      <form class="row2" id="sr-form"><label class="sr-only" for="sr-q">Search</label><input class="field" id="sr-q" placeholder="Search torrents" style="flex:3 1 300px"><select class="field" id="sr-cat" aria-label="Category" style="min-width:150px">${['all', 'movies', 'tv', 'music', 'games', 'anime', 'software', 'pictures', 'books'].map((c) => `<option>${c}</option>`).join('')}</select><button class="btn primary" type="submit">Search</button><button class="btn" type="button" id="sr-stop">Stop</button></form>
+      ${enabled.length ? '' : '<p class="err-msg">No search plugins are enabled. Install one below.</p>'}
+      <div class="row2"><label class="sr-only" for="sr-plugin">Plugin address</label><input class="field" id="sr-plugin" placeholder="https://…/plugin.py"><button class="btn" id="sr-install">Install plugin</button></div></div>
+      <div class="card"><h2 id="sr-title">Results</h2><div id="sr-results"><p style="color:var(--muted)">Nothing searched yet.</p></div></div>`;
+    $('#sr-install').onclick = async () => { const r = await call('search:install-plugin', { url: $('#sr-plugin').value.trim() }); notify(r.ok ? 'ok' : 'bad', r.ok ? 'Plugin installing' : 'Could not install', r.error || 'It appears once qBittorrent has fetched it.'); };
+    $('#sr-stop').onclick = () => { clearInterval(searchTimer); if (searchId != null) call('search:stop', { id: searchId }); };
+    $('#sr-form').onsubmit = async (e) => {
+      e.preventDefault();
+      clearInterval(searchTimer);
+      const r = await call('search:start', { pattern: $('#sr-q').value, category: $('#sr-cat').value });
+      if (!r.ok) return notify('bad', 'Search failed', r.error || '');
+      searchId = r.id;
+      const poll = async () => {
+        const res = await call('search:results', { id: searchId });
+        const items = (res.results || []).sort((a, b) => (b.nbSeeders || 0) - (a.nbSeeders || 0));
+        $('#sr-title').textContent = `Results · ${items.length}${res.status === 'Running' ? ' · searching…' : ''}`;
+        $('#sr-results').innerHTML = items.slice(0, 300).map((it) => `<div class="item" style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><span style="flex:1;min-width:0"><b style="display:block;word-break:break-word">${esc(it.fileName)}</b><small style="color:var(--muted)">${bytes(it.fileSize)} · ${it.nbSeeders ?? 0} seeds · ${it.nbLeechers ?? 0} peers · ${esc(it.siteUrl || '')}</small></span><button class="btn" data-get="${esc(it.fileUrl)}">Download</button></div>`).join('') || '<p style="color:var(--muted)">No results yet.</p>';
+        $('#sr-results').querySelectorAll('[data-get]').forEach((b) => (b.onclick = async () => { const x = await call('torrents:add-url', { url: b.dataset.get }); notify(x.ok ? 'ok' : 'bad', x.ok ? 'Added from search' : 'Could not add', x.error || ''); }));
+        if (res.status !== 'Running') clearInterval(searchTimer);
+      };
+      searchTimer = setInterval(poll, 1500); poll();
+    };
+  }
+
+  // ---------- Execution log ----------
+  async function renderLog() {
+    const log = await call('log:get');
+    const q = $('#log-filter')?.value || '';
+    let re = null; try { re = q ? new RegExp(q, 'i') : null; } catch { /* keep all */ }
+    const rows = log.filter((l) => !re || re.test(l.message)).reverse();
+    $('#log-list').innerHTML = rows.map((l) => `<div class="item" style="display:flex;gap:10px"><span class="state ${l.level === 'error' ? 'error' : l.level === 'warn' ? 'seeding' : 'completed'}">${esc(l.level)}</span><span class="mono" style="color:var(--muted)">${new Date(l.at).toLocaleTimeString()}</span><span style="flex:1">${esc(l.message)}</span></div>`).join('') || '<p style="color:var(--muted)">Nothing logged yet.</p>';
+  }
+
+  // ---------- Torrent creator ----------
+  async function createTorrent() {
+    const scrim = $('#create-scrim');
+    scrim.hidden = false;
+    $('#ct-hosted').hidden = !api.hosted;
+    $('#ct-result').innerHTML = '';
+    $('#ct-go').onclick = async () => {
+      const opts = { name: $('#ct-name').value.trim(), comment: $('#ct-comment').value.trim(), trackers: $('#ct-trackers').value.split(/\s+/).filter(Boolean), isPrivate: $('#ct-private').checked, folder: $('#ct-folder').checked };
+      $('#ct-go').disabled = true;
+      const r = api.hosted ? await call('torrents:create-from-path', { ...opts, relPath: $('#ct-path').value.trim() }) : await api.createTorrent(opts);
+      $('#ct-go').disabled = false;
+      if (r.canceled) return;
+      if (!r.ok) { $('#ct-result').innerHTML = `<p class="err-msg">${esc(r.error)}</p>`; return; }
+      if (api.hosted && r.base64) await api.saveFile({ name: `${r.name}.torrent`, base64: r.base64, mime: 'application/x-bittorrent' });
+      $('#ct-result').innerHTML = `<div class="result ok" style="padding:14px;border-radius:16px"><b>${esc(r.name)} is seeding.</b><div class="mono" style="word-break:break-all;margin-top:6px">${esc(r.magnet)}</div>${r.savedTo ? `<p>Saved: ${esc(r.savedTo)}</p>` : ''}<button class="btn" id="ct-copy">Copy magnet link</button></div>`;
+      $('#ct-copy').onclick = () => navigator.clipboard.writeText(r.magnet).then(() => notify('ok', 'Magnet link copied', ''));
+      notify('ok', 'Torrent created', r.name, { burst: true });
+      ctx.refresh();
+    };
+    $('#ct-cancel').onclick = () => (scrim.hidden = true);
+  }
+
+  // ---------- Help: changelog, docs, shortcuts ----------
+  function renderHelp() {
+    $('#help').innerHTML = `
+    <div class="card"><h2>Get started</h2><p>A short guided tour of the main screens.</p><footer style="justify-content:flex-start"><button class="btn primary" id="help-tour">Take a tour</button></footer></div>
+    <div class="grid2">
+      <div class="card"><h2>Keyboard</h2><dl class="kv">
+        <dt>Ctrl+Shift+F</dt><dd>Command palette</dd><dt>Ctrl+N</dt><dd>Add a torrent</dd><dt>Ctrl+V</dt><dd>Paste a magnet link</dd><dt>Ctrl+P / Ctrl+R</dt><dd>Pause / resume selected</dd>
+        <dt>Ctrl+A</dt><dd>Select all visible</dd><dt>Del</dt><dd>Remove selected</dd><dt>Enter</dt><dd>Open the folder</dd><dt>Ctrl+M</dt><dd>Copy magnet link</dd><dt>Ctrl+D</dt><dd>Details panel</dd><dt>Alt+R</dt><dd>Regex search</dd><dt>Ctrl+1…7</dt><dd>Switch tabs</dd></dl></div>
+      <div class="card"><h2>How it works</h2>
+        <p><b>Engines.</b> The built-in engine runs torrents inside the app. "qBittorrent Web API" drives a qBittorrent you already run, and also unlocks search plugins, force recheck and adding trackers.</p>
+        <p><b>Magnet links.</b> The app can be your browser's magnet handler (Settings › Magnet links). Paste a magnet, a bare info hash or a link to a .torrent file in Add.</p>
+        <p><b>Automation.</b> Share limits, the queue, alternative speeds with a schedule and a watched folder live in Settings › Automation. RSS rules download new feed items for you.</p>
+        <p><b>No account needed.</b> The desktop app never asks you to sign up. Only the self-hosted web version has an owner account, created by whoever sets it up.</p></div>
+    </div>
+    <div class="card"><h2>What's new</h2>
+      <h3 style="margin:12px 0 4px">0.1.0</h3><ul style="margin:0;padding-left:20px;line-height:1.7">
+        <li>New Material Expressive interface with motion that respects reduced motion.</li>
+        <li>Magnet link handler, live magnet parsing, .torrent drag and drop, add from URL.</li>
+        <li>Built-in engine and qBittorrent Web API engine.</li>
+        <li>RSS feeds with auto-download rules; search with qBittorrent plugins.</li>
+        <li>File priorities, categories, tags, sequential download, recheck, reannounce, trackers, .torrent export.</li>
+        <li>Share ratio and seeding time limits, download queue, alternative speeds with a schedule, watched folder.</li>
+        <li>Torrent creator, execution log, tray icon, keep-awake while downloading, settings and list export.</li>
+        <li>Self-hosted web app with FTP harvest, NordVPN with kill switch, appliance image and one-click deployer.</li></ul></div>`;
+    $('#help-tour').onclick = () => startTour();
+  }
+
+  // ---------- Guided tour ----------
+  const TOUR = [
+    ['#btn-add', 'Add torrents', 'Paste a magnet link, an info hash or a link to a .torrent file. You can also drop files on the window.', 'transfers'],
+    ['#rail', 'Filters', 'Narrow the list by state, category or tag. Counts update live.', 'transfers'],
+    ['#search', 'Search the list', 'Type to filter by name, hash or tag. The regex button switches to regular expressions.', 'transfers'],
+    ['#list', 'Your torrents', 'Click to select, Ctrl or Shift to select more, right-click for every action.', 'transfers'],
+    ['#details', 'Details', 'Files with priorities, peers, trackers, category, tags and more for the selected torrent.', 'transfers'],
+    ['#tab-rss', 'RSS', 'Follow feeds and let rules download new items for you.', 'transfers'],
+    ['#tab-settings', 'Settings', 'Engine, automation, appearance and backups. Every setting explains itself.', 'transfers'],
+    ['.status', 'Status', 'Live speeds, DHT, limits and the engine at a glance.', 'transfers'],
+  ];
+  function startTour(i = 0) {
+    ctx.switchView(TOUR[i][3]);
+    let card = $('#tour');
+    if (!card) { card = document.createElement('div'); card.id = 'tour'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-live', 'polite'); document.body.appendChild(card); }
+    let ring = $('#tour-ring');
+    if (!ring) { ring = document.createElement('div'); ring.id = 'tour-ring'; document.body.appendChild(ring); }
+    const [sel, title, body] = TOUR[i];
+    const target = document.querySelector(sel);
+    const r = target?.getBoundingClientRect() || { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0, bottom: innerHeight / 2 };
+    Object.assign(ring.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
+    card.innerHTML = `<small style="color:var(--muted)">Step ${i + 1} of ${TOUR.length}</small><h3 style="margin:4px 0;font:700 19px var(--display)">${esc(title)}</h3><p style="margin:0 0 12px;color:var(--muted)">${esc(body)}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="tour-close">Close</button>${i ? '<button class="btn" id="tour-back">Back</button>' : ''}<button class="btn" id="tour-skip">Skip this step</button><button class="btn primary" id="tour-next">${i === TOUR.length - 1 ? 'Done' : 'Next'}</button></div>`;
+    const cw = 360;
+    let left = Math.min(Math.max(12, r.left), innerWidth - cw - 12);
+    let top = r.bottom + 16;
+    if (top + 220 > innerHeight) top = Math.max(12, r.top - 236);
+    Object.assign(card.style, { left: `${left}px`, top: `${top}px`, width: `${cw}px` });
+    const end = () => { card.remove(); ring.remove(); };
+    $('#tour-close').onclick = end;
+    $('#tour-back') && ($('#tour-back').onclick = () => startTour(i - 1));
+    const next = () => (i === TOUR.length - 1 ? end() : startTour(i + 1));
+    $('#tour-next').onclick = next;
+    $('#tour-skip').onclick = next;
+    $('#tour-next').focus();
+  }
+
+  return { renderAutomationCards, renderRss, renderSearch, renderLog, renderHelp, createTorrent, startTour };
+}

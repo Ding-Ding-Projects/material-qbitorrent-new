@@ -94,6 +94,7 @@ export class QbittorrentEngine {
       tags: t.tags ? t.tags.split(',').map((s) => s.trim()).filter(Boolean) : [],
       magnet: t.magnet_uri,
       error: t.state === 'error' || t.state === 'missingFiles' ? t.state : null,
+      sequential: !!t.seq_dl,
     }));
     for (const t of this.cache) {
       const before = this.known.get(t.id);
@@ -154,7 +155,7 @@ export class QbittorrentEngine {
       this.#request(`torrents/properties?hash=${id}`),
     ]);
     return {
-      files: (files ?? []).map((f) => ({ name: f.name, size: f.size, progress: f.progress })),
+      files: (files ?? []).map((f, i) => ({ index: f.index ?? i, name: f.name, size: f.size, progress: f.progress, priority: f.priority })),
       trackers: (trackers ?? []).filter((t) => !t.url.startsWith('** [')).map((t) => ({ url: t.url, status: t.msg || ['disabled', 'not contacted', 'working', 'updating', 'not working'][t.status] || '' })),
       peers: Object.values(peers?.peers ?? {}).map((p) => ({ address: `${p.ip}:${p.port}`, client: p.client, dl: p.dl_speed, up: p.up_speed })),
       pieces: props?.pieces_num ?? 0,
@@ -163,6 +164,56 @@ export class QbittorrentEngine {
       comment: props?.comment ?? '',
       created: props?.creation_date > 0 ? new Date(props.creation_date * 1000).toISOString() : null,
     };
+  }
+
+  async setFilePriority(id, index, priority) {
+    await this.#request('torrents/filePrio', { method: 'POST', form: { hash: id, id: String(index), priority: String(priority) } });
+    return { ok: true };
+  }
+
+  async setCategory(ids, category) {
+    if (category) await this.#request('torrents/createCategory', { method: 'POST', form: { category, savePath: '' } }).catch(() => {});
+    await this.#request('torrents/setCategory', { method: 'POST', form: { hashes: ids.join('|'), category } });
+    await this.refresh();
+    return { ok: true };
+  }
+
+  async setTags(ids, tags) {
+    const current = [...new Set(this.cache.filter((t) => ids.includes(t.id)).flatMap((t) => t.tags))];
+    if (current.length) await this.#request('torrents/removeTags', { method: 'POST', form: { hashes: ids.join('|'), tags: current.join(',') } });
+    if (tags.length) await this.#request('torrents/addTags', { method: 'POST', form: { hashes: ids.join('|'), tags: tags.join(',') } });
+    await this.refresh();
+    return { ok: true };
+  }
+
+  async setSequential(ids, on) {
+    const flip = this.cache.filter((t) => ids.includes(t.id) && !!t.sequential !== on).map((t) => t.id);
+    if (flip.length) await this.#request('torrents/toggleSequentialDownload', { method: 'POST', form: { hashes: flip.join('|') } });
+    await this.refresh();
+    return { ok: true };
+  }
+
+  async recheck(ids) { await this.#request('torrents/recheck', { method: 'POST', form: { hashes: ids.join('|') } }); return { ok: true }; }
+  async reannounce(ids) { await this.#request('torrents/reannounce', { method: 'POST', form: { hashes: ids.join('|') } }); return { ok: true }; }
+  async addTrackers(id, urls) { await this.#request('torrents/addTrackers', { method: 'POST', form: { hash: id, urls: urls.join('\n') } }); return { ok: true }; }
+  async exportTorrent(id) {
+    const res = await this.#request(`torrents/export?hash=${id}`, { raw: true }).catch(() => null);
+    return res ? Buffer.from(await res.arrayBuffer()) : null;
+  }
+
+  // qBittorrent search plugins
+  async searchPlugins() { return { ok: true, plugins: await this.#request('search/plugins') }; }
+  async searchStart(pattern, category, plugins) {
+    if (!pattern.trim()) return { ok: false, error: 'Type something to search for.' };
+    const r = await this.#request('search/start', { method: 'POST', form: { pattern, category, plugins } });
+    return { ok: true, id: r.id };
+  }
+  async searchResults(id, offset) { const r = await this.#request(`search/results?id=${id}&limit=200&offset=${offset}`); return { ok: true, ...r }; }
+  async searchStop(id) { await this.#request('search/stop', { method: 'POST', form: { id: String(id) } }).catch(() => {}); return { ok: true }; }
+  async searchInstallPlugin(url) {
+    if (!/^https?:\/\/\S+\.py$/i.test(url)) return { ok: false, error: 'Use the http(s) address of a search plugin .py file.' };
+    await this.#request('search/installPlugin', { method: 'POST', form: { sources: url } });
+    return { ok: true };
   }
 
   stats() {

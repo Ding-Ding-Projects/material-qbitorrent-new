@@ -17,6 +17,10 @@
       <button class="tab" role="tab" id="tab-transfers" aria-selected="true" data-view="transfers"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/></svg>Transfers <span class="count" id="tab-count">0</span></button>
       <button class="tab" role="tab" id="tab-activity" aria-selected="false" data-view="activity"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Activity</button>
       <button class="tab" role="tab" id="tab-settings" aria-selected="false" data-view="settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+      <button class="tab" role="tab" id="tab-rss" aria-selected="false" data-view="rss"><svg class="i" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>RSS</button>
+      <button class="tab" role="tab" id="tab-searchv" aria-selected="false" data-view="searchv"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button>
+      <button class="tab" role="tab" id="tab-log" aria-selected="false" data-view="log"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log</button>
+      <button class="tab" role="tab" id="tab-help" aria-selected="false" data-view="help"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Help</button>
     </nav>
     <div class="winctl">
       <button id="btn-bell" aria-label="Notifications"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></button>
@@ -40,6 +44,8 @@
         <button class="iconbtn" id="btn-bulk-pause" aria-label="Pause selected"><svg class="i" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
         <button class="iconbtn" id="btn-bulk-resume" aria-label="Resume selected"><svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
         <button class="iconbtn" id="btn-bulk-remove" aria-label="Remove selected"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+        <button class="iconbtn" id="btn-create" aria-label="Create a torrent" title="Create a torrent"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M6 9l6-6 6 6M5 21h14"/></svg></button>
+        <button class="iconbtn" id="btn-alt" aria-pressed="false" aria-label="Alternative speed limits" title="Alternative speed limits"><svg class="i" viewBox="0 0 24 24"><path d="M12 13l4-4M3.3 19a10 10 0 1 1 17.4 0"/></svg></button>
         <button class="iconbtn" id="btn-details" aria-pressed="true" aria-label="Show details panel"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
       </div>
       <div class="vpn-banner" id="vpn-banner" hidden role="status"></div>
@@ -68,6 +74,11 @@
     <div class="wrap" id="settings"></div>
   </section>
 
+  <section class="view page" id="view-rss" role="tabpanel" aria-labelledby="tab-rss"><div class="wrap" id="rss"></div></section>
+  <section class="view page" id="view-searchv" role="tabpanel" aria-labelledby="tab-searchv"><div class="wrap" id="search-view"></div></section>
+  <section class="view page" id="view-log" role="tabpanel" aria-labelledby="tab-log"><div class="wrap"><div class="card"><h2>Execution log</h2><p>What the app did and why: automation, RSS, VPN and engine events.</p><label class="search" style="max-width:520px"><span class="sr-only">Filter the log</span><input id="log-filter" placeholder="Filter (regular expression)"></label></div><div class="card" id="log-list"></div></div></section>
+  <section class="view page" id="view-help" role="tabpanel" aria-labelledby="tab-help"><div class="wrap" id="help"></div></section>
+
   <footer class="status" aria-label="Status">
     <span class="spd dl" title="Download speed"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 4v16m0 0-6-6m6 6 6-6"/></svg><span id="st-dl">0 B/s</span></span>
     <span class="spd up" title="Upload speed"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 20V4m0 0-6 6m6-6 6 6"/></svg><span id="st-up">0 B/s</span></span>
@@ -82,7 +93,7 @@
 <div class="scrim" id="add-scrim" hidden>
   <form class="dialog" id="add-form" role="dialog" aria-modal="true" aria-labelledby="add-title">
     <h2 id="add-title">Add a torrent</h2>
-    <p class="lead">Paste a magnet link or a 40-character info hash. The preview updates as you type.</p>
+    <p class="lead">Paste a magnet link, a 40-character info hash, or an http(s) link to a .torrent file. The preview updates as you type.</p>
     <label for="add-magnet" class="sr-only">Magnet link</label>
     <textarea id="add-magnet" spellcheck="false" placeholder="magnet:?xt=urn:btih:..."></textarea>
     <div id="add-parse"></div>
@@ -120,6 +131,27 @@
 <div class="scrim" id="onb-scrim" hidden>
   <div class="dialog onboard" role="dialog" aria-modal="true" aria-labelledby="onb-title" id="onb"></div>
 </div>
+
+<!-- Torrent creator -->
+<div class="scrim" id="create-scrim" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="ct-title" style="width:min(760px,100%)">
+    <h2 id="ct-title">Create a torrent</h2>
+    <p class="lead">Share your own files. The torrent starts seeding right away and you get a magnet link and a .torrent file.</p>
+    <div class="row2" id="ct-hosted" hidden><label class="sr-only" for="ct-path">Path inside the download folder</label><input class="field" id="ct-path" placeholder="Path inside the download folder, e.g. my-folder"></div>
+    <div class="grid2">
+      <label>Name (optional)<input class="field" id="ct-name" style="width:100%"></label>
+      <label>Comment (optional)<input class="field" id="ct-comment" style="width:100%"></label>
+    </div>
+    <label style="display:block;margin-top:12px">Trackers, one per line (optional)<textarea id="ct-trackers" style="min-height:70px" placeholder="udp://tracker.example:1337/announce"></textarea></label>
+    <div class="row2"><label class="check"><input type="checkbox" id="ct-folder">Share a whole folder</label><label class="check"><input type="checkbox" id="ct-private">Private torrent (no DHT or peer exchange)</label></div>
+    <div id="ct-result"></div>
+    <footer><button class="btn ghost" id="ct-cancel">Close</button><button class="btn primary" id="ct-go">Choose files and create</button></footer>
+  </div>
+</div>
+
+<!-- Personal wording celebration -->
+<div class="vocab-cele" id="vocab-cele" hidden aria-hidden="true"><span id="vocab-cele-text"></span></div>
+<div class="sr-only" id="vocab-live" aria-live="polite"></div>
 
 <div class="caught" id="caught" hidden aria-live="assertive">
   <span class="ripple"></span><span class="ripple"></span><span class="ripple"></span>

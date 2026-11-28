@@ -182,6 +182,7 @@ export class BuiltinEngine {
           tags: m.tags ?? [],
           magnet: t.magnetURI || m.magnet,
           error: t.__error ?? null,
+          sequential: !!m.sequential,
         };
       });
   }
@@ -190,7 +191,7 @@ export class BuiltinEngine {
     const t = this.#find(id);
     if (!t) return null;
     return {
-      files: (t.files ?? []).map((f) => ({ name: f.path, size: f.length, progress: f.progress ?? 0 })),
+      files: (t.files ?? []).map((f, i) => ({ index: i, name: f.path, size: f.length, progress: f.progress ?? 0, priority: this.meta.get(id)?.filePriority?.[i] ?? 1 })),
       peers: (t.wires ?? []).map((w) => ({
         address: `${w.remoteAddress ?? '?'}:${w.remotePort ?? ''}`,
         client: w.peerExtendedHandshake?.v?.toString?.() ?? w.type ?? 'peer',
@@ -204,6 +205,74 @@ export class BuiltinEngine {
       comment: t.comment ?? '',
       created: t.created ? new Date(t.created).toISOString() : null,
     };
+  }
+
+  async setFilePriority(id, index, priority) {
+    const t = this.#find(id);
+    const f = t?.files?.[index];
+    if (!f) throw new Error('That file is not available yet.');
+    if (priority > 0) f.select(); else f.deselect();
+    const m = this.meta.get(id);
+    if (m) { m.filePriority = { ...(m.filePriority || {}), [index]: priority }; await this.#save(); }
+    return { ok: true };
+  }
+
+  async setCategory(ids, category) {
+    for (const id of ids) { const m = this.meta.get(id); if (m) m.category = category; }
+    await this.#save();
+    return { ok: true };
+  }
+
+  async setTags(ids, tags) {
+    for (const id of ids) { const m = this.meta.get(id); if (m) m.tags = [...new Set(tags)]; }
+    await this.#save();
+    return { ok: true };
+  }
+
+  async setSequential(ids, on) {
+    for (const id of ids) {
+      const t = this.#find(id);
+      if (t) { t.strategy = on ? 'sequential' : 'rarest'; t._strategy = t.strategy; }
+      const m = this.meta.get(id);
+      if (m) m.sequential = on;
+    }
+    await this.#save();
+    return { ok: true };
+  }
+
+  async recheck() {
+    throw new Error('Force recheck needs the qBittorrent engine. The built-in engine verifies pieces as they arrive.');
+  }
+
+  async reannounce(ids) {
+    for (const id of ids) this.#find(id)?.discovery?.tracker?.update?.();
+    return { ok: true };
+  }
+
+  async addTrackers() {
+    throw new Error('Adding trackers to a running torrent needs the qBittorrent engine. Add them to the magnet link (tr=) instead.');
+  }
+
+  async exportTorrent(id) {
+    const t = this.#find(id);
+    return t?.torrentFile ? Buffer.from(t.torrentFile) : null;
+  }
+
+  /** Create a torrent from local files or a folder and start seeding it. */
+  async createTorrent(paths, { name, comment, trackers = [], isPrivate = false, pieceLength } = {}) {
+    if (!this.client) throw new Error('Engine is not running.');
+    return new Promise((resolve, reject) => {
+      const opts = { name: name || undefined, comment: comment || undefined, announceList: trackers.length ? trackers.map((t) => [t]) : undefined, private: !!isPrivate, pieceLength: pieceLength || undefined, createdBy: 'Material qBittorrent' };
+      try {
+        this.client.seed(paths.length === 1 ? paths[0] : paths, opts, (torrent) => {
+          const meta = { magnet: torrent.magnetURI, savePath: path.dirname(paths[0]), paused: false, addedOn: Date.now(), category: '', tags: ['created'] };
+          this.meta.set(torrent.infoHash, meta);
+          this.#wire(torrent, meta);
+          this.#save().catch(() => {});
+          resolve({ id: torrent.infoHash, magnet: torrent.magnetURI, torrentFile: Buffer.from(torrent.torrentFile), name: torrent.name });
+        });
+      } catch (err) { reject(err); }
+    });
   }
 
   stats() {

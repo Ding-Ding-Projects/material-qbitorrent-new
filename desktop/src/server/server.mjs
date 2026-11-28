@@ -12,6 +12,7 @@ import { BuiltinEngine } from '../main/engines/builtin.mjs';
 import { QbittorrentEngine, testQbittorrent } from '../main/engines/qbittorrent.mjs';
 import { parseMagnet } from '../shared/magnet.js';
 import { FtpHarvest } from './ftp.mjs';
+import { Automation } from '../core/automation.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(here, '..');
@@ -237,6 +238,27 @@ const handlers = {
   },
 };
 
+const automation = new Automation({ getEngine: () => engine, getSettings: () => settings, saveSettings: () => saveSettings(), dataDir: DATA, onEvent: (e) => broadcast('engine:event', e) });
+Object.assign(handlers, automation.handlers(), {
+  'settings:export': () => { const { qbt, ...rest } = settings; return { ...rest, qbt: { url: qbt.url, username: qbt.username } }; },
+  'settings:import': async (data = {}) => {
+    if (typeof data !== 'object' || !data) return { ok: false, error: 'That is not a settings file.' };
+    const keep = settings.qbt.passwordEnc; const ftpKeep = settings.ftp; const d = DEFAULTS();
+    settings = { ...d, ...data, qbt: { ...d.qbt, ...(data.qbt || {}), passwordEnc: keep }, ftp: ftpKeep, appearance: { ...d.appearance, ...(data.appearance || {}) }, limits: { ...d.limits, ...(data.limits || {}) } };
+    await saveSettings(); await startEngine(); automation.restartWatch();
+    return { ok: true };
+  },
+  'torrents:create-from-path': async ({ relPath, name, comment, trackers, isPrivate } = {}) => {
+    if (!engine?.createTorrent) return { ok: false, error: 'Creating torrents needs the built-in engine.' };
+    const base = path.resolve(settings.savePath);
+    const full = path.resolve(base, String(relPath || ''));
+    if (full !== base && !full.startsWith(base + path.sep)) return { ok: false, error: 'Pick something inside the download folder.' };
+    if (!fssync.existsSync(full)) return { ok: false, error: 'That file or folder does not exist in the download folder.' };
+    try { const r = await engine.createTorrent([full], { name, comment, trackers: (trackers || []).filter(Boolean), isPrivate }); return { ok: true, id: r.id, magnet: r.magnet, name: r.name, base64: r.torrentFile.toString('base64') }; }
+    catch (e) { return { ok: false, error: e.message }; }
+  },
+});
+
 // ---------- HTTP ----------
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const SECURITY = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' };
@@ -343,10 +365,11 @@ async function main() {
   await loadOwner();
   await startEngine();
   await applyFtp();
+  await automation.start();
   if (VPN_ON) { await vpnTick().catch(() => {}); setInterval(() => vpnTick().catch(() => {}), 5000); }
   server.listen(PORT, HOST, () => log(`Material qBittorrent ${PKG.version} web UI on http://${lanAddress()}:${PORT}/ (bound ${HOST}), FTP ${ftp.running ? `ftp://${lanAddress()}:${settings.ftp.port}/` : owner ? 'off' : 'starts after the owner account is created'}`));
 }
-const shutdown = async () => { await ftp.stop(); await engine?.stop().catch(() => {}); process.exit(0); };
+const shutdown = async () => { automation.stop(); await ftp.stop(); await engine?.stop().catch(() => {}); process.exit(0); };
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
 main();

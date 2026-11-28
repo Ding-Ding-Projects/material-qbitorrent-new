@@ -328,6 +328,25 @@ svg.i { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-widt
 .vpn-steps li { padding-left: 6px; } .vpn-steps b { display: block; }
 select.field { appearance: none; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 
+/* tour */
+#tour-ring { position: fixed; z-index: 90; border-radius: 18px; box-shadow: 0 0 0 4px var(--accent), 0 0 0 9999px rgba(5,6,10,.55); pointer-events: none; transition: all .45s var(--spring); }
+#tour { position: fixed; z-index: 91; background: var(--surface-top); border: 1px solid var(--outline); border-radius: var(--r-l); padding: 18px; box-shadow: 0 24px 70px rgba(0,0,0,.5); }
+.motion #tour { animation: pop .4s var(--spring) both; }
+.motion #tour-ring { animation: ringPulse 1.6s ease-in-out infinite; }
+@keyframes ringPulse { 50% { box-shadow: 0 0 0 7px var(--accent), 0 0 0 9999px rgba(5,6,10,.55); } }
+/* personal wording celebration: only the headline */
+.vocab-cele { position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; pointer-events: none; background: radial-gradient(60% 50% at 50% 50%, color-mix(in oklab, var(--accent) 35%, transparent), transparent 70%); }
+.vocab-cele span { font: 700 clamp(48px, 9vw, 120px)/1 var(--display); letter-spacing: -.03em; color: var(--text); text-shadow: 0 10px 60px var(--accent-glow); }
+.motion .vocab-cele { animation: celeBg 3.6s var(--ease) both; }
+.motion .vocab-cele span { animation: celeText 3.6s var(--spring) both; }
+@keyframes celeBg { 0% { opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes celeText { 0% { opacity: 0; transform: scale(.6) translateY(30px); } 14% { opacity: 1; transform: scale(1.06); } 20% { transform: scale(1); } 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.08) translateY(-20px); } }
+.prio { display: inline-flex; border-radius: var(--pill); background: var(--surface-top); padding: 2px; }
+.prio button { height: 30px; padding: 0 10px; border: 0; border-radius: var(--pill); background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; transition: background .2s, color .2s; }
+.prio button[aria-pressed="true"] { background: var(--accent); color: var(--accent-on); }
+.tagchip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 10px; border-radius: var(--pill); background: var(--accent-soft); font-size: 12px; }
+.tagchip button { width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; color: var(--muted); }
+
 /* reduced motion: stills everything */
 :root:not(.motion) *, :root:not(.motion) *::before, :root:not(.motion) *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { :root[data-motion="system"] *, :root[data-motion="system"] *::before, :root[data-motion="system"] *::after { animation: none !important; transition: none !important; } }

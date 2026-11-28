@@ -1,6 +1,7 @@
 import { api } from './bridge.js';
 import { parseMagnet } from '../shared/magnet.js';
 import { renderVpnCard, updateVpnBanner } from './vpn.js';
+import { setupFeatures } from './features.js';
 
 // ---------- helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -186,7 +187,7 @@ $('#list').addEventListener('contextmenu', (e) => {
   openMenu(e.clientX, e.clientY, [
     ['Resume', I.play, 'Ctrl+R', () => actions.resume()], ['Pause', I.pause, 'Ctrl+P', () => actions.pause()], null,
     ['Copy magnet link', I.copy, 'Ctrl+M', () => actions.copyMagnet()], ['Copy info hash', I.copy, '', () => actions.copyHash()],
-    ['Open folder', I.folder, 'Enter', () => actions.openFolder()], null, ['Remove…', I.trash, 'Del', () => actions.remove()],
+    ['Open folder', I.folder, 'Enter', () => actions.openFolder()], ['Export .torrent', I.file, '', () => actions.exportTorrent()], ['Force recheck', I.stall, '', () => actions.recheck()], ['Reannounce', I.up, '', () => actions.reannounce()], null, ['Remove…', I.trash, 'Del', () => actions.remove()],
   ]);
 });
 
@@ -211,11 +212,17 @@ async function renderDetails(reload) {
   if (S.detailsTab === 'overview') {
     body = `<div class="actions">${t.state === 'paused' ? `<button class="btn primary" data-act="resume">${icon(I.play)}Resume</button>` : `<button class="btn" data-act="pause">${icon(I.pause)}Pause</button>`}
       <button class="btn" data-act="copyMagnet">${icon(I.magnet)}Copy magnet</button><button class="btn" data-act="openFolder">${icon(I.folder)}Folder</button><button class="btn danger" data-act="remove">${icon(I.trash)}Remove</button></div>
+      <div class="setting" style="padding:8px 0;border:0"><label for="d-cat">Category</label><p class="help">Group torrents in the side rail.</p><div class="ctl"><input class="field" id="d-cat" list="cat-list" style="min-width:150px" value="${esc(t.category)}"><datalist id="cat-list">${[...new Set(S.torrents.map((x) => x.category).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div></div>
+      <div><span style="font-weight:600">Tags</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${t.tags.map((g) => `<span class="tagchip">${esc(g)}<button data-rmtag="${esc(g)}" aria-label="Remove tag ${esc(g)}">×</button></span>`).join('')}<input class="field" id="d-tag" placeholder="Add tag" style="min-width:110px;height:30px"></div></div>
+      <div class="setting" style="padding:8px 0"><span class="lbl">Sequential download</span><p class="help">Download in order, useful for previewing media.</p><div class="ctl"><button class="switch" role="switch" id="d-seq" aria-checked="${!!t.sequential}" aria-label="Sequential download"></button></div></div>
+      <div class="actions"><button class="btn" data-act="recheck">Force recheck</button><button class="btn" data-act="reannounce">Reannounce</button><button class="btn" data-act="exportTorrent">Export .torrent</button></div>
+      <div class="row2" style="margin:0"><label class="sr-only" for="d-trackers">Tracker addresses</label><input class="field" id="d-trackers" placeholder="udp://tracker…/announce (space separated)" style="flex:1 1 200px;min-width:0"><button class="btn" data-act="addTrackers">Add trackers</button></div>
       <dl class="kv"><dt>Size</dt><dd>${bytes(t.size)}</dd><dt>Downloaded</dt><dd>${bytes(t.downloaded)}</dd><dt>Uploaded</dt><dd>${bytes(t.uploaded)}</dd><dt>Ratio</dt><dd>${(t.ratio || 0).toFixed(3)}</dd>
       <dt>Save path</dt><dd class="mono">${esc(t.savePath)}</dd><dt>Added</dt><dd>${new Date(t.addedOn).toLocaleString()}</dd><dt>Info hash</dt><dd class="mono">${esc(t.id)}</dd>
       <dt>Pieces</dt><dd>${d.pieces || 0} × ${bytes(d.pieceLength)}</dd>${d.comment ? `<dt>Comment</dt><dd>${esc(d.comment)}</dd>` : ''}${t.error ? `<dt>Error</dt><dd style="color:var(--err)">${esc(t.error)}</dd>` : ''}</dl>`;
   } else if (S.detailsTab === 'files') {
-    body = d.files.length ? d.files.map((f) => `<div class="item"><div style="display:flex;gap:8px"><span style="flex:1;word-break:break-all">${esc(f.name)}</span><span class="mono">${bytes(f.size)}</span></div><div class="bar ${f.progress >= 1 ? 'done' : ''}"><i style="width:${(f.progress * 100).toFixed(1)}%"></i></div></div>`).join('') : '<p style="color:var(--muted)">Files appear once the torrent metadata has arrived.</p>';
+    const PR = S.engine.kind === 'qbittorrent' ? [[0, 'Skip'], [1, 'Normal'], [6, 'High'], [7, 'Max']] : [[0, 'Skip'], [1, 'Download']];
+    body = d.files.length ? d.files.map((f) => `<div class="item"><div style="display:flex;gap:8px;align-items:center"><span style="flex:1;word-break:break-all">${esc(f.name)}</span><span class="mono">${bytes(f.size)}</span></div><div style="display:flex;gap:10px;align-items:center;margin-top:6px"><div class="bar ${f.progress >= 1 ? 'done' : ''}" style="flex:1;margin:0"><i style="width:${(f.progress * 100).toFixed(1)}%"></i></div><span class="prio" role="group" aria-label="Priority for ${esc(f.name)}">${PR.map(([v, l]) => `<button data-prio="${v}" data-file="${f.index ?? 0}" aria-pressed="${(f.priority ?? 1) === v || (v === 1 && f.priority > 1 && PR.length === 2)}">${l}</button>`).join('')}</span></div></div>`).join('') : '<p style="color:var(--muted)">Files appear once the torrent metadata has arrived.</p>';
   } else if (S.detailsTab === 'peers') {
     body = d.peers.length ? d.peers.map((p) => `<div class="item" style="display:flex;gap:8px;align-items:center"><span class="mono" style="flex:1">${esc(p.address)}</span><span style="color:var(--muted)">${esc(p.client)}</span><span class="mono">↓${speed(p.dl)} ↑${speed(p.up)}</span></div>`).join('') : '<p style="color:var(--muted)">No connected peers right now.</p>';
   } else {
@@ -229,7 +236,21 @@ $('#details').addEventListener('click', (e) => {
   const tab = e.target.closest('[data-dtab]');
   if (tab) { S.detailsTab = tab.dataset.dtab; return renderDetails(true); }
   const act = e.target.closest('[data-act]')?.dataset.act;
-  if (act) actions[act]?.();
+  if (act) return actions[act]?.();
+  const pr = e.target.closest('[data-prio]');
+  if (pr) return api.call('torrents:file-priority', { id: S.focus, index: +pr.dataset.file, priority: +pr.dataset.prio }).then((r) => { if (r?.ok === false) notify('bad', 'Could not change the priority', r.error); renderDetails(true); });
+  const rm = e.target.closest('[data-rmtag]');
+  if (rm) { const t = S.torrents.find((x) => x.id === S.focus); return api.call('torrents:set-tags', { ids: [S.focus], tags: t.tags.filter((g) => g !== rm.dataset.rmtag) }).then(refresh); }
+  if (e.target.id === 'd-seq') { const v = e.target.getAttribute('aria-checked') !== 'true'; e.target.setAttribute('aria-checked', v); api.call('torrents:sequential', { ids: [S.focus], on: v }); }
+});
+$('#details').addEventListener('change', (e) => {
+  if (e.target.id === 'd-cat') api.call('torrents:set-category', { ids: selectedIds(), category: e.target.value.trim() }).then(() => { notify('ok', 'Category set', e.target.value || 'none'); refresh(); });
+});
+$('#details').addEventListener('keydown', (e) => {
+  if (e.target.id === 'd-tag' && e.key === 'Enter' && e.target.value.trim()) {
+    const t = S.torrents.find((x) => x.id === S.focus);
+    api.call('torrents:set-tags', { ids: [S.focus], tags: [...t.tags, e.target.value.trim()] }).then(refresh);
+  }
 });
 
 // ---------- actions ----------
@@ -246,6 +267,25 @@ const actions = {
   'clear-filter': () => { S.filter = 'all'; S.category = null; S.search = ''; $('#search').value = ''; renderAll(true); },
   'open-engine': () => { switchView('settings'); setTimeout(() => $('#set-engine')?.scrollIntoView({ behavior: 'smooth' }), 50); },
   'retry-engine': async () => { await api.engine.restart(); refresh(); },
+  recheck: async () => { const r = await api.call('torrents:recheck', { ids: selectedIds() }); notify(r?.ok === false ? 'bad' : 'ok', r?.ok === false ? 'Recheck not available' : 'Recheck started', r?.error || ''); },
+  reannounce: async () => { const r = await api.call('torrents:reannounce', { ids: selectedIds() }); notify(r?.ok === false ? 'bad' : 'ok', r?.ok === false ? 'Reannounce failed' : 'Reannounced to trackers', r?.error || ''); },
+  addTrackers: async () => {
+    const urls = $('#d-trackers')?.value.trim();
+    if (!urls) return notify('info', 'Type tracker addresses first', 'Separate several with spaces.');
+    const r = await api.call('torrents:add-trackers', { id: S.focus, urls });
+    notify(r?.ok === false ? 'bad' : 'ok', r?.ok === false ? 'Could not add trackers' : 'Trackers added', r?.error || '');
+    S.detailsCache = null; renderDetails(true);
+  },
+  exportTorrent: async () => {
+    const t = S.torrents.find((x) => x.id === S.focus); if (!t) return;
+    const r = await api.call('torrents:export', { id: t.id });
+    if (!r.ok) return notify('bad', 'Export not ready', r.error);
+    await api.saveFile({ name: `${t.name}.torrent`, base64: r.base64, mime: 'application/x-bittorrent' });
+    notify('ok', '.torrent exported', t.name);
+  },
+  create: () => F.createTorrent(),
+  toggleAlt: async () => { const a = await api.call('auto:get'); const r = await api.call('auto:set', { altEnabled: !a.altEnabled }); $('#btn-alt').setAttribute('aria-pressed', !!r.altEnabled); notify('ok', r.altEnabled ? 'Alternative speed limits on' : 'Alternative speed limits off', ''); },
+  tour: () => F.startTour(),
   selectAll: () => { visible().forEach((t) => S.selected.add(t.id)); renderList(false); },
 };
 
@@ -274,6 +314,12 @@ function renderParse() {
   const box = $('#add-parse');
   const ta = $('#add-magnet');
   if (!raw.trim()) { box.innerHTML = ''; ta.classList.remove('invalid'); $('#add-submit').disabled = true; return null; }
+  if (/^https?:\/\/\S+$/i.test(raw.trim())) {
+    ta.classList.remove('invalid');
+    box.innerHTML = `<div class="parse"><div class="cell" style="grid-column:1/-1"><b>Link to a .torrent file</b><span class="mono" style="word-break:break-all">${esc(raw.trim())}</span></div></div>`;
+    $('#add-submit').disabled = false;
+    return { url: raw.trim() };
+  }
   const m = parseMagnet(raw);
   if (!m.ok) {
     ta.classList.remove('invalid'); void ta.offsetWidth; ta.classList.add('invalid');
@@ -314,8 +360,10 @@ $('#add-form').addEventListener('submit', async (e) => {
   const m = renderParse();
   if (!m) return;
   $('#add-submit').disabled = true;
-  const r = await api.torrents.addMagnet({ uri: m.uri, savePath: $('#add-path').value, paused: $('#add-paused').checked });
-  if (r.ok) { closeAdd(); notify('ok', 'Torrent added', m.name || m.infoHash); refresh(); }
+  const r = m.url
+    ? await api.call('torrents:add-url', { url: m.url, savePath: $('#add-path').value, paused: $('#add-paused').checked })
+    : await api.torrents.addMagnet({ uri: m.uri, savePath: $('#add-path').value, paused: $('#add-paused').checked });
+  if (r.ok) { closeAdd(); notify('ok', 'Torrent added', m.name || m.infoHash || m.url); refresh(); }
   else { notify('bad', 'Could not add the torrent', r.error); $('#add-submit').disabled = false; }
 });
 async function addTorrentPath(p) {
@@ -353,7 +401,10 @@ addEventListener('drop', async (e) => {
   $('#drop').hidden = true;
   const text = e.dataTransfer.getData('text/plain');
   if (text && /^magnet:/i.test(text.trim())) return openAdd(text.trim());
-  for (const f of e.dataTransfer.files) if (/\.torrent$/i.test(f.name)) await addTorrentBlob(f);
+  for (const f of e.dataTransfer.files) {
+    if (/\.torrent$/i.test(f.name)) await addTorrentBlob(f);
+    else if (/\.json$/i.test(f.name) || f.type === 'application/json') await applyVocabFile(f);
+  }
 });
 
 // ---------- menu + palette ----------
@@ -378,8 +429,10 @@ addEventListener('contextmenu', (e) => {
 });
 const COMMANDS = () => [
   ['Add torrent', 'Ctrl+N', actions.add], ['Paste magnet link', 'Ctrl+V', actions.paste], ['Pause selected', 'Ctrl+P', actions.pause], ['Resume selected', 'Ctrl+R', actions.resume],
-  ['Remove selected', 'Del', actions.remove], ['Select all', 'Ctrl+A', actions.selectAll], ['Go to Transfers', 'Ctrl+1', () => switchView('transfers')], ['Go to Activity', 'Ctrl+2', () => switchView('activity')],
-  ['Go to Settings', 'Ctrl+3', () => switchView('settings')], ['Toggle details panel', 'Ctrl+D', toggleDetails], ['Toggle regex search', 'Alt+R', toggleRegex],
+  ['Remove selected', 'Del', actions.remove], ['Create a torrent', '', () => actions.create()], ['Toggle alternative speed limits', '', () => actions.toggleAlt()],
+  ['Force recheck', '', () => actions.recheck()], ['Reannounce', '', () => actions.reannounce()], ['Export .torrent', '', () => actions.exportTorrent()], ['Take a tour', '', () => actions.tour()],
+  ['Go to RSS', 'Ctrl+3', () => switchView('rss')], ['Go to Search', 'Ctrl+4', () => switchView('searchv')], ['Go to Log', 'Ctrl+5', () => switchView('log')], ['Go to Help', 'Ctrl+6', () => switchView('help')], ['Select all', 'Ctrl+A', actions.selectAll], ['Go to Transfers', 'Ctrl+1', () => switchView('transfers')], ['Go to Activity', 'Ctrl+2', () => switchView('activity')],
+  ['Go to Settings', 'Ctrl+7', () => switchView('settings')], ['Toggle details panel', 'Ctrl+D', toggleDetails], ['Toggle regex search', 'Alt+R', toggleRegex],
   ...FILTERS.map(([id, l]) => [`Show ${l}`, '', () => { S.filter = id; renderAll(true); switchView('transfers'); }]),
 ];
 let palSel = 0;
@@ -416,7 +469,7 @@ addEventListener('keydown', (e) => {
   else if (e.ctrlKey && k === 'm') { e.preventDefault(); actions.copyMagnet(); }
   else if (e.ctrlKey && k === 'a') { e.preventDefault(); actions.selectAll(); }
   else if (e.ctrlKey && k === 'd') { e.preventDefault(); toggleDetails(); }
-  else if (e.ctrlKey && ['1', '2', '3'].includes(k)) switchView(['transfers', 'activity', 'settings'][+k - 1]);
+  else if (e.ctrlKey && /^[1-7]$/.test(k)) switchView(VIEWS[+k - 1]);
   else if (e.altKey && k === 'r') toggleRegex();
   else if (k === 'delete') actions.remove();
   else if (k === 'enter') actions.openFolder();
@@ -424,6 +477,8 @@ addEventListener('keydown', (e) => {
 
 // ---------- toolbar ----------
 $('#btn-add').onclick = actions.add;
+$('#btn-create').onclick = () => actions.create();
+$('#btn-alt').onclick = () => actions.toggleAlt();
 $('#btn-paste').onclick = actions.paste;
 $('#btn-regex').onclick = toggleRegex;
 $('#btn-details').onclick = toggleDetails;
@@ -438,12 +493,20 @@ document.querySelectorAll('[data-win]').forEach((b) => (b.onclick = () => api.wi
 $('#btn-bell').onclick = () => { const d = $('#drawer'); d.hidden = !d.hidden; if (!d.hidden) renderDrawer(); };
 
 // ---------- views ----------
+const VIEWS = ['transfers', 'activity', 'rss', 'searchv', 'log', 'help', 'settings'];
+let F = null;
 function switchView(name) {
   document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.view === name));
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
   if (name === 'settings') renderSettings();
   if (name === 'activity') renderActivity();
+  if (name === 'rss') F.renderRss();
+  if (name === 'searchv') F.renderSearch();
+  if (name === 'log') F.renderLog();
+  if (name === 'help') F.renderHelp();
 }
+F = setupFeatures({ api, notify, $, switchView, refresh: () => refresh(), openEngine: () => actions['open-engine'](), rerenderSettings: () => renderSettings() });
+$('#log-filter').addEventListener('input', () => F.renderLog());
 document.querySelectorAll('.tab').forEach((t) => (t.onclick = () => switchView(t.dataset.view)));
 
 // ---------- charts ----------
@@ -531,6 +594,15 @@ async function renderSettings() {
     $('#set-engine').after(anchor);
     await renderVpnCard(anchor, api, notify, renderSettings);
   }
+  await F.renderAutomationCards($('#settings'));
+  const vc = document.createElement('div');
+  vc.className = 'card';
+  vc.innerHTML = `<h2>Personal wording</h2><p>Drop a personal wording file (JSON) anywhere on the window, or upload it here. It stays on this device.</p>
+    <div class="setting"><span class="lbl">Wording file</span><p class="help">${vocab.entries ? `${Object.keys(vocab.entries).length} phrases applied.` : 'None applied.'}</p><div class="ctl"><button class="btn" id="vc-up">Upload</button><button class="btn" id="vc-clear" ${vocab.entries ? '' : 'disabled'}>Clear</button><input type="file" id="vc-file" accept=".json,application/json" hidden></div></div>`;
+  $('#settings').appendChild(vc);
+  $('#vc-up').onclick = () => $('#vc-file').click();
+  $('#vc-file').onchange = async (e) => { if (e.target.files[0]) await applyVocabFile(e.target.files[0]); renderSettings(); };
+  $('#vc-clear').onclick = () => { try { localStorage.removeItem('mqb.vocab'); } catch { /* storage off */ } location.reload(); };
 }
 function wireSettings() {
   const set = async (patch) => { S.settings = await api.settings.set(patch); applyAppearance(S.settings.appearance); };
@@ -575,7 +647,7 @@ function onboarding() {
     $('#onb').querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => { pick.engine = b.dataset.e; draw(); }));
     $('#onb-browse') && ($('#onb-browse').onclick = async () => { const p = await api.torrents.pickFolder(); if (p) $('#onb-path').value = p; });
     $('#onb-back') && ($('#onb-back').onclick = () => { step--; draw(); });
-    const finish = async () => { scrim.hidden = true; await api.settings.set({ firstRunDone: true }); S.settings = await api.settings.get(); if (pick.engine === 'qbittorrent') actions['open-engine'](); };
+    const finish = async () => { scrim.hidden = true; await api.settings.set({ firstRunDone: true }); S.settings = await api.settings.get(); if (pick.engine === 'qbittorrent') actions['open-engine'](); else notify('info', 'Want a quick tour?', 'Open Help › Take a tour, or press Ctrl+Shift+F and type "tour".'); };
     $('#onb-skip') && ($('#onb-skip').onclick = finish);
     $('#onb-next').onclick = async () => {
       if (step === 1) await api.settings.set({ savePath: $('#onb-path').value });
@@ -589,6 +661,10 @@ function onboarding() {
 
 // ---------- engine events ----------
 api.onEngineEvent((e) => {
+  if (e.type === 'log' && $('#view-log').classList.contains('active')) F.renderLog();
+  if (e.type === 'rss-download') notify('ok', 'RSS rule matched', `${e.title} (${e.rule})`, { burst: true });
+  if (e.type === 'share-limit') notify('info', 'Share limit reached', e.name);
+  if (e.type === 'alt-limits') $('#btn-alt').setAttribute('aria-pressed', !!e.on);
   if (e.type === 'finished' && !S.seen.has(`f${e.id}`)) { S.seen.add(`f${e.id}`); notify('ok', 'Download finished', e.name || e.id, { burst: true }); }
   if (e.type === 'torrent-error') notify('bad', 'Torrent problem', `${e.name || e.id}: ${e.message}`);
   if (e.type === 'error') notify('bad', 'Engine problem', e.message);
@@ -630,6 +706,49 @@ function renderAll(animate) {
   if ($('#view-activity').classList.contains('active')) renderActivity();
 }
 
+// ---------- personal wording (@uh language file) ----------
+let vocab = {};
+try { vocab = JSON.parse(localStorage.getItem('mqb.vocab') || '{}'); } catch { vocab = {}; }
+let vocabPairs = [];
+function buildVocab() {
+  vocabPairs = Object.entries(vocab.entries || {}).filter(([k, v]) => k && typeof v === 'string' && !/\s{2,}/.test(k)).sort((a, b) => b[0].length - a[0].length)
+    .map(([k, v]) => [new RegExp(`(^|[^\\p{L}\\p{N}])(${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?=$|[^\\p{L}\\p{N}])`, 'giu'), v]);
+}
+function applyVocab(root = document.body) {
+  if (!vocabPairs.length) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement?.closest('input, textarea, script, style, .mono, #vocab-cele') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const n of nodes) {
+    let t = n.nodeValue; const o = t;
+    for (const [re, v] of vocabPairs) t = t.replace(re, (m, pre) => pre + v);
+    if (t !== o) n.nodeValue = t;
+  }
+}
+function validVocab(d) {
+  if (!d || typeof d !== 'object' || d.schemaVersion !== 1 || typeof d.entries !== 'object' || Array.isArray(d.entries)) return false;
+  const e = Object.entries(d.entries);
+  return e.length > 0 && e.length <= 5000 && e.every(([k, v]) => typeof k === 'string' && typeof v === 'string' && k.length <= 200 && v.length <= 200);
+}
+async function applyVocabFile(file) {
+  if (file.size > 2 * 1024 * 1024) return notify('bad', 'That file is too large', 'Nothing changed.');
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { data = null; }
+  if (!validVocab(data)) return notify('bad', 'That file is not a valid personal wording file', 'Nothing changed.');
+  vocab = { schemaVersion: 1, entries: data.entries };
+  try { localStorage.setItem('mqb.vocab', JSON.stringify(vocab)); } catch { /* storage off: applies for this session */ }
+  buildVocab();
+  applyVocab();
+  const headline = data.entries['private vocabulary'] || 'Personal wording applied';
+  const cele = $('#vocab-cele');
+  $('#vocab-cele-text').textContent = headline;
+  $('#vocab-live').textContent = headline;
+  cele.hidden = false;
+  setTimeout(() => (cele.hidden = true), 3600);
+}
+buildVocab();
+new MutationObserver((muts) => { if (!vocabPairs.length) return; for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) applyVocab(n.nodeType === 3 ? n.parentElement || document.body : n); }).observe(document.body, { childList: true, subtree: true });
+
 window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, motion: document.documentElement.classList.contains('motion'), theme: document.documentElement.dataset.theme, hosted: api.hosted, addOpen: !$('#add-scrim').hidden, addParse: $('#add-parse').textContent.trim().slice(0, 160) });
 
 (async function boot() {
@@ -640,6 +759,8 @@ window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, moti
   if (api.hosted) { document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true)); $('#btn-logout').hidden = false; $('#btn-logout').onclick = api.logout; }
   if (S.info.platform === 'darwin') document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true));
   await refresh();
+  applyVocab();
+  api.call('auto:get').then((a) => $('#btn-alt').setAttribute('aria-pressed', !!(a?.altEnabled || a?.altActive))).catch(() => {});
   setInterval(refresh, 1000);
   if (api.hosted) { updateVpnBanner(api); setInterval(() => updateVpnBanner(api), 5000); document.getElementById('vpn-banner').addEventListener('click', (e) => { if (e.target.closest('[data-go-vpn]')) { switchView('settings'); setTimeout(() => document.getElementById('set-vpn')?.scrollIntoView({ behavior: 'smooth' }), 300); } }); }
   const pending = await api.ready();
