@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - NordVPN sign-in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pill{min-height:56px;padding:0 28px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:10px;justify-content:center}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{background:var(--high);color:var(--muted);cursor:not-allowed;filter:none}
+.tonal{min-height:48px;padding:0 20px;border-radius:999px;background:var(--high);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.tonal:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:44px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.box{display:flex;align-items:center;min-height:52px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);padding:0 4px 0 16px}
+.box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.box.bad{border-color:var(--err)}
+.box.good{border-color:#2FD38F}
+.box input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:500 13px 'JetBrains Mono',monospace;outline:none;height:50px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.stp{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;align-items:start}
+.stp .n{width:40px;height:40px;border-radius:14px;background:var(--high);display:grid;place-items:center;font:700 16px 'Space Grotesk',sans-serif}
+.stp.done .n{background:#2FD38F;color:#0E0F14}
+.stp.cur .n{background:var(--accent);color:var(--on)}
+.msg{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}
+.kv{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:16px;background:var(--bg)}
+.kv span:first-child{font-size:12px;color:var(--muted)}
+.kv span:last-child{font-size:16px;font-weight:600}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shield{0%{transform:scale(.4) rotate(-20deg);opacity:0}55%{transform:scale(1.15) rotate(4deg);opacity:1}100%{transform:none}}
+@keyframes ring{0%{opacity:.7;transform:scale(.8)}100%{opacity:0;transform:scale(2.2)}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-10px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(2px)}}
+@keyframes dots{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.motion-on .pane{animation:rise .4s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on .wait span{animation:dots 1.4s infinite both}
+.motion-on .wait span:nth-child(2){animation-delay:.2s}
+.motion-on .wait span:nth-child(3){animation-delay:.4s}
+.motion-on .sh{animation:shield .8s cubic-bezier(.34,1.56,.64,1) both}
+.motion-on .ring{animation:ring 1.3s .5s cubic-bezier(.2,.7,.3,1) 2 both}
+.motion-on .failcard{animation:rise .4s both,shake .55s .4s cubic-bezier(.36,.07,.19,.97) both}
+.motion-on .msg{animation:rise .25s both}
+.motion-on button,.motion-on a,.motion-on .box{transition:background .2s,box-shadow .2s,border-color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled),.motion-on a:active{transform:scale(.97)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; width: 1440px; height: 900px; overflow: hidden; box-sizing: border-box; padding: 56px 72px; display: grid; grid-template-columns: minmax(0, 1fr) 680px; gap: 64px; align-items: center">
+  <div style="display: flex; flex-direction: column; gap: 24px">
+    <div style="width: 72px; height: 72px; border-radius: 24px; background: var(--high); display: grid; place-items: center"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path></svg></div>
+    <div class="hd" style="font-size: 56px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.04">Route torrents through NordVPN</div>
+    <div style="font-size: 18px; line-height: 1.5; color: var(--muted); max-width: 560px">Sign in once on this server. Your NordVPN password never passes through Material qBittorrent: you sign in on NordVPN's own page.</div>
+    <div style="display: flex; flex-direction: column; gap: 18px; margin-top: 8px">
+      <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+        <div class="stp {{s.cls}}"><span class="n">{{s.n}}</span><span style="display: flex; flex-direction: column; gap: 2px; padding-top: 8px"><span style="font-size: 16px; font-weight: 600">{{s.label}}</span><span style="font-size: 14px; color: var(--muted); line-height: 1.45">{{s.sub}}</span></span></div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="background: var(--surface); border-radius: 28px; box-shadow: inset 0 0 0 1px var(--outline); padding: 36px; display: flex; flex-direction: column; gap: 20px; min-height: 560px; box-sizing: border-box">
+    <sc-if value="{{notSigned}}" hint-placeholder-val="{{ true }}">
+      <div class="seg" role="group" aria-label="Sign-in method"><button class="{{browserCls}}" aria-pressed="{{browserPressed}}" onClick="{{pickBrowser}}">Sign in with browser</button><button class="{{tokenCls}}" aria-pressed="{{tokenPressed}}" onClick="{{pickToken}}">Use an access token</button></div>
+    </sc-if>
+
+    <sc-if value="{{isStart}}" hint-placeholder-val="{{ true }}">
+      <div class="pane" style="display: flex; flex-direction: column; gap: 18px">
+        <div class="hd" style="font-size: 28px; font-weight: 700">Step 1 · Sign in on NordVPN</div>
+        <div style="font-size: 15px; line-height: 1.5; color: var(--muted)">Opens NordVPN's login page in a new tab. Come back here when it shows a Continue button.</div>
+        <a class="pill" href="https://my.nordaccount.com/" target="_blank" rel="noopener" onClick="{{openBrowser}}" style="align-self: flex-start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>Sign in with NordVPN</a>
+        <div style="font-size: 13px; color: var(--muted)">Already have the link? <button class="tonal" style="min-height: 44px; margin-left: 6px" onClick="{{skipToPaste}}">Paste it now</button></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showPaste}}" hint-placeholder-val="{{ false }}">
+      <div class="pane" style="display: flex; flex-direction: column; gap: 16px">
+        <sc-if value="{{isWaiting}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; background: var(--high); font-size: 14px"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg><span style="flex: 1">Waiting for you to finish in the browser<span class="wait" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></span><a class="tonal" style="min-height: 44px" href="https://my.nordaccount.com/" target="_blank" rel="noopener">Open again</a></div>
+        </sc-if>
+        <div class="hd" style="font-size: 28px; font-weight: 700">Step 2 · Paste the Continue link</div>
+        <div style="font-size: 15px; line-height: 1.55; color: var(--muted)">After signing in, NordVPN shows a <b style="color: var(--text)">Continue</b> button. Right-click it, choose <b style="color: var(--text)">Copy link</b>, and paste it here. It starts with <span class="mono" style="color: var(--text)">nordvpn://login?</span></div>
+        <label for="cb" style="font-size: 14px; font-weight: 600">Continue link</label>
+        <div class="box {{linkCls}}"><input id="cb" spellcheck="false" placeholder="nordvpn://login?action=login&amp;exchange_token=…" value="{{link}}" aria-describedby="cb-msg" aria-invalid="{{linkInvalid}}" onChange="{{onLink}}"></div>
+        <div id="cb-msg" style="min-height: 22px">
+          <sc-if value="{{linkErr}}" hint-placeholder-val="{{ false }}"><div class="msg" role="alert"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF5470" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>{{linkMsg}}</div></sc-if>
+          <sc-if value="{{linkOk}}" hint-placeholder-val="{{ false }}"><div class="msg"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2FD38F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="m5 12 5 5 9-10"></path></svg>Looks right. Exchange token found ({{tokenLen}} characters).</div></sc-if>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <button class="pill" disabled="{{cantFinish}}" onClick="{{finish}}">Finish sign-in</button>
+          <button class="tonal" onClick="{{samplePaste}}">Paste example</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isToken}}" hint-placeholder-val="{{ false }}">
+      <div class="pane" style="display: flex; flex-direction: column; gap: 16px">
+        <div class="hd" style="font-size: 28px; font-weight: 700">Use an access token</div>
+        <div style="font-size: 15px; line-height: 1.55; color: var(--muted)">Create one in Nord Account under <b style="color: var(--text)">NordVPN › Manual setup › Generate new token</b>. Handy for servers without a browser.</div>
+        <label for="tk" style="font-size: 14px; font-weight: 600">Access token</label>
+        <div class="box {{tokenBoxCls}}"><input id="tk" type="{{tokenType}}" autocomplete="off" spellcheck="false" value="{{token}}" aria-describedby="tk-msg" onChange="{{onToken}}" disabled="{{tokenSaved}}"><sc-if value="{{tokenNotSaved}}" hint-placeholder-val="{{ true }}"><button class="icon-btn" aria-label="{{tokenShowLabel}}" aria-pressed="{{tokenShowPressed}}" onClick="{{toggleTokenShow}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></sc-if></div>
+        <div id="tk-msg" style="font-size: 13px; color: var(--muted); min-height: 18px">{{tokenMsg}}</div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <button class="pill" disabled="{{cantSaveToken}}" onClick="{{saveToken}}">{{saveTokenLabel}}</button>
+          <sc-if value="{{tokenSaved}}" hint-placeholder-val="{{ false }}"><button class="tonal" onClick="{{replaceToken}}">Replace token</button></sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isSigned}}" hint-placeholder-val="{{ false }}">
+      <div class="pane" style="display: flex; flex-direction: column; gap: 18px; align-items: flex-start">
+        <div style="position: relative; width: 96px; height: 96px">
+          <div class="ring" aria-hidden="true" style="position: absolute; inset: 0; border-radius: 32px; box-shadow: inset 0 0 0 3px #2FD38F; opacity: 0"></div>
+          <div class="sh" style="width: 96px; height: 96px; border-radius: 32px; background: #2FD38F; display: grid; place-items: center"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path><path d="m9 12 2 2 4-4"></path></svg></div>
+        </div>
+        <div class="hd" role="status" style="font-size: 32px; font-weight: 700">Signed in to NordVPN</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%">
+          <div class="kv"><span>Account</span><span class="mono" style="font-size: 15px">a•••••@e••••.com</span></div>
+          <div class="kv"><span>Plan</span><span>Active until 14 Mar 2027</span></div>
+          <div class="kv"><span>Signed in with</span><span>{{signedVia}}</span></div>
+          <div class="kv"><span>VPN</span><span>Not connected yet</span></div>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap"><a class="pill" href="VpnConfig.dc.html">Set up the connection</a><button class="tonal" onClick="{{signOut}}">Sign out</button></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isFailed}}" hint-placeholder-val="{{ false }}">
+      <div class="pane failcard" role="alert" style="display: flex; flex-direction: column; gap: 16px">
+        <div style="width: 80px; height: 80px; border-radius: 28px; background: color-mix(in srgb, var(--err) 22%, var(--surface)); display: grid; place-items: center"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FF5470" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path><path d="M12 8v4M12 15.5h.01"></path></svg></div>
+        <div class="hd" style="font-size: 30px; font-weight: 700">Sign-in failed</div>
+        <div style="font-size: 15px; line-height: 1.55; color: var(--muted)">NordVPN rejected the link: <span class="mono" style="color: var(--text)">exchange token expired</span>. Continue links work for about 10 minutes and only once. Sign in again to get a fresh one.</div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap"><button class="pill" onClick="{{restart}}">Start again</button><button class="tonal" onClick="{{pickToken}}">Use an access token instead</button></div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"start","options":["start","waiting-for-browser","paste-link","token","signed-in","failed"]},"$preview":{"width":1440,"height":900}}'>
+var SAMPLE = 'nordvpn://login?action=login&exchange_token=ZTRmNjE5YjMxYzg0NDdjYmE2NTc3ZTVk&status=done';
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: null, link: null, token: '', tokenShow: false, tokenSaved: false, via: 'Browser' };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  check(raw) {
+    const t = raw.trim();
+    if (!t) return { empty: true };
+    if (/^https?:\/\//i.test(t)) return { err: 'That is a web address. Copy the link of the Continue button itself; it starts with nordvpn://login?' };
+    if (!/^nordvpn:\/\/login\?/i.test(t)) return { err: 'The link must start with "nordvpn://login?" (found "' + t.slice(0, 16) + (t.length > 16 ? '…' : '') + '").' };
+    const q = {}; t.split('?')[1].split('&').forEach((p) => { const i = p.indexOf('='); if (i > 0) q[p.slice(0, i)] = p.slice(i + 1); });
+    if (!q.exchange_token) return { err: 'No exchange_token in the link. Copy it again from the Continue button.' };
+    if (q.exchange_token.length < 16) return { err: 'The exchange_token looks cut off (' + q.exchange_token.length + ' characters). Copy the whole link.' };
+    if (q.status && q.status !== 'done') return { err: 'NordVPN says the sign-in is not finished (status=' + q.status + '). Finish in the browser first.' };
+    return { ok: true, len: q.exchange_token.length };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const s = this.state;
+    const stage = s.stage ?? (this.props.stage ?? 'start');
+    const link = s.link ?? (stage === 'paste-link' ? 'nordvpn://login?action=login&exchange_token=ZTRmNjE5YjMx' : '');
+    const r = this.check(link);
+    const token = s.token;
+    const tokenValid = /^[a-f0-9]{64}$/i.test(token.trim());
+    const go = (st) => this.setState({ stage: st });
+    const stepIdx = stage === 'signed-in' ? 3 : (stage === 'start' ? 0 : 1);
+    const steps = [
+      { label: 'Sign in on NordVPN', sub: 'In a new browser tab, on nordaccount.com.' },
+      { label: 'Paste the Continue link', sub: 'Or use an access token if this server has no browser.' },
+      { label: 'Pick a server and connect', sub: 'P2P servers are chosen for you by default.' }
+    ].map((x, i) => ({ ...x, n: String(i + 1), cls: i < stepIdx ? 'done' : (i === stepIdx ? 'cur' : '') }));
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      steps,
+      notSigned: stage !== 'signed-in',
+      browserCls: stage === 'token' ? '' : 'on', tokenCls: stage === 'token' ? 'on' : '',
+      browserPressed: stage === 'token' ? 'false' : 'true', tokenPressed: stage === 'token' ? 'true' : 'false',
+      pickBrowser: () => go('start'), pickToken: () => go('token'),
+      isStart: stage === 'start', isWaiting: stage === 'waiting-for-browser',
+      showPaste: stage === 'waiting-for-browser' || stage === 'paste-link',
+      isToken: stage === 'token', isSigned: stage === 'signed-in', isFailed: stage === 'failed',
+      openBrowser: () => go('waiting-for-browser'),
+      skipToPaste: () => go('paste-link'),
+      link, onLink: (e) => this.setState({ link: e.target.value }),
+      samplePaste: () => this.setState({ link: SAMPLE }),
+      linkCls: r.err ? 'bad' : (r.ok ? 'good' : ''), linkInvalid: r.err ? 'true' : 'false',
+      linkErr: !!r.err, linkMsg: r.err || '', linkOk: !!r.ok, tokenLen: String(r.len || 0),
+      cantFinish: !r.ok,
+      finish: () => this.setState({ stage: /expired/.test(link) ? 'failed' : 'signed-in', via: 'Browser' }),
+      token: s.tokenSaved ? '••••••••••••••••••••••••••••••••' : token,
+      tokenType: s.tokenShow && !s.tokenSaved ? 'text' : 'password',
+      tokenShowLabel: s.tokenShow ? 'Hide token' : 'Show token', tokenShowPressed: s.tokenShow ? 'true' : 'false',
+      toggleTokenShow: () => this.setState({ tokenShow: !s.tokenShow }),
+      onToken: (e) => this.setState({ token: e.target.value }),
+      tokenSaved: s.tokenSaved, tokenNotSaved: !s.tokenSaved,
+      tokenBoxCls: s.tokenSaved ? 'good' : (token && !tokenValid ? 'bad' : ''),
+      tokenMsg: s.tokenSaved ? 'Saved and encrypted. Ending in ' + token.trim().slice(-4) + '. It will never be shown again.' : (!token ? 'A token is 64 letters and numbers (0-9, a-f).' : (tokenValid ? 'Valid format. It will be hidden for good once saved.' : 'This token has ' + token.trim().length + ' characters; NordVPN tokens have 64, using only 0-9 and a-f.')),
+      cantSaveToken: s.tokenSaved || !tokenValid,
+      saveTokenLabel: s.tokenSaved ? 'Saved' : 'Save and sign in',
+      saveToken: () => { this.setState({ tokenSaved: true, tokenShow: false, via: 'Access token' }); setTimeout(() => this.setState({ stage: 'signed-in' }), 900); },
+      replaceToken: () => this.setState({ tokenSaved: false, token: '' }),
+      signedVia: s.via,
+      signOut: () => this.setState({ stage: 'start', link: '', tokenSaved: false, token: '' }),
+      restart: () => this.setState({ stage: 'start', link: '' })
+    };
+  }
+}
+</script>
+</body>
+</html>

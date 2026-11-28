@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent web - sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{font-size:14px;font-weight:600}
+.box{display:flex;align-items:center;height:52px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);padding:0 4px 0 16px}
+.box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.box.bad{border-color:var(--err)}
+.box input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:15px;outline:none;height:100%}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.pill{min-height:56px;width:100%;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{background:var(--high);color:var(--muted);cursor:not-allowed;filter:none}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--accent);margin:0}
+.meter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.meter span{height:6px;border-radius:999px;background:var(--high)}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;font-size:14px;line-height:1.45}
+@keyframes cardIn{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes shake{0%,100%{transform:none}15%{transform:translateX(-12px)}30%{transform:translateX(10px)}45%{transform:translateX(-7px)}60%{transform:translateX(5px)}75%{transform:translateX(-2px)}}
+@keyframes drift{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.motion-on .card{animation:cardIn .55s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .card.shake{animation:cardIn .55s cubic-bezier(.2,.9,.3,1.1) both,shake .55s .55s cubic-bezier(.36,.07,.19,.97) both}
+.motion-on .card > *{animation:rise .45s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--d, 0) * 1s)}
+.motion-on .banner{animation:rise .35s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .shape{animation:drift 80s linear infinite}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on .meter span{transition:background .3s}
+.motion-on button,.motion-on .box{transition:background .2s,box-shadow .2s,border-color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; width: 1440px; height: 900px; position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr 640px">
+  <div style="position: relative; overflow: hidden; padding: 64px; display: flex; flex-direction: column; justify-content: space-between">
+    <div aria-hidden="true" class="shape" style="position: absolute; width: 900px; height: 900px; left: -160px; top: 120px; border-radius: 38%; background: var(--surface)"></div>
+    <div style="position: relative; display: flex; align-items: center; gap: 14px">
+      <svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span class="hd" style="font-size: 22px; font-weight: 700">Material qBittorrent</span>
+    </div>
+    <div style="position: relative; display: flex; flex-direction: column; gap: 20px; max-width: 560px">
+      <div class="hd" style="font-size: 64px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.02">{{heroLine}}</div>
+      <div style="font-size: 18px; line-height: 1.5; color: var(--muted)">{{heroSub}}</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <span class="mono" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: var(--high); font-size: 14px"><span style="width: 8px; height: 8px; border-radius: 999px; background: #2FD38F"></span>http://192.168.1.50:8080</span>
+        <span style="display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 999px; background: var(--high); font-size: 14px">Server v0.1.0 · built-in engine</span>
+      </div>
+    </div>
+    <div style="position: relative; font-size: 13px; color: var(--muted)">Only reachable on your local network unless you forward a port.</div>
+  </div>
+
+  <div style="background: var(--bg); display: grid; place-items: center; padding: 40px">
+    <form class="card {{cardCls}}" onSubmit="{{submit}}" aria-labelledby="form-title" style="width: 520px; box-sizing: border-box; background: var(--surface); border-radius: 28px; box-shadow: inset 0 0 0 1px var(--outline); padding: 40px; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div id="form-title" class="hd" style="font-size: 32px; font-weight: 700">{{formTitle}}</div>
+        <div style="font-size: 15px; line-height: 1.5; color: var(--muted)">{{formSub}}</div>
+      </div>
+      <sc-if value="{{isFirst}}" hint-placeholder-val="{{ true }}">
+        <div class="banner" style="background: color-mix(in srgb, var(--accent) 16%, var(--surface))"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path></svg><span>The first account created on this server becomes the <b>owner</b>. The owner can add other people and change server settings.</span></div>
+      </sc-if>
+      <sc-if value="{{showError}}" hint-placeholder-val="{{ false }}">
+        <div class="banner" role="alert" style="background: color-mix(in srgb, var(--err) 16%, var(--surface))"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF5470" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><span>{{errorText}}</span></div>
+      </sc-if>
+      <div class="field" style="--d: .08">
+        <label for="u">Username</label>
+        <div class="box"><input id="u" autocomplete="username" value="{{user}}" onChange="{{onUser}}"></div>
+      </div>
+      <div class="field" style="--d: .14">
+        <label for="p">Password</label>
+        <div class="box {{passCls}}"><input id="p" type="{{passType}}" autocomplete="{{passAuto}}" value="{{pass}}" aria-describedby="p-help" onChange="{{onPass}}"><button type="button" class="icon-btn" aria-label="{{showLabel}}" aria-pressed="{{showPressed}}" onClick="{{toggleShow}}"><sc-if value="{{showPass}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a9 9 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg></sc-if><sc-if value="{{hidePass}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12s4-6 9-6 9 6 9 6-4 6-9 6-9-6-9-6z"></path><circle cx="12" cy="12" r="3"></circle></svg></sc-if></button></div>
+        <sc-if value="{{isFirst}}" hint-placeholder-val="{{ true }}">
+          <div class="meter" aria-hidden="true"><sc-for list="{{meter}}" as="m" hint-placeholder-count="4"><span style="background: {{m.c}}"></span></sc-for></div>
+        </sc-if>
+        <div id="p-help" style="font-size: 13px; color: var(--muted)">{{passHelp}}</div>
+      </div>
+      <sc-if value="{{isFirst}}" hint-placeholder-val="{{ true }}">
+        <div class="field">
+          <label for="p2">Confirm password</label>
+          <div class="box {{confirmCls}}"><input id="p2" type="{{passType}}" autocomplete="new-password" value="{{pass2}}" aria-describedby="p2-help" onChange="{{onPass2}}"></div>
+          <div id="p2-help" style="font-size: 13px; color: var(--muted); min-height: 18px">{{confirmHelp}}</div>
+        </div>
+      </sc-if>
+      <sc-if value="{{notFirst}}" hint-placeholder-val="{{ false }}">
+        <label class="check"><input type="checkbox" checked="{{keep}}" onChange="{{toggleKeep}}">Keep me signed in on this device for 30 days</label>
+      </sc-if>
+      <button class="pill" type="submit" disabled="{{cantSubmit}}"><sc-if value="{{busy}}" hint-placeholder-val="{{ false }}"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg></sc-if>{{submitLabel}}</button>
+      <div role="status" style="font-size: 14px; text-align: center; color: var(--muted); min-height: 20px">{{statusText}}</div>
+    </form>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"first-run","options":["first-run","sign-in","wrong-password"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { user: null, pass: null, pass2: '', show: false, keep: true, busy: false, done: false, attempt: 0 };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const stage = this.props.stage ?? 'first-run';
+    const s = this.state;
+    const first = stage === 'first-run';
+    const wrong = stage === 'wrong-password' || s.attempt > 0;
+    const user = s.user ?? (first ? '' : 'owner');
+    const pass = s.pass ?? (stage === 'wrong-password' ? 'hunter22' : '');
+    let score = 0;
+    if (pass.length >= 8) score++;
+    if (pass.length >= 12) score++;
+    if (/[A-Z]/.test(pass) && /[a-z]/.test(pass)) score++;
+    if (/[0-9]/.test(pass) && /[^A-Za-z0-9]/.test(pass)) score++;
+    const scoreColor = ['#FF5470', '#FF5470', '#FF8A3D', '#2FD38F', '#2FD38F'][score];
+    const mismatch = first && s.pass2 && s.pass2 !== pass;
+    const tries = Math.max(0, 4 - s.attempt);
+    const cant = s.busy || s.done || !user || !pass || (first && (pass.length < 8 || s.pass2 !== pass));
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      isFirst: first, notFirst: !first,
+      heroLine: first ? 'Welcome to your torrent server' : 'Your torrents, from any browser',
+      heroSub: first ? 'This Material qBittorrent server has no accounts yet. Set up the owner to start adding transfers from any device at home.' : 'Sign in to manage transfers running on this server.',
+      formTitle: first ? 'Create the owner account' : 'Sign in',
+      formSub: first ? 'You will use this to sign in from any browser on your network.' : 'Use the account the owner created for you.',
+      cardCls: wrong && !first ? 'shake' : '',
+      showError: wrong && !first && !s.busy,
+      errorText: 'Wrong username or password. ' + tries + ' tries left before sign-in is locked for 15 minutes.',
+      user, pass, pass2: s.pass2,
+      onUser: (e) => this.setState({ user: e.target.value }),
+      onPass: (e) => this.setState({ pass: e.target.value }),
+      onPass2: (e) => this.setState({ pass2: e.target.value }),
+      passType: s.show ? 'text' : 'password',
+      passAuto: first ? 'new-password' : 'current-password',
+      showPass: s.show, hidePass: !s.show,
+      showLabel: s.show ? 'Hide password' : 'Show password', showPressed: s.show ? 'true' : 'false',
+      toggleShow: () => this.setState({ show: !s.show }),
+      passCls: wrong && !first ? 'bad' : '',
+      meter: [0, 1, 2, 3].map((i) => ({ c: i < score ? scoreColor : 'var(--high)' })),
+      passHelp: first ? (pass.length === 0 ? 'At least 8 characters. Longer is stronger.' : (pass.length < 8 ? (8 - pass.length) + ' more characters needed.' : ['Weak', 'Weak', 'Fair', 'Strong', 'Very strong'][score] + ' password.')) : 'Passwords are case-sensitive.',
+      confirmCls: mismatch ? 'bad' : '',
+      confirmHelp: mismatch ? 'Passwords do not match yet.' : (first && s.pass2 && s.pass2 === pass ? 'Passwords match.' : ''),
+      keep: s.keep, toggleKeep: (e) => this.setState({ keep: e.target.checked }),
+      cantSubmit: cant, busy: s.busy,
+      submitLabel: s.busy ? (first ? 'Creating…' : 'Signing in…') : (first ? 'Create owner account' : 'Sign in'),
+      statusText: s.done ? (first ? 'Owner account created. Opening Transfers…' : 'Signed in. Opening Transfers…') : '',
+      submit: (e) => {
+        e.preventDefault();
+        if (cant) return;
+        this.setState({ busy: true });
+        this.t = setTimeout(() => {
+          if (!first && pass === 'hunter22') this.setState({ busy: false, attempt: s.attempt + 1 });
+          else this.setState({ busy: false, done: true });
+        }, 1000);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

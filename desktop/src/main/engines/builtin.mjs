@@ -29,7 +29,8 @@ export class BuiltinEngine {
 
   async start() {
     const { default: WebTorrent } = await import('webtorrent');
-    this.client = new WebTorrent({ dht: true, lsd: true, utp: true });
+    const port = +(process.env.MQB_TORRENT_PORT || 0) || undefined;
+    this.client = new WebTorrent({ dht: true, lsd: true, utp: true, torrentPort: port, dhtPort: port });
     this.client.on('error', (err) => this.onEvent({ type: 'error', message: String(err?.message ?? err) }));
     await this.#restore();
     return { name: this.label, version: WebTorrent.VERSION ?? 'webtorrent' };

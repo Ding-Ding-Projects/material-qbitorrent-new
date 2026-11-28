@@ -123,8 +123,11 @@ async function startEngine() {
 
 // ---------- FTP ----------
 const ftp = new FtpHarvest({ root: () => settings.savePath, check: checkPassword, log });
+let seenHost = null; // the LAN address the browser used to reach us
 function lanAddress() {
+  if (settings?.ftp?.publicHost) return settings.ftp.publicHost;
   if (process.env.MQB_PUBLIC_HOST) return process.env.MQB_PUBLIC_HOST;
+  if (seenHost) return seenHost;
   for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal) return a.address;
   return '127.0.0.1';
 }
@@ -132,7 +135,43 @@ async function applyFtp() {
   await ftp.stop();
   if (settings.ftp.enabled && owner) await ftp.start({ ...settings.ftp, publicHost: lanAddress() }).catch((e) => log('ftp failed', e.message));
 }
-const ftpStatus = () => ({ ...settings.ftp, running: ftp.running, url: `ftp://${lanAddress()}:${settings.ftp.port}/`, pasvRange: `${settings.ftp.pasvMin}-${settings.ftp.pasvMax}`, error: ftp.error });
+const ftpStatus = () => ({ ...settings.ftp, detectedHost: seenHost || process.env.MQB_PUBLIC_HOST || null, running: ftp.running, url: `ftp://${lanAddress()}:${settings.ftp.port}/`, pasvRange: `${settings.ftp.pasvMin}-${settings.ftp.pasvMax}`, error: ftp.error });
+
+// ---------- NordVPN (hosted forms only) ----------
+const VPN_ON = process.env.MQB_VPN === '1';
+const VPN_AGENT = process.env.MQB_VPN_AGENT || 'http://127.0.0.1:8090';
+let vpnState = { available: VPN_ON, connected: false, state: VPN_ON ? 'Checking' : 'Not installed' };
+const autoPaused = new Set();
+async function vpnCall(pathname, body) {
+  if (!VPN_ON) return { ok: false, error: 'NordVPN is only included when started with the VPN option (host.bat --vpn).' };
+  try {
+    const res = await fetch(VPN_AGENT + pathname, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    return await res.json();
+  } catch (e) {
+    return { ok: false, error: 'The VPN container is not answering.' };
+  }
+}
+async function vpnTick() {
+  const st = await vpnCall('/status');
+  const was = vpnState.connected;
+  vpnState = { available: true, ...st, connected: !!st.connected, state: st.state || (st.ok === false ? 'Unavailable' : 'Unknown') };
+  if (settings.vpn?.appKillSwitch !== false && engine) {
+    if (!vpnState.connected) {
+      const active = engine.list().filter((t) => t.state !== 'paused' && t.state !== 'completed').map((t) => t.id);
+      if (active.length) {
+        await engine.pause(active);
+        active.forEach((id) => autoPaused.add(id));
+        broadcast('engine:event', { type: 'vpn-killswitch', paused: active.length, message: 'VPN is down. Torrents are paused until it reconnects.' });
+      }
+    } else if (autoPaused.size) {
+      const ids = [...autoPaused];
+      autoPaused.clear();
+      await engine.resume(ids);
+      broadcast('engine:event', { type: 'vpn-restored', resumed: ids.length, message: 'VPN is back. Paused torrents resumed.' });
+    }
+  }
+  if (was !== vpnState.connected) broadcast('engine:event', { type: 'vpn', connected: vpnState.connected, state: vpnState.state });
+}
 
 // ---------- API handlers (same channel names as the desktop app) ----------
 const okIds = (ids) => (Array.isArray(ids) ? ids.filter((x) => typeof x === 'string' && /^[a-f0-9]{40,64}$/i.test(x)) : []);
@@ -172,8 +211,26 @@ const handlers = {
   'torrents:remove': ({ ids, deleteFiles } = {}) => engine?.remove(okIds(ids), !!deleteFiles),
   'torrents:details': (id) => (okIds([id]).length ? engine?.details(id) : null),
   'ftp:status': () => ftpStatus(),
+  'vpn:status': () => ({ ...vpnState, appKillSwitch: settings.vpn?.appKillSwitch !== false, autoPaused: autoPaused.size }),
+  'vpn:login-url': () => vpnCall('/login/url', {}),
+  'vpn:login-callback': (o = {}) => vpnCall('/login/callback', { callback: String(o.callback || '') }),
+  'vpn:login-token': (o = {}) => vpnCall('/login/token', { token: String(o.token || '') }),
+  'vpn:logout': () => vpnCall('/logout', {}),
+  'vpn:connect': (o = {}) => vpnCall('/connect', { target: o.target || [], group: o.group || '' }).then(async (r) => { await vpnTick(); return r; }),
+  'vpn:disconnect': () => vpnCall('/disconnect', {}).then(async (r) => { await vpnTick(); return r; }),
+  'vpn:set': (o = {}) => vpnCall('/set', { key: String(o.key || ''), value: String(o.value ?? '') }),
+  'vpn:allowlist': (o = {}) => vpnCall('/allowlist', { subnet: String(o.subnet || ''), remove: !!o.remove }),
+  'vpn:countries': () => vpnCall('/countries', {}),
+  'vpn:allowlist-port': (o = {}) => vpnCall('/allowlist-port', { port: +o.port, protocol: String(o.protocol || ''), remove: !!o.remove }),
+  'vpn:defaults': () => vpnCall('/defaults', {}),
+  'vpn:meshnet-peers': () => vpnCall('/meshnet/peers', {}),
+  'vpn:cities': (o = {}) => vpnCall('/cities', { country: String(o.country || '') }),
+  'vpn:groups': () => vpnCall('/groups', {}),
+  'vpn:app-killswitch': async (on) => { settings.vpn = { ...(settings.vpn || {}), appKillSwitch: !!on }; await saveSettings(); return { ok: true }; },
   'ftp:set': async (patch = {}) => {
     for (const k of ['enabled', 'readOnly']) if (typeof patch[k] === 'boolean') settings.ftp[k] = patch[k];
+    if (typeof patch.publicHost === 'string') settings.ftp.publicHost = /^[A-Za-z0-9.-]{0,253}$/.test(patch.publicHost) ? patch.publicHost : settings.ftp.publicHost;
+    if (Number.isInteger(patch.port) && patch.port > 1023 && patch.port < 65536) settings.ftp.port = patch.port;
     await saveSettings();
     await applyFtp();
     return ftpStatus();
@@ -210,6 +267,12 @@ const cookie = (t, maxAge) => `mqb_session=${t}; HttpOnly; SameSite=Strict; Path
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
+  const hostName = String(req.headers.host || '').replace(/:\d+$/, '');
+  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(hostName) && !hostName.startsWith('127.') && hostName !== seenHost) {
+    const first = !seenHost;
+    seenHost = hostName;
+    if (first && ftp.running && !settings.ftp.publicHost && !process.env.MQB_PUBLIC_HOST) applyFtp();
+  }
   try {
     if (p === '/healthz') return send(res, 200, { ok: true, engine: !!engine, ftp: ftp.running, version: PKG.version });
     if (p === '/api/auth/state') return send(res, 200, { hasOwner: !!owner, signedIn: authed(req) });
@@ -280,6 +343,7 @@ async function main() {
   await loadOwner();
   await startEngine();
   await applyFtp();
+  if (VPN_ON) { await vpnTick().catch(() => {}); setInterval(() => vpnTick().catch(() => {}), 5000); }
   server.listen(PORT, HOST, () => log(`Material qBittorrent ${PKG.version} web UI on http://${lanAddress()}:${PORT}/ (bound ${HOST}), FTP ${ftp.running ? `ftp://${lanAddress()}:${settings.ftp.port}/` : owner ? 'off' : 'starts after the owner account is created'}`));
 }
 const shutdown = async () => { await ftp.stop(); await engine?.stop().catch(() => {}); process.exit(0); };

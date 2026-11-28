@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - drop torrent files</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar{height:10px;border-radius:999px;background:var(--high)}
+.zone{position:absolute;inset:24px;border-radius:28px;border:3px dashed var(--accent);background:color-mix(in srgb,var(--accent) 12%,color-mix(in srgb,var(--bg) 80%,transparent));box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 18%,transparent),inset 0 0 80px color-mix(in srgb,var(--accent) 22%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.zone.bad{border-color:var(--err);background:color-mix(in srgb,var(--err) 10%,color-mix(in srgb,var(--bg) 80%,transparent));box-shadow:0 0 0 6px color-mix(in srgb,var(--err) 16%,transparent)}
+.fchip{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);font-size:14px}
+.ghostfile{position:absolute;width:72px;height:88px;border-radius:16px;background:var(--surface);box-shadow:0 16px 40px rgba(0,0,0,.4),inset 0 0 0 1px var(--outline);display:grid;place-items:center}
+.frow{display:grid;grid-template-columns:44px minmax(0,1fr) 110px 110px;gap:12px;align-items:center;padding:10px 16px 10px 8px;border-radius:16px;background:var(--bg);cursor:pointer}
+.frow:hover{background:var(--high)}
+.frow input{width:22px;height:22px;margin:0 auto;accent-color:var(--accent)}
+.pill{min-height:56px;padding:0 30px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{background:var(--high);color:var(--muted);cursor:not-allowed;filter:none}
+.ghost{min-height:52px;padding:0 22px;border-radius:999px;font-weight:600;font-size:15px}
+.ghost:hover{background:var(--high)}
+@keyframes glow{0%,100%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 18%,transparent),inset 0 0 80px color-mix(in srgb,var(--accent) 22%,transparent)}50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--accent) 8%,transparent),inset 0 0 140px color-mix(in srgb,var(--accent) 34%,transparent)}}
+@keyframes zoneIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+@keyframes hover{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-10px) rotate(var(--r))}}
+@keyframes shake{0%,100%{transform:none}15%{transform:translateX(-14px) rotate(-1deg)}30%{transform:translateX(12px) rotate(1deg)}45%{transform:translateX(-9px)}60%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes dialogIn{from{opacity:0;transform:translateY(40px) scale(.96)}to{opacity:1;transform:none}}
+.motion-on .zone{animation:zoneIn .35s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .zone.live{animation:zoneIn .35s cubic-bezier(.2,.9,.3,1.1) both,glow 1.8s .35s ease-in-out infinite}
+.motion-on .zone.bad .bad-card{animation:shake .6s .2s cubic-bezier(.36,.07,.19,.97) both}
+.motion-on .ghostfile{animation:hover 1.6s ease-in-out infinite}
+.motion-on .fchip{animation:rise .4s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 70ms + .2s)}
+.motion-on .dialog{animation:dialogIn .5s cubic-bezier(.2,.9,.3,1.15) both}
+.motion-on .frow{animation:rise .4s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 60ms + .25s)}
+.motion-on button,.motion-on .frow{transition:background .2s,box-shadow .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; width: 1440px; height: 900px; position: relative; overflow: hidden">
+  <div aria-hidden="true" style="position: absolute; inset: 0; display: flex; flex-direction: column">
+    <div style="height: 52px; border-bottom: 1px solid var(--outline); display: flex; align-items: center; gap: 12px; padding: 0 16px"><div class="bar" style="width: 24px; height: 24px; border-radius: 8px"></div><div class="bar" style="width: 90px"></div><div class="bar" style="width: 70px"></div><div class="bar" style="width: 70px"></div></div>
+    <div style="flex: 1; display: flex">
+      <div style="width: 232px; border-right: 1px solid var(--outline); padding: 20px 16px; display: flex; flex-direction: column; gap: 18px"><div class="bar" style="width: 70%"></div><div class="bar" style="width: 55%"></div><div class="bar" style="width: 62%"></div></div>
+      <div style="flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 10px"><div class="bar" style="height: 52px; width: 140px"></div><div style="height: 72px; border-radius: 16px; background: var(--surface)"></div><div style="height: 72px; border-radius: 16px; background: var(--surface)"></div><div style="height: 72px; border-radius: 16px; background: var(--surface)"></div></div>
+    </div>
+  </div>
+
+  <sc-if value="{{isDragging}}" hint-placeholder-val="{{ true }}">
+    <div class="zone live" role="status" aria-live="polite">
+      <div style="width: 112px; height: 112px; border-radius: 36px; background: var(--accent); display: grid; place-items: center"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="{{onAccent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg></div>
+      <div class="hd" style="font-size: 56px; font-weight: 700; letter-spacing: -0.03em">{{dropTitle}}</div>
+      <div style="font-size: 17px; color: var(--muted)">Release to preview them before anything starts.</div>
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 1000px; margin-top: 8px">
+        <sc-for list="{{files}}" as="f" hint-placeholder-count="3">
+          <div class="fchip" style="--i: {{$index}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg><span class="mono" style="font-size: 13px">{{f.file}}</span></div>
+        </sc-for>
+      </div>
+      <div class="ghostfile" aria-hidden="true" style="right: 220px; bottom: 120px; --r: 8deg"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg><span style="position: absolute; top: -10px; right: -10px; min-width: 28px; height: 28px; border-radius: 999px; background: var(--accent); color: var(--on); font: 700 14px 'Space Grotesk',sans-serif; display: grid; place-items: center">{{count}}</span></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isRejected}}" hint-placeholder-val="{{ false }}">
+    <div class="zone bad" role="alert">
+      <div class="bad-card" style="display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center">
+        <div style="width: 112px; height: 112px; border-radius: 36px; background: color-mix(in srgb, var(--err) 22%, var(--surface)); display: grid; place-items: center"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#FF5470" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9.5 12.5l5 5M14.5 12.5l-5 5"></path></svg></div>
+        <div class="hd" style="font-size: 48px; font-weight: 700; letter-spacing: -0.03em">That isn't a .torrent file</div>
+        <div style="font-size: 17px; line-height: 1.5; color: var(--muted); max-width: 620px"><span class="mono" style="color: var(--text)">holiday-photos.zip</span> is a ZIP archive. Only .torrent files can be dropped here. For a magnet link, use Add, then Paste magnet link.</div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isDropped}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 75%, transparent); display: grid; place-items: center">
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="drop-title" style="width: 920px; box-sizing: border-box; background: var(--surface); border-radius: 28px; box-shadow: 0 24px 80px rgba(0,0,0,.45), inset 0 0 0 1px var(--outline); padding: 32px 36px; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div id="drop-title" class="hd" style="font-size: 30px; font-weight: 700">{{droppedTitle}}</div>
+          <div style="font-size: 15px; color: var(--muted)">Untick any you don't want. Nothing starts until you press Add.</div>
+        </div>
+        <div style="display: grid; grid-template-columns: 44px minmax(0,1fr) 110px 110px; gap: 12px; padding: 0 16px 0 8px; font-size: 12px; color: var(--muted)"><span></span><span>Name</span><span>Size</span><span>Contents</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{files}}" as="f" hint-placeholder-count="3">
+            <label class="frow" style="--i: {{$index}}">
+              <input type="checkbox" checked="{{f.on}}" onChange="{{f.toggle}}" aria-label="Add {{f.name}}">
+              <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.name}}</span><span class="mono" style="font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.file}} · {{f.trackers}}</span></span>
+              <span class="mono" style="font-size: 14px">{{f.size}}</span>
+              <span style="font-size: 14px; color: var(--muted)">{{f.contents}}</span>
+            </label>
+          </sc-for>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; padding-top: 6px">
+          <span style="flex: 1; font-size: 14px; color: var(--muted)">{{totalText}} · saves to <span class="mono" style="color: var(--text)">~/Downloads/Torrents</span></span>
+          <button class="ghost">Cancel</button>
+          <button class="pill" disabled="{{noneOn}}">{{addLabel}}</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"dragging","options":["dragging","dropped","rejected"]},"items":{"editor":"int","default":3,"min":1,"max":4},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { off: {} };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const stage = this.props.stage ?? 'dragging';
+    const n = Math.max(1, Math.min(4, this.props.items ?? 3));
+    const s = this.state;
+    const base = [
+      { id: 'u', name: 'ubuntu-24.04.1-desktop-amd64.iso', file: 'ubuntu-24.04.1-desktop-amd64.iso.torrent', size: '5.79 GB', gb: 5.79, contents: '1 file', trackers: '2 trackers' },
+      { id: 'b', name: 'Blender 4.3 demo files', file: 'blender-4.3-demo-files.torrent', size: '2.36 GB', gb: 2.36, contents: '214 files', trackers: '3 trackers' },
+      { id: 'd', name: 'debian-12.8.0-amd64-netinst.iso', file: 'debian-12.8.0-amd64-netinst.iso.torrent', size: '631 MB', gb: 0.63, contents: '1 file', trackers: '1 tracker' },
+      { id: 'c', name: 'Cosmos Laundromat (2015) 1080p', file: 'cosmos-laundromat-2015-1080p.torrent', size: '1.94 GB', gb: 1.94, contents: '2 files', trackers: '4 trackers' }
+    ].slice(0, n);
+    const files = base.map((f) => ({ ...f, on: !s.off[f.id], toggle: (e) => this.setState({ off: { ...s.off, [f.id]: !e.target.checked } }) }));
+    const chosen = files.filter((f) => f.on);
+    const gb = chosen.reduce((a, f) => a + f.gb, 0);
+    const word = (k) => k + ' torrent' + (k === 1 ? '' : 's');
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      isDragging: stage === 'dragging', isDropped: stage === 'dropped', isRejected: stage === 'rejected',
+      files,
+      count: String(n),
+      dropTitle: 'Drop to add ' + word(n),
+      droppedTitle: word(n) + ' dropped',
+      totalText: chosen.length + ' selected · ' + (gb >= 1 ? gb.toFixed(2) + ' GB' : Math.round(gb * 1024) + ' MB'),
+      noneOn: chosen.length === 0,
+      addLabel: chosen.length ? 'Add ' + word(chosen.length) : 'Nothing selected'
+    };
+  }
+}
+</script>
+</body>
+</html>

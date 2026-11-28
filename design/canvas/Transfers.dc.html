@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - transfers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tab{height:36px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted)}
+.tab:hover{background:var(--high);color:var(--text)}
+.tab.on{background:var(--high);color:var(--text);font-weight:600}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;width:100%;text-align:left;box-sizing:border-box}
+.nav:hover{background:var(--high)}
+.nav.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface));font-weight:600}
+.nav .count{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
+.pill{min-height:52px;padding:0 26px 0 20px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.chip{min-height:40px;padding:0 16px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--outline);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{background:var(--high)}
+.chip.on{background:var(--high);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.search{flex:1 1 260px;min-width:200px;display:flex;align-items:center;gap:8px;height:48px;padding:0 4px 0 16px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline)}
+.search:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+.search input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:15px;outline:none}
+.rx{width:44px;height:40px;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted)}
+.rx.on{background:var(--accent);color:var(--on)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline)}
+.seg button{width:44px;height:40px;border-radius:999px;display:grid;place-items:center;color:var(--muted)}
+.seg button.on{background:var(--high);color:var(--text)}
+.trow{display:grid;grid-template-columns:44px minmax(0,1fr) 118px 76px 120px;gap:14px;align-items:center;padding:14px 16px 14px 10px;border-radius:16px;background:var(--surface);text-align:left;width:100%;box-sizing:border-box}
+.trow:hover{background:var(--high)}
+.trow.sel{background:color-mix(in srgb,var(--accent) 16%,var(--surface));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 70%,transparent)}
+.compact .trow{padding-top:8px;padding-bottom:8px}
+.compact .meta{display:none}
+.bar{position:relative;height:8px;border-radius:999px;background:var(--high);overflow:hidden}
+.trow.sel .bar{background:var(--bg)}
+.fill{position:relative;height:100%;border-radius:999px;overflow:hidden}
+.fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-100%)}
+.st{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;background:var(--bg);font-size:13px;font-weight:600;justify-self:start}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.dtab{height:40px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
+.dtab:hover{background:var(--high);color:var(--text)}
+.dtab.on{background:var(--accent);color:var(--on)}
+.kv{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;background:var(--bg)}
+.kv span:first-child{font-size:12px;color:var(--muted)}
+.kv span:last-child{font-size:15px;font-weight:600}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border-radius:16px;background:var(--bg)}
+@keyframes flow{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.motion-on .bar.active .fill::after{animation:flow 1.5s linear infinite}
+.motion-on .trow{animation:rise .45s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 45ms)}
+.motion-on .details{animation:slideIn .5s .15s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .pane{animation:rise .35s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .live{animation:blink 2s ease-in-out infinite}
+.motion-on .fill{transition:width .6s cubic-bezier(.34,1.3,.64,1)}
+.motion-on button,.motion-on a,.motion-on .search{transition:background .2s,box-shadow .2s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active{transform:scale(.97)}
+.motion-on .trow:active{transform:scale(.995)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <button class="tab on" aria-current="page">Transfers</button>
+      <button class="tab">Activity</button>
+      <a class="tab" href="Settings.dc.html">Settings</a>
+      <button class="icon-btn" aria-label="New tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Maximize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"></rect></svg></button>
+    <button class="icon-btn" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+    <aside aria-label="Filters" style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; padding: 16px 12px; border-right: 1px solid var(--outline); display: flex; flex-direction: column; gap: 2px">
+      <sc-for list="{{statusNav}}" as="n" hint-placeholder-count="6">
+        <button class="nav {{n.cls}}" onClick="{{n.pick}}" aria-pressed="{{n.pressed}}"><span class="dot" style="background: {{n.color}}"></span>{{n.label}}<span class="count">{{n.count}}</span></button>
+      </sc-for>
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 20px 14px 8px">Categories</div>
+      <sc-for list="{{catNav}}" as="n" hint-placeholder-count="3">
+        <button class="nav {{n.cls}}" onClick="{{n.pick}}" aria-pressed="{{n.pressed}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>{{n.label}}<span class="count">{{n.count}}</span></button>
+      </sc-for>
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 20px 14px 8px">Tags</div>
+      <sc-for list="{{tagNav}}" as="n" hint-placeholder-count="3">
+        <button class="nav {{n.cls}}" onClick="{{n.pick}}" aria-pressed="{{n.pressed}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"></path><path d="M7.5 7.5h.01"></path></svg>{{n.label}}<span class="count">{{n.count}}</span></button>
+      </sc-for>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+        <button class="pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add</button>
+        <div class="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input type="search" aria-label="Search transfers" placeholder="Search transfers" value="{{q}}" onChange="{{onSearch}}">
+          <button class="rx {{rxCls}}" aria-label="Use regular expression" aria-pressed="{{rxPressed}}" onClick="{{toggleRx}}">.*</button>
+        </div>
+        <div class="seg" role="group" aria-label="Row density">
+          <button class="{{comfyCls}}" aria-label="Comfortable rows" aria-pressed="{{comfyPressed}}" onClick="{{setComfy}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"></rect><rect x="4" y="13" width="16" height="7" rx="2"></rect></svg></button>
+          <button class="{{compactCls}}" aria-label="Compact rows" aria-pressed="{{compactPressed}}" onClick="{{setCompact}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px" role="group" aria-label="Quick filters">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+          <button class="chip {{c.cls}}" aria-pressed="{{c.pressed}}" onClick="{{c.toggle}}"><sc-if value="{{c.on}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></sc-if>{{c.label}}</button>
+        </sc-for>
+        <div style="flex: 1"></div>
+        <div style="font-size: 13px; color: var(--muted); align-self: center">{{shownText}}</div>
+      </div>
+      <div style="font-size: 13px; color: var(--err); min-height: 0">{{rxError}}</div>
+
+      <div class="{{listCls}}" role="list" aria-label="Transfers" style="display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{rows}}" as="t" hint-placeholder-count="8">
+          <div role="listitem" class="trow {{t.cls}}" style="--i: {{$index}}">
+            <button class="icon-btn" aria-label="{{t.actionLabel}}" style="background: var(--bg)"><sc-if value="{{t.showPause}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"></rect><rect x="14" y="5" width="4" height="14" rx="1.5"></rect></svg></sc-if><sc-if value="{{t.showPlay}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z"></path></svg></sc-if></button>
+            <button style="display: flex; flex-direction: column; gap: 6px; min-width: 0; text-align: left; padding: 0; min-height: 44px; justify-content: center" onClick="{{t.select}}" aria-label="Show details for {{t.name}}">
+              <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block">{{t.name}}</span>
+              <span class="meta" style="font-size: 13px; color: var(--muted)">{{t.meta}}</span>
+              <span style="display: flex; align-items: center; gap: 10px; width: 100%">
+                <span class="bar {{t.barCls}}" style="flex: 1"><span class="fill" style="display: block; width: {{t.pctStr}}; background: {{t.color}}"></span></span>
+                <span class="mono" style="font-size: 12px; width: 44px; text-align: right">{{t.pctStr}}</span>
+              </span>
+            </button>
+            <div class="mono" style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+              <span style="display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"></path></svg>{{t.down}}</span>
+              <span style="display: flex; align-items: center; gap: 6px; color: var(--muted)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FF8A3D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-6 6 6-6 6 6"></path></svg>{{t.up}}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: var(--muted)">ETA</span><span class="mono" style="font-size: 13px">{{t.eta}}</span></div>
+            <span class="st"><span class="dot" style="background: {{t.color}}"></span>{{t.stateLabel}}</span>
+          </div>
+        </sc-for>
+        <sc-if value="{{noRows}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 48px; border-radius: 28px; background: var(--surface); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px">
+            <div class="hd" style="font-size: 22px; font-weight: 700">Nothing matches these filters</div>
+            <div style="font-size: 15px; color: var(--muted)">Try a shorter search or clear the chips.</div>
+            <button class="chip" onClick="{{clearAll}}">Clear filters</button>
+          </div>
+        </sc-if>
+      </div>
+    </main>
+
+    <aside class="details" aria-label="Transfer details" style="flex: 1 1 360px; max-width: 100%; box-sizing: border-box; border-left: 1px solid var(--outline); padding: 20px; display: flex; flex-direction: column; gap: 16px">
+      <sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <span class="st" style="background: var(--high)"><span class="dot" style="background: {{sel.color}}"></span>{{sel.stateLabel}}</span>
+          <div class="hd" style="font-size: 22px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere">{{sel.name}}</div>
+        </div>
+        <div role="tablist" aria-label="Detail views" style="display: flex; gap: 2px; flex-wrap: wrap">
+          <sc-for list="{{dtabs}}" as="d" hint-placeholder-count="5">
+            <button role="tab" class="dtab {{d.cls}}" aria-selected="{{d.selected}}" onClick="{{d.pick}}">{{d.label}}</button>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{tabOverview}}" hint-placeholder-val="{{ true }}">
+          <div class="pane" style="display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; align-items: baseline; gap: 8px"><span class="hd" style="font-size: 56px; font-weight: 700; letter-spacing: -0.03em; line-height: 1">{{sel.pctNum}}</span><span class="hd" style="font-size: 24px; font-weight: 500; color: var(--muted)">%</span><span style="margin-left: auto; font-size: 14px; color: var(--muted)">{{sel.doneText}}</span></div>
+            <div class="bar {{sel.barCls}}" style="height: 12px"><div class="fill" style="width: {{sel.pctStr}}; background: {{sel.color}}"></div></div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+              <div class="kv"><span>Download</span><span class="mono">{{sel.down}}</span></div>
+              <div class="kv"><span>Upload</span><span class="mono">{{sel.up}}</span></div>
+              <div class="kv"><span>Ratio</span><span class="mono">{{sel.ratio}}</span></div>
+              <div class="kv"><span>ETA</span><span class="mono">{{sel.eta}}</span></div>
+              <div class="kv"><span>Peers (seeds)</span><span class="mono">{{sel.peers}}</span></div>
+              <div class="kv"><span>Category</span><span>{{sel.cat}}</span></div>
+            </div>
+            <div class="kv"><span>Save path</span><span class="mono" style="font-size: 13px">~/Downloads/Torrents</span></div>
+            <div class="kv"><span>Info hash</span><span class="mono" style="font-size: 12px; overflow-wrap: anywhere">{{sel.hash}}</span></div>
+            <sc-if value="{{sel.hasError}}" hint-placeholder-val="{{ false }}">
+              <div style="padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--err) 16%, var(--surface)); font-size: 14px; line-height: 1.45">{{sel.error}}</div>
+            </sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{tabFiles}}" hint-placeholder-val="{{ false }}">
+          <div class="pane" style="display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{sel.files}}" as="f" hint-placeholder-count="2">
+              <div class="li"><span style="font-size: 14px; font-weight: 600; overflow-wrap: anywhere">{{f.name}}</span><span class="mono" style="font-size: 12px; color: var(--muted)">{{f.size}}</span><div class="bar" style="grid-column: 1 / -1; height: 6px"><div class="fill" style="width: {{f.pct}}; background: {{sel.color}}"></div></div></div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{tabPeers}}" hint-placeholder-val="{{ false }}">
+          <div class="pane" style="display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{peers}}" as="p" hint-placeholder-count="4">
+              <div class="li"><span class="mono" style="font-size: 13px">{{p.ip}}</span><span class="mono" style="font-size: 12px">{{p.speed}}</span><span style="font-size: 13px; color: var(--muted)">{{p.client}}</span><span style="font-size: 13px; color: var(--muted)">{{p.have}}</span></div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{tabTrackers}}" hint-placeholder-val="{{ false }}">
+          <div class="pane" style="display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{sel.trackers}}" as="r" hint-placeholder-count="3">
+              <div class="li"><span class="mono" style="font-size: 12px; overflow-wrap: anywhere">{{r.url}}</span><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px"><span class="dot" style="background: {{r.color}}"></span>{{r.status}}</span><span style="font-size: 13px; color: var(--muted); grid-column: 1 / -1">{{r.peers}}</span></div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{tabSpeed}}" hint-placeholder-val="{{ false }}">
+          <div class="pane" style="display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; gap: 16px; font-size: 13px"><span style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: {{accent}}"></span>Download</span><span style="display: inline-flex; align-items: center; gap: 6px"><span class="dot" style="background: #FF8A3D"></span>Upload</span><span style="margin-left: auto; color: var(--muted)">Last 5 minutes</span></div>
+            <svg viewBox="0 0 320 160" style="width: 100%; height: 180px; border-radius: 16px; background: var(--bg)" role="img" aria-label="Speed over the last five minutes for {{sel.name}}">
+              <path d="M0 40H320M0 80H320M0 120H320" stroke="var(--outline)" stroke-width="1"></path>
+              <polyline points="{{sel.sparkDown}}" fill="none" stroke="{{accent}}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
+              <polyline points="{{sel.sparkUp}}" fill="none" stroke="#FF8A3D" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
+            </svg>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+              <div class="kv"><span>Peak download</span><span class="mono">{{sel.peak}}</span></div>
+              <div class="kv"><span>Now</span><span class="mono">{{sel.down}}</span></div>
+            </div>
+          </div>
+        </sc-if>
+      </sc-if>
+      <sc-if value="{{noSel}}" hint-placeholder-val="{{ false }}">
+        <div style="font-size: 15px; color: var(--muted); padding: 24px 4px">Select a transfer to see its files, peers and trackers.</div>
+      </sc-if>
+    </aside>
+  </div>
+
+  <footer style="height: 44px; flex: none; display: flex; align-items: center; gap: 20px; padding: 0 16px; border-top: 1px solid var(--outline); font-size: 13px; color: var(--muted); overflow-x: auto; white-space: nowrap">
+    <span style="display: inline-flex; align-items: center; gap: 8px; color: var(--text)"><svg width="88" height="24" viewBox="0 0 88 24" aria-hidden="true"><polyline points="{{stripDown}}" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linejoin="round"></polyline><polyline points="{{stripUp}}" fill="none" stroke="#FF8A3D" stroke-width="2" stroke-linejoin="round"></polyline></svg><span class="mono">↓ {{totalDown}}</span><span class="mono" style="color: var(--muted)">↑ {{totalUp}}</span></span>
+    <span>Limits <span class="mono" style="color: var(--text)">10 MB/s</span> / <span class="mono" style="color: var(--text)">2 MB/s</span></span>
+    <span>DHT <span class="mono" style="color: var(--text)">412 nodes</span></span>
+    <span>Free <span class="mono" style="color: var(--text)">1.21 TB</span></span>
+    <span style="flex: 1"></span>
+    <span style="display: inline-flex; align-items: center; gap: 8px"><span class="dot live" style="background: #2FD38F"></span>Built-in engine (WebTorrent) <span class="mono">v0.1.0</span></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"items":{"editor":"int","default":8,"min":1,"max":10},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 1, nav: 'status:all', chips: {}, q: '', rx: false, compact: false, tab: 'overview' };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  spark(vals, w, h, max) {
+    const step = w / (vals.length - 1);
+    return vals.map((v, i) => (i * step).toFixed(1) + ',' + (h - 4 - (v / max) * (h - 8)).toFixed(1)).join(' ');
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const items = Math.max(1, Math.min(10, this.props.items ?? 8));
+    const s = this.state;
+    const C = { downloading: accent, seeding: '#FF8A3D', paused: '#8A8FA3', completed: '#2FD38F', errored: '#FF5470' };
+    const L = { downloading: 'Downloading', seeding: 'Seeding', paused: 'Paused', completed: 'Completed', errored: 'Errored' };
+    const all = [
+      { id: 1, name: 'ubuntu-24.04.1-desktop-amd64.iso', size: '5.79 GB', gb: 5.79, pct: 64, state: 'downloading', down: '18.4 MB/s', up: '1.2 MB/s', eta: '1m 58s', ratio: '0.08', peers: '148 (96)', cat: 'Linux ISOs', tags: ['iso'], today: true, hash: '4a3f5e08bcef9ab0e8d7fd1f6d4cb43a2c7e1b55', tracker: 'https://torrent.ubuntu.com/announce', d: [9, 12, 14, 13, 16, 18, 17, 19, 18, 18.4], u: [0.6, 0.8, 1, 1.1, 0.9, 1.2, 1.3, 1.1, 1.2, 1.2] },
+      { id: 2, name: 'Tears of Steel (2012) 4K', size: '6.30 GB', gb: 6.3, pct: 88, state: 'downloading', down: '22.1 MB/s', up: '0.9 MB/s', eta: '35s', ratio: '0.04', peers: '64 (51)', cat: 'Open movies', tags: ['4k'], today: true, hash: '209c8226b299b308beaf2b9cd3fb49212dbd13ec', tracker: 'udp://tracker.opentrackr.org:1337/announce', d: [14, 18, 20, 21, 19, 22, 23, 22, 21, 22.1], u: [0.4, 0.5, 0.7, 0.9, 0.8, 0.9, 1, 0.9, 0.8, 0.9] },
+      { id: 3, name: 'Sintel (2010) 4K', size: '4.87 GB', gb: 4.87, pct: 31, state: 'downloading', down: '9.7 MB/s', up: '0.4 MB/s', eta: '5m 42s', ratio: '0.02', peers: '37 (22)', cat: 'Open movies', tags: ['4k'], today: false, hash: '08ada5a7a6183aae1e09d831df6748d566095a10', tracker: 'udp://tracker.opentrackr.org:1337/announce', d: [4, 6, 7, 9, 8, 10, 9, 11, 10, 9.7], u: [0.1, 0.2, 0.2, 0.3, 0.4, 0.3, 0.4, 0.5, 0.4, 0.4] },
+      { id: 4, name: 'debian-12.8.0-amd64-netinst.iso', size: '631 MB', gb: 0.63, pct: 100, state: 'seeding', down: '0 B/s', up: '2.4 MB/s', eta: '-', ratio: '3.41', peers: '19 (0)', cat: 'Linux ISOs', tags: ['iso'], today: false, hash: '1c5b8f5c4a3d2e61b2c0b5a1f3d8e7c6a9b4f012', tracker: 'http://bttracker.debian.org:6969/announce', d: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], u: [1.8, 2.1, 2.6, 2.2, 2.4, 2.9, 2.5, 2.3, 2.6, 2.4] },
+      { id: 5, name: 'Big Buck Bunny (2008) 1080p', size: '885 MB', gb: 0.89, pct: 100, state: 'seeding', down: '0 B/s', up: '640 KB/s', eta: '-', ratio: '12.07', peers: '8 (0)', cat: 'Open movies', tags: [], today: false, hash: 'dd8255ecdc7ca55fb0bbf81323d87062db1f6d1c', tracker: 'wss://tracker.webtorrent.dev', d: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], u: [0.4, 0.5, 0.7, 0.6, 0.8, 0.6, 0.5, 0.7, 0.6, 0.62] },
+      { id: 6, name: 'Blender 4.3 demo files', size: '2.36 GB', gb: 2.36, pct: 47, state: 'paused', down: '0 B/s', up: '0 B/s', eta: '-', ratio: '0.00', peers: '0 (0)', cat: 'Creative assets', tags: ['demo'], today: true, hash: '6f3a9be2c01d47e8b5a2c9d1e0f8a7b6c5d4e3f2', tracker: 'udp://tracker.opentrackr.org:1337/announce', d: [3, 4, 4, 2, 0, 0, 0, 0, 0, 0], u: [0.1, 0.1, 0.1, 0, 0, 0, 0, 0, 0, 0] },
+      { id: 7, name: 'Fedora-Workstation-Live-x86_64-41-1.4.iso', size: '2.25 GB', gb: 2.25, pct: 12, state: 'errored', down: '0 B/s', up: '0 B/s', eta: '-', ratio: '0.00', peers: '0 (0)', cat: 'Linux ISOs', tags: ['iso'], today: true, hash: '9e2d47b1a0c8f3e6d5b4a39281706f5e4d3c2b1a', tracker: 'udp://tracker.opentrackr.org:1337/announce', error: 'Could not write to ~/Downloads/Torrents: permission denied. Fix the folder permissions or choose another save path, then press Resume.', d: [5, 6, 3, 0, 0, 0, 0, 0, 0, 0], u: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+      { id: 8, name: 'archlinux-2026.11.01-x86_64.iso', size: '1.21 GB', gb: 1.21, pct: 100, state: 'completed', down: '0 B/s', up: '0 B/s', eta: '-', ratio: '1.00', peers: '0 (0)', cat: 'Linux ISOs', tags: ['iso'], today: false, hash: 'c3b7e1f02a9d84c6b5e3f1a0d9c8b7a6e5f4d3c2', tracker: 'udp://tracker.archlinux.org:6969/announce', d: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], u: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+      { id: 9, name: 'linuxmint-22-cinnamon-64bit.iso', size: '2.87 GB', gb: 2.87, pct: 100, state: 'seeding', down: '0 B/s', up: '1.1 MB/s', eta: '-', ratio: '0.87', peers: '11 (0)', cat: 'Linux ISOs', tags: ['iso'], today: false, hash: 'a8f1c2d3e4b5a6978877665544332211ffeeddcc', tracker: 'udp://tracker.opentrackr.org:1337/announce', d: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], u: [0.9, 1, 1.2, 1.1, 1, 1.3, 1.2, 1, 1.1, 1.1] },
+      { id: 10, name: 'Elephants Dream (2006) 1080p', size: '815 MB', gb: 0.82, pct: 3, state: 'downloading', down: '310 KB/s', up: '0 B/s', eta: '44m', ratio: '0.00', peers: '3 (2)', cat: 'Open movies', tags: [], today: true, hash: 'b1d4a7c0e3f6a9b2c5d8e1f4a7b0c3d6e9f2a5b8', tracker: 'udp://tracker.opentrackr.org:1337/announce', d: [0, 0.1, 0.2, 0.2, 0.3, 0.2, 0.3, 0.3, 0.4, 0.31], u: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+    ].slice(0, items);
+    const [kind, val] = s.nav.split(':');
+    let rxErr = '';
+    let matcher = (n) => n.toLowerCase().includes(s.q.toLowerCase());
+    if (s.rx && s.q) { try { const re = new RegExp(s.q, 'i'); matcher = (n) => re.test(n); } catch (e) { rxErr = 'Regular expression error: ' + e.message; matcher = () => true; } }
+    const active = (t) => t.down !== '0 B/s' || t.up !== '0 B/s';
+    const filtered = all.filter((t) => {
+      if (kind === 'status' && val !== 'all' && t.state !== val) return false;
+      if (kind === 'cat' && t.cat !== val) return false;
+      if (kind === 'tag' && !t.tags.includes(val)) return false;
+      if (s.chips.active && !active(t)) return false;
+      if (s.chips.large && t.gb <= 2) return false;
+      if (s.chips.today && !t.today) return false;
+      return matcher(t.name);
+    });
+    const dec = (t) => ({
+      ...t,
+      color: C[t.state], stateLabel: L[t.state], pctStr: t.pct + '%', pctNum: String(t.pct),
+      barCls: t.state === 'downloading' ? 'active' : '',
+      meta: t.size + ' · ' + t.cat + ' · ratio ' + t.ratio + ' · ' + t.peers.split(' ')[0] + ' peers',
+      showPause: t.state === 'downloading' || t.state === 'seeding',
+      showPlay: !(t.state === 'downloading' || t.state === 'seeding'),
+      actionLabel: (t.state === 'downloading' || t.state === 'seeding' ? 'Pause ' : 'Resume ') + t.name,
+      doneText: t.pct === 100 ? t.size + ' done' : (Math.round(t.gb * t.pct) / 100).toFixed(2) + ' of ' + t.size,
+      hasError: !!t.error,
+      files: /\.iso$/.test(t.name) ? [{ name: t.name, size: t.size, pct: t.pct + '%' }] : (/demo/.test(t.name) ? [{ name: 'classroom/classroom.blend', size: '412 MB', pct: '100%' }, { name: 'barbershop/barbershop_interior.blend', size: '1.31 GB', pct: '28%' }, { name: 'textures/ (214 files)', size: '640 MB', pct: '41%' }] : [{ name: t.name.replace(/ \(.*$/, '').toLowerCase().replace(/ /g, '_') + '.mkv', size: t.size, pct: t.pct + '%' }, { name: 'subtitles/en.srt', size: '48 KB', pct: '100%' }]),
+      trackers: [
+        { url: t.tracker, status: t.state === 'errored' || t.state === 'paused' || t.state === 'completed' ? 'Not contacted' : 'Working', color: t.state === 'errored' || t.state === 'paused' || t.state === 'completed' ? '#8A8FA3' : '#2FD38F', peers: t.state === 'errored' || t.state === 'paused' || t.state === 'completed' ? 'Stopped while the transfer is not running' : t.peers.split(' ')[0] + ' peers from last announce · next in 28 min' },
+        { url: 'DHT', status: 'Working', color: '#2FD38F', peers: '412 nodes' },
+        { url: 'Peer exchange (PeX)', status: 'Working', color: '#2FD38F', peers: 'Swapping peers with connected clients' }
+      ],
+      sparkDown: this.spark(t.d, 320, 160, 25), sparkUp: this.spark(t.u, 320, 160, 25),
+      peak: Math.max.apply(null, t.d) + ' MB/s'
+    });
+    const selT = all.find((t) => t.id === s.sel);
+    const sel = selT ? dec(selT) : null;
+    const navItem = (key, label, count, color) => ({ label, count: String(count), color, cls: s.nav === key ? 'on' : '', pressed: s.nav === key ? 'true' : 'false', pick: () => this.setState({ nav: key }) });
+    const cnt = (st) => all.filter((t) => t.state === st).length;
+    const cats = ['Linux ISOs', 'Open movies', 'Creative assets'];
+    const tags = ['iso', '4k', 'demo'];
+    const chipDefs = [{ id: 'active', label: 'Active now' }, { id: 'large', label: 'Over 2 GB' }, { id: 'today', label: 'Added today' }];
+    const sumD = all.reduce((a, t) => a + t.d[t.d.length - 1], 0);
+    const sumU = all.reduce((a, t) => a + t.u[t.u.length - 1], 0);
+    const stripD = [30, 34, 38, 41, 39, 45, 48, 46, 50, 50.5];
+    const stripU = [4, 5, 6, 6, 5, 7, 7, 6, 7, 6.8];
+    const dtabDefs = [['overview', 'Overview'], ['files', 'Files'], ['peers', 'Peers'], ['trackers', 'Trackers'], ['speed', 'Speed']];
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      statusNav: [
+        navItem('status:all', 'All', all.length, 'var(--text)'),
+        navItem('status:downloading', 'Downloading', cnt('downloading'), C.downloading),
+        navItem('status:seeding', 'Seeding', cnt('seeding'), C.seeding),
+        navItem('status:paused', 'Paused', cnt('paused'), C.paused),
+        navItem('status:completed', 'Completed', cnt('completed'), C.completed),
+        navItem('status:errored', 'Errored', cnt('errored'), C.errored)
+      ],
+      catNav: cats.map((c) => navItem('cat:' + c, c, all.filter((t) => t.cat === c).length, '')),
+      tagNav: tags.map((g) => navItem('tag:' + g, g, all.filter((t) => t.tags.includes(g)).length, '')),
+      chips: chipDefs.map((c) => ({ ...c, on: !!s.chips[c.id], cls: s.chips[c.id] ? 'on' : '', pressed: s.chips[c.id] ? 'true' : 'false', toggle: () => this.setState({ chips: { ...s.chips, [c.id]: !s.chips[c.id] } }) })),
+      q: s.q,
+      onSearch: (e) => this.setState({ q: e.target.value }),
+      rxCls: s.rx ? 'on' : '', rxPressed: s.rx ? 'true' : 'false',
+      toggleRx: (e) => { e.preventDefault(); this.setState({ rx: !s.rx }); },
+      rxError: rxErr,
+      comfyCls: s.compact ? '' : 'on', compactCls: s.compact ? 'on' : '',
+      comfyPressed: s.compact ? 'false' : 'true', compactPressed: s.compact ? 'true' : 'false',
+      setComfy: () => this.setState({ compact: false }), setCompact: () => this.setState({ compact: true }),
+      listCls: s.compact ? 'compact' : '',
+      rows: filtered.map((t) => ({ ...dec(t), cls: t.id === s.sel ? 'sel' : '', select: () => this.setState({ sel: t.id }) })),
+      noRows: filtered.length === 0,
+      shownText: filtered.length + ' of ' + all.length + ' shown',
+      clearAll: () => this.setState({ nav: 'status:all', chips: {}, q: '' }),
+      hasSel: !!sel, noSel: !sel,
+      sel: sel || {},
+      dtabs: dtabDefs.map(([id, label]) => ({ label, cls: s.tab === id ? 'on' : '', selected: s.tab === id ? 'true' : 'false', pick: () => this.setState({ tab: id }) })),
+      tabOverview: s.tab === 'overview', tabFiles: s.tab === 'files', tabPeers: s.tab === 'peers', tabTrackers: s.tab === 'trackers', tabSpeed: s.tab === 'speed',
+      peers: sel && (sel.state === 'downloading' || sel.state === 'seeding') ? [
+        { ip: '203.0.113.42:51413', client: 'Transmission 4.0.6', speed: '4.1 MB/s', have: 'Has 100%' },
+        { ip: '198.51.100.7:6881', client: 'qBittorrent 5.0.2', speed: '3.6 MB/s', have: 'Has 100%' },
+        { ip: '192.0.2.188:42069', client: 'WebTorrent 2.5.1', speed: '1.9 MB/s', have: 'Has 72%' },
+        { ip: '203.0.113.9:6889', client: 'Deluge 2.1.1', speed: '820 KB/s', have: 'Has 54%' }
+      ] : [{ ip: 'No peers connected', client: 'This transfer is not running', speed: '', have: '' }],
+      stripDown: this.spark(stripD, 88, 24, 55), stripUp: this.spark(stripU, 88, 24, 55),
+      totalDown: sumD.toFixed(1) + ' MB/s', totalUp: sumU.toFixed(1) + ' MB/s'
+    };
+  }
+}
+</script>
+</body>
+</html>

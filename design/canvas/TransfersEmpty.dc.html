@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - transfers stages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tab{height:36px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted)}
+.tab.on{background:var(--high);color:var(--text);font-weight:600}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500}
+.nav.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface));font-weight:600}
+.nav .count{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.pill{min-height:56px;padding:0 28px 0 22px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:10px}
+.pill:hover{filter:brightness(1.08)}
+.tonal{min-height:56px;padding:0 24px;border-radius:999px;background:var(--high);font-weight:600;font-size:16px;display:inline-flex;align-items:center;gap:10px}
+.tonal:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:48px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;max-width:640px;width:100%;box-sizing:border-box}
+.badge{width:96px;height:96px;border-radius:32px;display:grid;place-items:center}
+.sk{border-radius:999px;background:var(--high);position:relative;overflow:hidden}
+.sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--text) 10%,transparent),transparent);transform:translateX(-100%)}
+.skrow{display:grid;grid-template-columns:44px minmax(0,1fr) 118px 76px 120px;gap:14px;align-items:center;padding:14px 16px 14px 10px;border-radius:16px;background:var(--surface)}
+.log{width:100%;box-sizing:border-box;text-align:left;padding:16px;border-radius:16px;background:var(--bg);font-size:12px;line-height:1.7;color:var(--muted);white-space:pre-wrap}
+@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px) rotate(-3deg)}40%{transform:translateX(7px) rotate(2deg)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.motion-on .sk::after{animation:shimmer 1.4s linear infinite}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .card > *{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .card > *:nth-child(2){animation-delay:.06s}
+.motion-on .card > *:nth-child(3){animation-delay:.12s}
+.motion-on .card > *:nth-child(4){animation-delay:.18s}
+.motion-on .badge.empty{animation:bob 3s ease-in-out 2}
+.motion-on .badge.bad{animation:shake .6s .35s cubic-bezier(.36,.07,.19,.97) both}
+.motion-on .spin{animation:spin 0.9s linear infinite}
+.motion-on button{transition:background .2s,box-shadow .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active{transform:scale(.97)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <button class="tab on" aria-current="page">Transfers</button>
+      <button class="tab">Activity</button>
+      <a class="tab" href="Settings.dc.html">Settings</a>
+      <button class="icon-btn" aria-label="New tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+    <aside aria-label="Filters" style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; padding: 16px 12px; border-right: 1px solid var(--outline); display: flex; flex-direction: column; gap: 2px">
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+        <div class="nav {{n.cls}}"><span class="dot" style="background: {{n.color}}"></span>{{n.label}}<span class="count">{{n.count}}</span></div>
+      </sc-for>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+      <sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}">
+        <div role="status" aria-label="Loading transfers" style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; gap: 12px; margin-bottom: 8px"><div class="sk" style="width: 120px; height: 52px"></div><div class="sk" style="flex: 1; height: 48px"></div></div>
+          <sc-for list="{{skeleton}}" as="k" hint-placeholder-count="7">
+            <div class="skrow">
+              <div class="sk" style="width: 44px; height: 44px; border-radius: 12px"></div>
+              <div style="display: flex; flex-direction: column; gap: 10px"><div class="sk" style="height: 12px; width: {{k.w}}"></div><div class="sk" style="height: 10px; width: 38%"></div><div class="sk" style="height: 8px; width: 100%"></div></div>
+              <div style="display: flex; flex-direction: column; gap: 8px"><div class="sk" style="height: 10px; width: 80px"></div><div class="sk" style="height: 10px; width: 64px"></div></div>
+              <div class="sk" style="height: 10px; width: 48px"></div>
+              <div class="sk" style="height: 32px; width: 104px"></div>
+            </div>
+          </sc-for>
+          <div style="font-size: 14px; color: var(--muted); padding: 8px 4px">Loading transfers from the built-in engine…</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ true }}">
+        <div style="flex: 1; display: grid; place-items: center; padding: 32px 0">
+          <div class="card">
+            <div class="badge empty" style="background: color-mix(in srgb, var(--accent) 22%, var(--surface))"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path></svg></div>
+            <div class="hd" style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em">No transfers yet</div>
+            <div style="font-size: 16px; line-height: 1.5; color: var(--muted); max-width: 440px">Add a .torrent file or paste a magnet link to start. You can also drop .torrent files anywhere on this window.</div>
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 12px">
+              <button class="pill"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M12 12v6M9 15h6"></path></svg>Add torrent file</button>
+              <a class="tonal" href="AddMagnet.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v8a6 6 0 0 0 12 0V3"></path><path d="M6 7h4M14 7h4"></path></svg>Paste magnet link</a>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isOffline}}" hint-placeholder-val="{{ false }}">
+        <div style="flex: 1; display: grid; place-items: center; padding: 32px 0">
+          <div class="card">
+            <div class="badge bad" style="background: color-mix(in srgb, var(--err) 20%, var(--surface))"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FF5470" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M5 12.5a10 10 0 0 1 3.5-2M15.5 10.6A10 10 0 0 1 19 12.5M8.5 16a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"></path></svg></div>
+            <div class="hd" style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Can't reach qBittorrent</div>
+            <div style="font-size: 16px; line-height: 1.5; color: var(--muted); max-width: 480px">No answer from the Web API at <span class="mono" style="color: var(--text)">192.168.1.20:8080</span> for 30 seconds. Your transfers keep running on the server; this window will show them again once it connects.</div>
+            <div class="log mono" role="status">{{offlineLog}}</div>
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 4px">
+              <button class="pill" onClick="{{retry}}" disabled="{{retrying}}"><sc-if value="{{retrying}}" hint-placeholder-val="{{ false }}"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg></sc-if>{{retryLabel}}</button>
+              <a class="tonal" href="Settings.dc.html">Check connection settings</a>
+              <button class="tonal">Switch to built-in engine</button>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isEngineError}}" hint-placeholder-val="{{ false }}">
+        <div style="flex: 1; display: grid; place-items: center; padding: 32px 0">
+          <div class="card">
+            <div class="badge bad" style="background: color-mix(in srgb, var(--err) 20%, var(--surface))"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FF5470" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg></div>
+            <div class="hd" style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em">The built-in engine could not start</div>
+            <div style="font-size: 16px; line-height: 1.5; color: var(--muted); max-width: 480px">Port <span class="mono" style="color: var(--text)">6881</span> is already used by another program. Pick a different listening port or close the other torrent client.</div>
+            <div class="log mono">[04:12:07] engine: starting WebTorrent 2.5.1
+[04:12:07] engine: listen tcp 0.0.0.0:6881
+[04:12:07] error: EADDRINUSE: address already in use :::6881</div>
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 4px">
+              <button class="pill">Use a random port and restart</button>
+              <a class="tonal" href="Settings.dc.html">Open Connection settings</a>
+              <button class="tonal">Copy error details</button>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+    </main>
+  </div>
+
+  <footer style="height: 44px; flex: none; display: flex; align-items: center; gap: 20px; padding: 0 16px; border-top: 1px solid var(--outline); font-size: 13px; color: var(--muted); white-space: nowrap; overflow-x: auto">
+    <span class="mono">↓ {{downText}}</span><span class="mono">↑ {{upText}}</span>
+    <span>DHT <span class="mono" style="color: var(--text)">{{dht}}</span></span>
+    <span>Free <span class="mono" style="color: var(--text)">1.21 TB</span></span>
+    <span style="flex: 1"></span>
+    <span style="display: inline-flex; align-items: center; gap: 8px"><span class="dot" style="background: {{engineDot}}"></span>{{engineName}} <span class="mono">v0.1.0</span></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"empty","options":["empty","loading","offline","engine-error"]},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { retrying: false, attempts: 3 };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const stage = this.props.stage ?? 'empty';
+    const s = this.state;
+    const offline = stage === 'offline';
+    const known = stage === 'empty';
+    const z = known ? '0' : '-';
+    const lines = [];
+    for (let i = 1; i <= s.attempts; i++) lines.push('[04:1' + (i + 1) + ':0' + (i * 2) + '] GET /api/v2/app/version  timed out after 10 s (attempt ' + i + ')');
+    if (s.retrying) lines.push('[now] trying again…');
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      isEmpty: stage === 'empty', isLoading: stage === 'loading', isOffline: offline, isEngineError: stage === 'engine-error',
+      nav: [['All', 'var(--text)'], ['Downloading', accent], ['Seeding', '#FF8A3D'], ['Paused', '#8A8FA3'], ['Completed', '#2FD38F'], ['Errored', '#FF5470']].map(([label, color], i) => ({ label, color, count: z, cls: i === 0 ? 'on' : '' })),
+      skeleton: [{ w: '62%' }, { w: '48%' }, { w: '70%' }, { w: '55%' }, { w: '40%' }, { w: '66%' }, { w: '51%' }],
+      offlineLog: lines.join('\n'),
+      retrying: s.retrying,
+      retryLabel: s.retrying ? 'Connecting…' : 'Retry now',
+      retry: () => { if (s.retrying) return; this.setState({ retrying: true }); this.t = setTimeout(() => this.setState({ retrying: false, attempts: s.attempts + 1 }), 1400); },
+      downText: known ? '0 B/s' : '- B/s', upText: known ? '0 B/s' : '- B/s',
+      dht: stage === 'empty' ? '388 nodes' : (stage === 'loading' ? 'starting' : '-'),
+      engineName: offline ? 'qBittorrent Web API · disconnected' : (stage === 'engine-error' ? 'Built-in engine (WebTorrent) · stopped' : 'Built-in engine (WebTorrent)'),
+      engineDot: offline || stage === 'engine-error' ? '#FF5470' : (stage === 'loading' ? '#8A8FA3' : '#2FD38F')
+    };
+  }
+}
+</script>
+</body>
+</html>

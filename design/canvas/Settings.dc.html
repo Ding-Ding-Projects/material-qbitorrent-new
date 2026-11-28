@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.icon-btn.on{background:var(--high);color:var(--text)}
+.tab{height:36px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted)}
+.tab:hover{background:var(--high);color:var(--text)}
+.tab.on{background:var(--high);color:var(--text);font-weight:600}
+.snav{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:500}
+.snav:hover{background:var(--high)}
+.section{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:28px 28px 12px;scroll-margin-top:24px}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px 0;border-top:1px solid var(--outline)}
+.srow:first-of-type{border-top:0}
+.ctl{flex:0 1 320px;display:flex;justify-content:flex-end;min-width:0}
+.input{height:48px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px 'JetBrains Mono',monospace;box-sizing:border-box;width:100%}
+.input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.num{width:120px}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.swatch{width:44px;height:44px;border-radius:999px;display:grid;place-items:center}
+.swatch.on{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--text)}
+.more{flex-basis:100%;font-size:14px;line-height:1.5;padding:12px 14px;border-radius:12px;background:var(--bg)}
+.pill{min-height:52px;padding:0 26px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:10px}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:progress}
+.result{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;font-size:14px;line-height:1.4}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.motion-on .section{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 60ms)}
+.motion-on .more,.motion-on .fresh{animation:rise .3s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on .result.ok svg{animation:pop .45s cubic-bezier(.34,1.56,.64,1) both}
+.motion-on .result.fail{animation:shake .5s cubic-bezier(.36,.07,.19,.97) both}
+.motion-on button,.motion-on a,.motion-on .input{transition:background .2s,box-shadow .2s,color .2s,border-color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.96)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <a class="tab" href="Transfers.dc.html">Transfers</a>
+      <button class="tab">Activity</button>
+      <button class="tab on" aria-current="page">Settings</button>
+      <button class="icon-btn" aria-label="New tab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 32px; padding: 32px 40px 64px; max-width: 1280px; width: 100%; box-sizing: border-box; margin: 0 auto">
+    <nav aria-label="Settings sections" style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px">
+      <div class="hd" style="font-size: 40px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 16px">Settings</div>
+      <sc-for list="{{sections}}" as="sec" hint-placeholder-count="7">
+        <a class="snav" href="#{{sec.id}}">{{sec.title}}</a>
+      </sc-for>
+      <div style="margin-top: 24px; font-size: 13px; color: var(--muted); padding: 0 16px">Changes save as you make them.</div>
+    </nav>
+
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <sc-for list="{{sections}}" as="sec" hint-placeholder-count="7">
+        <section class="section" id="{{sec.id}}" style="--i: {{$index}}" aria-labelledby="{{sec.hid}}">
+          <div id="{{sec.hid}}" class="hd" style="font-size: 24px; font-weight: 700">{{sec.title}}</div>
+          <div style="font-size: 14px; color: var(--muted); margin: 4px 0 8px">{{sec.sub}}</div>
+          <sc-for list="{{sec.rows}}" as="r" hint-placeholder-count="4">
+            <div class="srow">
+              <div style="flex: 1 1 320px; min-width: 0; display: flex; align-items: flex-start; gap: 4px">
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding-top: 2px">
+                  <label for="{{r.id}}" style="font-size: 15px; font-weight: 600">{{r.label}}</label>
+                  <span id="{{r.hintId}}" style="font-size: 14px; color: var(--muted); line-height: 1.4">{{r.hint}}</span>
+                </div>
+                <button class="icon-btn {{r.infoCls}}" aria-label="About {{r.label}}" aria-expanded="{{r.infoOpen}}" onClick="{{r.toggleInfo}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg></button>
+              </div>
+              <div class="ctl">
+                <sc-if value="{{r.isSwitch}}" hint-placeholder-val="{{ true }}"><span class="sw"><input id="{{r.id}}" type="checkbox" role="switch" aria-describedby="{{r.hintId}}" checked="{{r.checked}}" onChange="{{r.onCheck}}"><span class="track"><span class="knob"></span></span></span></sc-if>
+                <sc-if value="{{r.isText}}" hint-placeholder-val="{{ false }}"><input id="{{r.id}}" class="input" type="{{r.inputType}}" aria-describedby="{{r.hintId}}" value="{{r.value}}" placeholder="{{r.placeholder}}" autocomplete="off" onChange="{{r.onText}}"></sc-if>
+                <sc-if value="{{r.isNumber}}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 10px"><input id="{{r.id}}" class="input num" type="number" aria-describedby="{{r.hintId}}" value="{{r.value}}" onChange="{{r.onText}}"><span style="font-size: 14px; color: var(--muted); min-width: 40px">{{r.unit}}</span></span></sc-if>
+                <sc-if value="{{r.isSelect}}" hint-placeholder-val="{{ false }}"><select id="{{r.id}}" class="input" style="font-family: Inter, sans-serif" aria-describedby="{{r.hintId}}" value="{{r.value}}" onChange="{{r.onText}}"><sc-for list="{{r.options}}" as="o" hint-placeholder-count="3"><option value="{{o}}">{{o}}</option></sc-for></select></sc-if>
+                <sc-if value="{{r.isSeg}}" hint-placeholder-val="{{ false }}"><div class="seg" role="group" id="{{r.id}}"><sc-for list="{{r.segs}}" as="g" hint-placeholder-count="2"><button class="{{g.cls}}" aria-pressed="{{g.pressed}}" onClick="{{g.pick}}">{{g.label}}</button></sc-for></div></sc-if>
+                <sc-if value="{{r.isSwatches}}" hint-placeholder-val="{{ false }}"><div role="group" id="{{r.id}}" style="display: flex; gap: 10px"><sc-for list="{{r.swatches}}" as="w" hint-placeholder-count="4"><button class="swatch {{w.cls}}" style="background: {{w.hex}}" aria-label="{{w.name}}" aria-pressed="{{w.pressed}}" onClick="{{w.pick}}"></button></sc-for></div></sc-if>
+              </div>
+              <sc-if value="{{r.infoOpenBool}}" hint-placeholder-val="{{ false }}"><div class="more" role="note">{{r.more}}</div></sc-if>
+            </div>
+          </sc-for>
+          <sc-if value="{{sec.isEngineQbt}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 12px; padding: 16px 0">
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+                <button class="pill" onClick="{{testConn}}" disabled="{{testing}}"><sc-if value="{{testing}}" hint-placeholder-val="{{ false }}"><svg class="spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg></sc-if>{{testLabel}}</button>
+                <span class="mono" style="font-size: 13px; color: var(--muted)">{{testUrl}}</span>
+              </div>
+              <div role="status" aria-live="polite">
+                <sc-if value="{{testOk}}" hint-placeholder-val="{{ false }}"><div class="result ok" style="background: color-mix(in srgb, var(--ok) 16%, var(--surface))"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2FD38F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg><span>{{testMsg}}</span></div></sc-if>
+                <sc-if value="{{testFail}}" hint-placeholder-val="{{ false }}"><div class="result fail" style="background: color-mix(in srgb, var(--err) 16%, var(--surface))"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF5470" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><span>{{testMsg}}</span></div></sc-if>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{sec.isEngineBuiltin}}" hint-placeholder-val="{{ false }}">
+            <div class="fresh" style="margin: 8px 0 16px; padding: 14px 16px; border-radius: 16px; background: var(--bg); font-size: 14px; display: flex; align-items: center; gap: 10px"><span style="width: 8px; height: 8px; border-radius: 999px; background: #2FD38F"></span>Running WebTorrent 2.5.1 inside the app · listening on port <span class="mono">6881</span></div>
+          </sc-if>
+        </section>
+      </sc-for>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"idle","options":["idle","testing","connected","failed"]},"$preview":{"width":1440,"height":3600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      info: null, test: null, accent: null, dark: null, motion: null,
+      v: { savePath: '~/Downloads/Torrents', incomplete: true, addPaused: false, deleteTorrent: false, onFinish: 'Notify me', port: '6881', upnp: true, maxConn: '200', maxPer: '50', down: '10', up: '2', altSched: false, lanLimits: false, dht: true, pex: true, lsd: true, enc: 'Prefer encrypted', ratio: '2.0', ratioAct: 'Pause the transfer', engine: 'qbt', host: '192.168.1.20', qport: '8080', user: 'admin', pass: '', https: false, magnet: true, torrentFiles: true, arrival: true, density: 'Comfortable' }
+    };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const s = this.state;
+    const v = s.v;
+    const accent = s.accent ?? this.props.accent ?? '#7C5CFF';
+    const motion = s.motion ?? this.props.motion ?? true;
+    const dark = s.dark ?? this.props.dark ?? true;
+    const set = (k, val) => this.setState({ v: { ...this.state.v, [k]: val }, test: k === 'pass' || k === 'host' || k === 'user' || k === 'qport' ? 'idle' : this.state.test });
+    const row = (o) => {
+      const r = { type: 'switch', unit: '', placeholder: '', options: [], segs: [], swatches: [], inputType: 'text', ...o };
+      const open = s.info === r.id;
+      return {
+        ...r,
+        hintId: r.id + '-hint',
+        isSwitch: r.type === 'switch', isText: r.type === 'text' || r.type === 'password', isNumber: r.type === 'number', isSelect: r.type === 'select', isSeg: r.type === 'seg', isSwatches: r.type === 'swatches',
+        inputType: r.type === 'password' ? 'password' : 'text',
+        value: r.value ?? (v[r.key] ?? ''),
+        checked: r.checked ?? !!v[r.key],
+        onCheck: r.onCheck ?? ((e) => set(r.key, e.target.checked)),
+        onText: (e) => set(r.key, e.target.value),
+        infoOpen: open ? 'true' : 'false', infoOpenBool: open, infoCls: open ? 'on' : '',
+        toggleInfo: () => this.setState({ info: open ? null : r.id })
+      };
+    };
+    const qbt = v.engine === 'qbt';
+    const engineRows = [
+      row({ id: 'engine', type: 'seg', label: 'Engine', hint: 'Which torrent engine this window controls.', more: 'Built-in runs WebTorrent inside the app. qBittorrent Web API controls a qbittorrent-nox server on this computer or your network; transfers keep running there when this app is closed.', segs: [['builtin', 'Built-in engine'], ['qbt', 'qBittorrent Web API']].map(([id, label]) => ({ label, cls: v.engine === id ? 'on' : '', pressed: v.engine === id ? 'true' : 'false', pick: () => this.setState({ v: { ...this.state.v, engine: id }, test: 'idle' }) })) })
+    ];
+    if (qbt) {
+      engineRows.push(
+        row({ id: 'host', key: 'host', type: 'text', label: 'Host', hint: 'IP address or name of the qBittorrent server.', more: 'Use the address shown in qBittorrent under Tools > Options > Web UI. For the same computer, use 127.0.0.1.', placeholder: '192.168.1.20' }),
+        row({ id: 'qport', key: 'qport', type: 'number', label: 'Port', hint: 'Web UI port set in qBittorrent.', more: 'qbittorrent-nox uses 8080 unless you changed it.' }),
+        row({ id: 'user', key: 'user', type: 'text', label: 'Username', hint: 'Web UI username.', more: 'The username from qBittorrent Web UI settings. It is stored in your system keychain, not in a plain file.' }),
+        row({ id: 'pass', key: 'pass', type: 'password', label: 'Password', hint: 'Web UI password, stored in your system keychain.', more: 'Leave it empty only if qBittorrent bypasses login for your network (Bypass authentication for clients on localhost / whitelisted subnets).', placeholder: 'Enter password' }),
+        row({ id: 'https', key: 'https', label: 'Use HTTPS', hint: 'Turn on if the Web UI has a certificate.', more: 'Matches the "Use HTTPS instead of HTTP" option in qBittorrent. Self-signed certificates will ask you to trust them once.' })
+      );
+    }
+    const swatchDefs = [['#7C5CFF', 'Violet'], ['#00B3A4', 'Teal'], ['#FF8A3D', 'Orange'], ['#3D7BFF', 'Blue']];
+    const sections = [
+      { id: 'downloads', title: 'Downloads', sub: 'Where files go and what happens when they finish.', rows: [
+        row({ id: 'savePath', key: 'savePath', type: 'text', label: 'Save files to', hint: 'Folder for finished downloads.', more: 'Each transfer can still pick its own folder when you add it. Categories can also have their own folder.' }),
+        row({ id: 'incomplete', key: 'incomplete', label: 'Keep unfinished files apart', hint: 'Parts go to .incomplete until done.', more: 'Stops media players and backup tools from picking up half-written files.' }),
+        row({ id: 'addPaused', key: 'addPaused', label: 'Add new transfers paused', hint: 'Nothing starts until you press Resume.', more: 'Useful on metered connections. Magnet links still fetch their metadata so you can see the files.' }),
+        row({ id: 'deleteTorrent', key: 'deleteTorrent', label: 'Delete .torrent files after adding', hint: 'Cleans up your Downloads folder.', more: 'Only the .torrent file you opened is removed, never the downloaded content.' }),
+        row({ id: 'onFinish', key: 'onFinish', type: 'select', label: 'When a download finishes', hint: 'How you hear about it.', more: 'Notifications appear inside the app and, if allowed, from your system.', options: ['Notify me', 'Notify me and play a sound', 'Do nothing'] })
+      ] },
+      { id: 'connection', title: 'Connection', sub: 'How other peers reach you.', rows: [
+        row({ id: 'port', key: 'port', type: 'number', label: 'Listening port', hint: 'Port for incoming peer connections.', more: 'Pick a port between 1024 and 65535 that no other program uses. 6881 is common and sometimes blocked by ISPs.' }),
+        row({ id: 'upnp', key: 'upnp', label: 'Open the port on my router', hint: 'Uses UPnP / NAT-PMP if your router allows it.', more: 'Without an open port you can still download, but fewer peers can connect to you.' }),
+        row({ id: 'maxConn', key: 'maxConn', type: 'number', unit: 'peers', label: 'Connection limit', hint: 'Total peers across all transfers.', more: 'Very high values can slow down home routers.' }),
+        row({ id: 'maxPer', key: 'maxPer', type: 'number', unit: 'peers', label: 'Per-transfer limit', hint: 'Peers for one transfer at a time.', more: 'Keeps one big transfer from taking every connection.' })
+      ] },
+      { id: 'speed', title: 'Speed', sub: 'Leave room for everything else on your network.', rows: [
+        row({ id: 'down', key: 'down', type: 'number', unit: 'MB/s', label: 'Download limit', hint: '0 means unlimited.', more: 'Applies to all transfers together. Individual transfers can have lower limits.' }),
+        row({ id: 'up', key: 'up', type: 'number', unit: 'MB/s', label: 'Upload limit', hint: '0 means unlimited.', more: 'Uploading too fast can slow your downloads on asymmetric home connections.' }),
+        row({ id: 'altSched', key: 'altSched', label: 'Slower limits on a schedule', hint: 'Mon-Fri 09:00-18:00 at 1 / 0.25 MB/s.', more: 'The status bar shows "Scheduled limits" while they are active.' }),
+        row({ id: 'lanLimits', key: 'lanLimits', label: 'Limit peers on my local network too', hint: 'Off means LAN peers run at full speed.', more: 'Local network peers do not use your internet connection, so they are normally unlimited.' })
+      ] },
+      { id: 'bittorrent', title: 'BitTorrent', sub: 'Peer discovery, privacy and seeding.', rows: [
+        row({ id: 'dht', key: 'dht', label: 'DHT', hint: 'Find peers without a tracker.', more: 'Needed for most magnet links. Private torrents ignore it automatically.' }),
+        row({ id: 'pex', key: 'pex', label: 'Peer exchange', hint: 'Learn peers from connected peers.', more: 'Speeds up finding peers on busy torrents.' }),
+        row({ id: 'lsd', key: 'lsd', label: 'Local peer discovery', hint: 'Find peers on your own network.', more: 'Handy when two computers at home share the same torrent.' }),
+        row({ id: 'enc', key: 'enc', type: 'select', label: 'Encryption', hint: 'How connections to peers are protected.', more: 'Require encryption hides traffic type from simple ISP throttling but can reduce the number of peers.', options: ['Prefer encrypted', 'Require encryption', 'Allow unencrypted'] }),
+        row({ id: 'ratio', key: 'ratio', type: 'number', unit: 'ratio', label: 'Seed until ratio', hint: 'Uploaded divided by downloaded.', more: 'A ratio of 2.0 means you upload twice what you downloaded before the action below runs.' }),
+        row({ id: 'ratioAct', key: 'ratioAct', type: 'select', label: 'Then', hint: 'What happens at that ratio.', more: 'Removing keeps your files on disk; it only drops the transfer from the list.', options: ['Pause the transfer', 'Remove the transfer', 'Keep seeding'] })
+      ] },
+      { id: 'engine', title: 'Engine', sub: 'Choose what actually moves the bytes.', rows: engineRows, isEngineQbt: qbt, isEngineBuiltin: !qbt },
+      { id: 'magnet', title: 'Magnet handler', sub: 'Open links from your browser straight into the app.', rows: [
+        row({ id: 'magnet', key: 'magnet', label: 'Open magnet links with this app', hint: v.magnet ? 'Registered as your default for magnet: links.' : 'Your system uses another app for magnet: links.', more: 'Your browser may ask once whether to open Material qBittorrent. Tick "Always allow" to skip that prompt next time.' }),
+        row({ id: 'torrentFiles', key: 'torrentFiles', label: 'Open .torrent files with this app', hint: 'Double-click a .torrent file to add it.', more: 'Sets the file association for the .torrent extension on this computer.' }),
+        row({ id: 'arrival', key: 'arrival', label: 'Show the arrival animation', hint: 'The "Magnet caught" moment before the add sheet.', more: 'Turned off automatically when your system asks for reduced motion.' })
+      ] },
+      { id: 'appearance', title: 'Appearance', sub: 'Make it yours.', rows: [
+        row({ id: 'accent', type: 'swatches', label: 'Accent colour', hint: 'Used for downloads, buttons and focus.', more: 'Upload and seeding always stay orange so the two directions never look alike.', swatches: swatchDefs.map(([hex, name]) => ({ hex, name, cls: accent.toUpperCase() === hex ? 'on' : '', pressed: accent.toUpperCase() === hex ? 'true' : 'false', pick: () => this.setState({ accent: hex }) })) }),
+        row({ id: 'dark', label: 'Dark theme', hint: 'Easier on the eyes at night.', more: 'Follows your system setting until you change it here.', checked: dark, onCheck: (e) => this.setState({ dark: e.target.checked }) }),
+        row({ id: 'motion', label: 'Motion and animation', hint: 'Off stills every animation in the app.', more: 'Also off whenever your system asks for reduced motion.', checked: motion, onCheck: (e) => this.setState({ motion: e.target.checked }) }),
+        row({ id: 'density', key: 'density', type: 'select', label: 'Row density', hint: 'How tall rows are in Transfers.', more: 'Compact hides the second line of details under each name.', options: ['Comfortable', 'Compact'] })
+      ] }
+    ].map((sec) => ({ isEngineQbt: false, isEngineBuiltin: false, ...sec, hid: sec.id + '-h' }));
+    const test = s.test ?? ({ idle: 'idle', testing: 'testing', connected: 'ok', failed: 'fail' }[this.props.stage ?? 'idle'] || 'idle');
+    const testing = test === 'testing';
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      sections,
+      testing,
+      testLabel: testing ? 'Testing…' : 'Test connection',
+      testUrl: (v.https ? 'https://' : 'http://') + (v.host || 'host') + ':' + (v.qport || 'port') + '/api/v2',
+      testOk: test === 'ok', testFail: test === 'fail',
+      testMsg: test === 'ok' ? 'Connected. qBittorrent v5.0.2, Web API v2.11.2, answered in 23 ms. 14 transfers found.' : (!v.host ? 'Enter a host first.' : 'Login refused (HTTP 403). The username or password is wrong, or this IP was banned after too many failed attempts.'),
+      testConn: () => { if (testing) return; this.setState({ test: 'testing' }); this.t = setTimeout(() => { const cur = this.state.v; this.setState({ test: cur.host && cur.pass ? 'ok' : 'fail' }); }, 1100); }
+    };
+  }
+}
+</script>
+</body>
+</html>

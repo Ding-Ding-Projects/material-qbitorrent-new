@@ -1,0 +1,48 @@
+# Material qBittorrent behind NordVPN, with kill switch.
+# Start:  docker compose -f compose.vpn.yaml up -d   (or: host.bat --vpn)
+# All torrent traffic leaves through NordVPN. If the tunnel drops, NordVPN's
+# kill switch blocks the internet and the app pauses every torrent until the
+# VPN is back. The web UI and FTP stay reachable on your LAN.
+# Everything is set up from the web UI (Settings > VPN): sign-in, country,
+# technology, kill switch. No env file or secret file is needed.
+services:
+  vpn:
+    image: ${MQB_VPN_IMAGE:-ghcr.io/ding-ding-projects/material-qbittorrent-nordvpn:latest}
+    build:
+      context: ./desktop/vpn
+    container_name: material-qbittorrent-vpn
+    restart: unless-stopped
+    cap_add: [NET_ADMIN, NET_RAW]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "1"
+    environment:
+      NORDVPN_TECHNOLOGY: ${NORDVPN_TECHNOLOGY:-NORDLYNX}
+      NORDVPN_GROUP: ${NORDVPN_GROUP:-P2P}
+      NORDVPN_COUNTRY: ${NORDVPN_COUNTRY:-}
+      NORDVPN_KILLSWITCH: ${NORDVPN_KILLSWITCH:-on}
+      NORDVPN_LAN_SUBNETS: ${NORDVPN_LAN_SUBNETS:-192.168.0.0/16 10.0.0.0/8 172.16.0.0/12}
+    volumes:
+      - mqb-vpn:/var/lib/nordvpn
+    ports:
+      - "${MQB_WEB_PORT:-8080}:8080"
+      - "${MQB_FTP_PORT:-2121}:2121"
+      - "30000-30009:30000-30009"
+  material-qbittorrent:
+    image: ${MQB_IMAGE:-ghcr.io/ding-ding-projects/material-qbittorrent:latest}
+    build:
+      context: ./desktop
+    container_name: material-qbittorrent
+    restart: unless-stopped
+    network_mode: "service:vpn"
+    depends_on: [vpn]
+    environment:
+      MQB_PUBLIC_HOST: ${MQB_PUBLIC_HOST:-}  # optional; detected automatically and editable in Settings
+      MQB_VPN: "1"
+      MQB_VPN_AGENT: http://127.0.0.1:8090
+    volumes:
+      - mqb-data:/data
+      - ${MQB_DOWNLOADS_DIR:-./downloads}:/downloads
+volumes:
+  mqb-data:
+  mqb-vpn:

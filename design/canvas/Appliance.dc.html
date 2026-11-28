@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent appliance - first boot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.log{font:500 13px/1.75 'JetBrains Mono',monospace;color:var(--muted);white-space:pre}
+.log b{color:#2FD38F;font-weight:500}
+.urlcard{border-radius:28px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);padding:28px 32px;display:flex;flex-direction:column;gap:8px}
+.chk{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 16px;border-radius:16px;background:var(--surface)}
+.ic{position:relative;width:28px;height:28px}
+.ic > *{position:absolute;inset:0}
+.spinner{opacity:0;border-radius:999px;border:3px solid var(--outline);border-top-color:var(--accent);box-sizing:border-box}
+kbd{font:500 12px 'JetBrains Mono',monospace;padding:4px 8px;border-radius:8px;background:var(--high);box-shadow:inset 0 -2px 0 var(--outline);color:var(--text)}
+.replay{min-height:44px;padding:0 18px;border-radius:999px;background:var(--high);font-size:14px;font-weight:600}
+@keyframes line{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+@keyframes pend{0%,92%{opacity:1}100%{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes tick{0%{opacity:0;transform:scale(.3) rotate(-40deg)}60%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes bigIn{from{opacity:0;transform:translateY(30px) scale(.96);letter-spacing:.06em}to{opacity:1;transform:none}}
+@keyframes cursor{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes alarm{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.motion-on .log span{display:block;animation:line .25s both;animation-delay:calc(var(--i) * 120ms)}
+.motion-on .chk .spinner{animation:pend var(--t) linear both,spin .8s linear infinite}
+.motion-on .chk .mark{animation:tick .45s var(--t) cubic-bezier(.34,1.56,.64,1) both}
+.motion-on .chk .state{animation:fadeIn .3s var(--t) both}
+.motion-on .chk.bad{animation:alarm .5s calc(var(--t) + .2s) cubic-bezier(.36,.07,.19,.97) both}
+.motion-on .big{animation:bigIn .8s 3.2s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .urlcard{animation:bigIn .7s 3.5s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .urlcard.ftp{animation-delay:3.7s}
+.motion-on .caret{animation:cursor 1s steps(1) infinite}
+.motion-on button{transition:background .2s,transform .25s cubic-bezier(.34,1.56,.64,1)}
+.motion-on button:active{transform:scale(.96)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; width: 1440px; height: 900px; overflow: hidden; box-sizing: border-box; padding: 48px 64px; display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 56px">
+  <sc-if value="{{show}}" hint-placeholder-val="{{ true }}">
+  <div style="display: flex; flex-direction: column; gap: 28px; min-width: 0">
+    <div style="display: flex; align-items: center; gap: 14px">
+      <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      <span class="mono" style="font-size: 14px; color: var(--muted)">Material qBittorrent appliance 0.1.0 · torrentbox.local · tty1</span>
+    </div>
+    <div class="log" aria-hidden="true"><sc-for list="{{log}}" as="l" hint-placeholder-count="8"><span style="--i: {{$index}}">{{l.t}}</span></sc-for></div>
+    <div class="big hd" role="status" style="font-size: 60px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05">{{headline}}</div>
+    <div class="urlcard">
+      <span style="font-size: 14px; font-weight: 600; color: var(--muted)">Open the web UI from any device on your network</span>
+      <span class="mono" style="font-size: 44px; letter-spacing: -0.02em; overflow-wrap: anywhere">http://192.168.1.50:8080</span>
+      <span class="mono" style="font-size: 15px; color: var(--muted)">or http://torrentbox.local:8080</span>
+    </div>
+    <div class="urlcard ftp" style="padding: 20px 32px">
+      <span style="font-size: 14px; font-weight: 600; color: var(--muted)">FTP access to finished downloads</span>
+      <span class="mono" style="font-size: 26px">ftp://192.168.1.50:2121/</span>
+    </div>
+  </div>
+  </sc-if>
+  <sc-if value="{{show}}" hint-placeholder-val="{{ true }}">
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px"><span class="hd" style="font-size: 24px; font-weight: 700; flex: 1">Health checks</span><button class="replay" onClick="{{replay}}">Replay boot</button></div>
+    <sc-for list="{{checks}}" as="c" hint-placeholder-count="6">
+      <div class="chk {{c.cls}}" style="--t: {{c.t}}">
+        <span class="ic">
+          <span class="spinner" aria-hidden="true"></span>
+          <svg class="mark" width="28" height="28" viewBox="0 0 28 28" role="img" aria-label="{{c.stateText}}"><circle cx="14" cy="14" r="14" fill="{{c.color}}"></circle><path d="{{c.path}}" fill="none" stroke="#0E0F14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </span>
+        <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 600">{{c.name}}</span><span class="mono" style="font-size: 12px; color: var(--muted)">{{c.detail}}</span></span>
+        <span class="state mono" style="font-size: 13px; font-weight: 500">{{c.stateText}}</span>
+      </div>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 13px; color: var(--muted); align-items: center"><span><kbd>Enter</kbd> console menu</span><span><kbd>F2</kbd> network</span><span><kbd>F10</kbd> shut down</span></div>
+    <div class="mono" style="font-size: 13px; color: var(--muted)">torrentbox login: <span class="caret" style="display: inline-block; width: 9px; height: 16px; background: var(--text); vertical-align: -3px"></span></div>
+  </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"ready","options":["ready","degraded"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { show: true };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const degraded = (this.props.stage ?? 'ready') === 'degraded';
+    const OK = 'M8 14.5l4 4 8-9';
+    const BAD = 'M14 8v7M14 19.5v.01';
+    const checks = [
+      { name: 'Network', detail: 'eth0 · DHCP lease 192.168.1.50/24 · gateway 192.168.1.1', ok: true },
+      { name: 'Download disk', detail: degraded ? '/srv/torrents · 41 GB free of 1.8 TB (98% full)' : '/srv/torrents · 1.21 TB free of 1.8 TB', ok: !degraded },
+      { name: 'Torrent engine', detail: 'WebTorrent 2.5.1 · listening on 6881', ok: true },
+      { name: 'Web UI', detail: 'listening on 0.0.0.0:8080', ok: true },
+      { name: 'FTP server', detail: 'listening on 2121 · passive 30000-30009', ok: true },
+      { name: 'Clock', detail: 'synced with pool.ntp.org · UTC+00:00', ok: true }
+    ].map((c, i) => ({ ...c, t: (0.9 + i * 0.35).toFixed(2) + 's', color: c.ok ? '#2FD38F' : '#FF5470', path: c.ok ? OK : BAD, stateText: c.ok ? 'OK' : 'Low space', cls: c.ok ? '' : 'bad' }));
+    const log = [
+      '[    0.000] Linux 6.6.58 · Material qBittorrent appliance 0.1.0',
+      '[    1.204] systemd: Reached target Local File Systems.',
+      '[    1.881] eth0: link up, 1000 Mbps full duplex',
+      '[    2.416] docker: compose project "mqbt" starting (3 services)',
+      '[    3.022] mqbt-engine: started, peer port 6881',
+      '[    3.190] mqbt-web: listening on :8080',
+      '[    3.244] mqbt-ftp: listening on :2121',
+      degraded ? '[    3.301] health: 5 of 6 checks passed, 1 warning' : '[    3.301] health: all 6 checks passed'
+    ].map((t) => ({ t }));
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      show: this.state.show,
+      log,
+      checks,
+      headline: degraded ? 'Ready, but the download disk is almost full' : 'Your torrent box is ready',
+      replay: () => { this.setState({ show: false }); setTimeout(() => this.setState({ show: true }), 40); }
+    };
+  }
+}
+</script>
+</body>
+</html>

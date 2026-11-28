@@ -1,5 +1,6 @@
 import { api } from './bridge.js';
 import { parseMagnet } from '../shared/magnet.js';
+import { renderVpnCard, updateVpnBanner } from './vpn.js';
 
 // ---------- helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -512,6 +513,7 @@ async function renderSettings() {
   ${api.hosted ? `<div class="card" id="set-ftp"><h2>FTP harvest</h2><p>Download finished files from any device on your network with an FTP client.</p>
     ${ftp ? `<div class="setting"><span class="lbl">FTP server ${infoBtn('Serves the download folder over FTP on your LAN.')}</span><p class="help">${ftp.running ? `Running at <span class="mono">${esc(ftp.url)}</span>` : 'Stopped'}</p><div class="ctl">${sw('ftp-on', ftp.enabled, 'FTP server')}</div></div>
     <div class="setting"><span class="lbl">Read only ${infoBtn('When on, FTP clients can list and download but never change or delete files.')}</span><p class="help">Recommended.</p><div class="ctl">${sw('ftp-ro', ftp.readOnly, 'Read only')}</div></div>
+    <div class="setting"><label for="ftp-host">Address for FTP clients ${infoBtn('FTP clients connect back to this address for file transfers. It is detected from the address you used to open this page.')}</label><p class="help">Detected: ${esc(ftp.detectedHost || 'not yet')}. Leave empty to use the detected address.</p><div class="ctl"><input class="field" id="ftp-host" style="min-width:180px" value="${esc(ftp.publicHost || '')}" placeholder="${esc(ftp.detectedHost || '192.168.1.20')}"><button class="btn" id="ftp-host-save">Apply</button></div></div>
     <div class="setting"><span class="lbl">Sign-in</span><p class="help">Use your owner account name and password. Passive ports ${esc(ftp.pasvRange)}.</p><div class="ctl"><button class="btn" id="ftp-copy">${icon(I.copy)}Copy FTP URL</button></div></div>` : '<p>FTP status is unavailable.</p>'}
   </div>` : `<div class="card"><h2>Magnet links</h2><p>Open magnet links from your browser straight into Material qBittorrent.</p>
     <div class="setting"><span class="lbl">Default app for magnet links ${infoBtn('Registers this app as the handler for magnet: links on this computer.')}</span><p class="help">${s.isMagnetHandler ? 'This app opens magnet links.' : 'Another app (or none) opens magnet links right now.'}</p><div class="ctl">${sw('set-magnet', s.isMagnetHandler, 'Default app for magnet links')}</div></div>
@@ -524,6 +526,11 @@ async function renderSettings() {
   </div>
   <div class="card"><h2>About</h2><dl class="kv"><dt>Version</dt><dd>${esc(S.info?.version)}</dd><dt>Built</dt><dd>${esc(S.info?.builtAt || 'Development build')}</dd><dt>Source</dt><dd class="mono">${esc(S.info?.sourceCommit || 'local checkout')}</dd><dt>Licence</dt><dd>GPL-2.0-or-later, based on qBittorrent</dd></dl></div>`;
   wireSettings();
+  if (api.hosted && api.vpn) {
+    const anchor = document.createElement('div');
+    $('#set-engine').after(anchor);
+    await renderVpnCard(anchor, api, notify, renderSettings);
+  }
 }
 function wireSettings() {
   const set = async (patch) => { S.settings = await api.settings.set(patch); applyAppearance(S.settings.appearance); };
@@ -535,6 +542,7 @@ function wireSettings() {
   toggle('set-magnet', async (v) => { await set({ magnetHandler: v }); notify(S.settings.isMagnetHandler === v ? 'ok' : 'bad', v ? 'Magnet links registered' : 'Magnet links released', S.settings.isMagnetHandler === v ? 'Your system will use this choice.' : 'The system did not accept the change.'); renderSettings(); });
   toggle('ftp-on', async (v) => { const r = await api.ftp.set({ enabled: v }); notify(r?.running === v ? 'ok' : 'bad', v ? 'FTP server started' : 'FTP server stopped', r?.url || r?.error || ''); renderSettings(); });
   toggle('ftp-ro', (v) => api.ftp.set({ readOnly: v }));
+  $('#ftp-host-save') && ($('#ftp-host-save').onclick = async () => { const r = await api.ftp.set({ publicHost: $('#ftp-host').value.trim() }); notify(r?.running ? 'ok' : 'bad', 'FTP address saved', r?.url || r?.error || ''); renderSettings(); });
   $('#ftp-copy') && ($('#ftp-copy').onclick = async () => { const f = await api.ftp.status(); await navigator.clipboard.writeText(f.url).catch(() => {}); notify('ok', 'FTP URL copied', f.url); });
   $('#set-lim-save').onclick = () => { const k = (id) => (+$(id).value > 0 ? +$(id).value * 1024 : -1); set({ limits: { dl: k('#set-dl'), up: k('#set-up') } }).then(() => notify('ok', 'Speed limits applied', '')); };
   $('#set-engine-seg').onclick = async (e) => {
@@ -584,6 +592,9 @@ api.onEngineEvent((e) => {
   if (e.type === 'finished' && !S.seen.has(`f${e.id}`)) { S.seen.add(`f${e.id}`); notify('ok', 'Download finished', e.name || e.id, { burst: true }); }
   if (e.type === 'torrent-error') notify('bad', 'Torrent problem', `${e.name || e.id}: ${e.message}`);
   if (e.type === 'error') notify('bad', 'Engine problem', e.message);
+  if (e.type === 'vpn-killswitch') notify('bad', 'Kill switch engaged', `${e.paused} torrents paused. ${e.message}`);
+  if (e.type === 'vpn-restored') notify('ok', 'VPN restored', `${e.resumed} torrents resumed.`, { burst: true });
+  if (e.type === 'vpn') updateVpnBanner(api);
 });
 api.onEngineStatus((s) => { S.engine = s; if (!s.ok) notify('bad', 'Engine could not start', s.error || ''); refresh(); });
 
@@ -630,6 +641,7 @@ window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, moti
   if (S.info.platform === 'darwin') document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true));
   await refresh();
   setInterval(refresh, 1000);
+  if (api.hosted) { updateVpnBanner(api); setInterval(() => updateVpnBanner(api), 5000); document.getElementById('vpn-banner').addEventListener('click', (e) => { if (e.target.closest('[data-go-vpn]')) { switchView('settings'); setTimeout(() => document.getElementById('set-vpn')?.scrollIntoView({ behavior: 'smooth' }), 300); } }); }
   const pending = await api.ready();
   for (const item of pending || []) (item.kind === 'magnet' ? magnetCaught(item) : addTorrentPath(item.path));
   if (!S.settings.firstRunDone && !pending?.length) onboarding();

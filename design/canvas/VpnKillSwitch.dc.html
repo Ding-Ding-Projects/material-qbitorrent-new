@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - kill switch engaged</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tab{height:36px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted)}
+.tab.on{background:var(--high);color:var(--text);font-weight:600}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500}
+.nav.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface));font-weight:600}
+.nav .count{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.banner{position:relative;overflow:hidden;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:20px;align-items:center;padding:20px 24px;border-radius:28px}
+.banner.bad{background:color-mix(in srgb,var(--err) 18%,var(--surface));box-shadow:inset 0 0 0 2px var(--err)}
+.banner.good{background:color-mix(in srgb,var(--ok) 16%,var(--surface));box-shadow:inset 0 0 0 2px var(--ok)}
+.bicon{position:relative;width:64px;height:64px;border-radius:22px;display:grid;place-items:center}
+.pulse{position:absolute;inset:0;border-radius:22px;opacity:0}
+.pill{min-height:52px;padding:0 26px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:8px}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:progress}
+.tonal{min-height:52px;padding:0 20px;border-radius:999px;background:var(--surface);font-weight:600;font-size:15px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 118px 140px;gap:16px;align-items:center;padding:14px 18px;border-radius:16px;background:var(--surface)}
+.bar{position:relative;height:8px;border-radius:999px;background:var(--high);overflow:hidden}
+.fill{position:relative;height:100%;border-radius:999px;overflow:hidden}
+.fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-100%)}
+.st{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;background:var(--bg);font-size:13px;font-weight:600;justify-self:start;white-space:nowrap}
+@keyframes alarm{0%{opacity:.9;transform:scale(1);box-shadow:0 0 0 0 var(--err)}100%{opacity:0;transform:scale(1.7);box-shadow:0 0 0 6px transparent}}
+@keyframes shake{0%,100%{transform:none}10%{transform:translateX(-12px)}25%{transform:translateX(10px)}40%{transform:translateX(-8px)}55%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes flow{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes resume{0%{opacity:.4;transform:translateX(-14px)}60%{opacity:1;transform:translateX(4px)}100%{transform:none}}
+@keyframes greenIn{0%{transform:scale(.4) rotate(-30deg)}60%{transform:scale(1.2) rotate(6deg)}100%{transform:none}}
+@keyframes dim{to{opacity:.62}}
+.motion-on .banner.bad{animation:shake .7s cubic-bezier(.36,.07,.19,.97) both}
+.motion-on .banner.bad .pulse{animation:alarm 1.4s .4s ease-out infinite}
+.motion-on .banner.bad::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--err) 20%,transparent),transparent);animation:sweep 2.4s linear infinite;pointer-events:none}
+.motion-on .banner.good .bicon{animation:greenIn .7s cubic-bezier(.34,1.56,.64,1) both}
+.motion-on .resumed{animation:resume .55s cubic-bezier(.34,1.3,.64,1) both;animation-delay:calc(var(--i) * 90ms + .2s)}
+.motion-on .bar.active .fill::after{animation:flow 1.5s linear infinite;animation-delay:calc(var(--i) * 90ms + .4s)}
+.motion-on .held{animation:dim .5s .3s both}
+.motion-on button{transition:background .2s,box-shadow .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.held{opacity:.62}
+.motion-on .held{opacity:1}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}.motion-on .held{opacity:.62}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; width: 1440px; height: 900px; overflow: hidden; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px"><button class="tab on" aria-current="page">Transfers</button><button class="tab">Activity</button><a class="tab" href="VpnConfig.dc.html">VPN</a><a class="tab" href="Settings.dc.html">Settings</a></nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+  <div style="flex: 1; min-height: 0; display: flex">
+    <aside aria-label="Filters" style="width: 232px; flex: none; box-sizing: border-box; padding: 16px 12px; border-right: 1px solid var(--outline); display: flex; flex-direction: column; gap: 2px">
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><div class="nav {{n.cls}}"><span class="dot" style="background: {{n.color}}"></span>{{n.label}}<span class="count">{{n.count}}</span></div></sc-for>
+    </aside>
+    <main style="flex: 1; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; gap: 10px; overflow: hidden">
+      <div class="banner {{bannerCls}}" role="{{bannerRole}}" aria-live="assertive">
+        <div class="bicon" style="background: {{bannerColor}}"><span class="pulse" aria-hidden="true" style="box-shadow: 0 0 0 3px {{bannerColor}}"></span><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{bannerPath}}"></path></svg></div>
+        <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+          <div class="hd" style="font-size: 24px; font-weight: 700">{{bannerTitle}}</div>
+          <div style="font-size: 15px; line-height: 1.45">{{bannerSub}}</div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <sc-if value="{{holding}}" hint-placeholder-val="{{ true }}"><a class="tonal" href="VpnConfig.dc.html" style="display: inline-flex; align-items: center">VPN settings</a></sc-if>
+          <button class="pill" onClick="{{action}}" disabled="{{busy}}">{{actionLabel}}</button>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding: 6px 4px"><span>{{listNote}}</span><span class="mono">{{rateText}}</span></div>
+      <sc-for list="{{rows}}" as="t" hint-placeholder-count="7">
+        <div class="trow {{t.rowCls}}" style="--i: {{$index}}">
+          <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+            <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.name}}</span>
+            <span style="display: flex; align-items: center; gap: 10px"><span class="bar {{t.barCls}}" style="flex: 1"><span class="fill" style="display: block; width: {{t.pct}}; background: {{t.color}}"></span></span><span class="mono" style="font-size: 12px; width: 40px; text-align: right">{{t.pct}}</span></span>
+          </div>
+          <span class="mono" style="font-size: 13px">{{t.speed}}</span>
+          <span class="st"><span class="dot" style="background: {{t.color}}"></span>{{t.state}}</span>
+        </div>
+      </sc-for>
+    </main>
+  </div>
+  <footer style="height: 44px; flex: none; display: flex; align-items: center; gap: 20px; padding: 0 16px; border-top: 1px solid var(--outline); font-size: 13px; color: var(--muted)">
+    <span class="mono">{{footRate}}</span><span>DHT <span class="mono" style="color: var(--text)">{{dht}}</span></span><span style="flex: 1"></span>
+    <span style="display: inline-flex; align-items: center; gap: 8px"><span class="dot" style="background: {{vpnDot}}"></span>{{vpnText}}</span>
+    <span>Built-in engine (WebTorrent) <span class="mono">v0.1.0</span></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"holding","options":["holding","reconnected"]},"items":{"editor":"int","default":7,"min":1,"max":7},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: null, count: 8, trying: false };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentDidMount() {
+    this.iv = setInterval(() => {
+      const st = this.state.stage ?? (this.props.stage ?? 'holding');
+      if (st !== 'holding') return;
+      if (this.state.trying) return;
+      if (this.state.count <= 1) { this.setState({ trying: true, count: 0 }); this.t = setTimeout(() => this.setState({ trying: false, count: 30 }), 2000); }
+      else this.setState({ count: this.state.count - 1 });
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.iv); clearTimeout(this.t); }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const n = Math.max(1, Math.min(7, this.props.items ?? 7));
+    const s = this.state;
+    const stage = s.stage ?? (this.props.stage ?? 'holding');
+    const hold = stage === 'holding';
+    const list = [
+      ['ubuntu-24.04.1-desktop-amd64.iso', 64, '18.4 MB/s', 'down'], ['Tears of Steel (2012) 4K', 88, '22.1 MB/s', 'down'], ['Sintel (2010) 4K', 31, '9.7 MB/s', 'down'],
+      ['debian-12.8.0-amd64-netinst.iso', 100, '2.4 MB/s', 'seed'], ['Big Buck Bunny (2008) 1080p', 100, '640 KB/s', 'seed'], ['Elephants Dream (2006) 1080p', 3, '310 KB/s', 'down'], ['linuxmint-22-cinnamon-64bit.iso', 100, '1.1 MB/s', 'seed']
+    ].slice(0, n);
+    const rows = list.map(([name, pct, speed, kind]) => hold
+      ? { name, pct: pct + '%', speed: '0 B/s', state: 'Paused by kill switch', color: '#FF5470', barCls: '', rowCls: 'held' }
+      : { name, pct: pct + '%', speed: (kind === 'seed' ? '↑ ' : '↓ ') + speed, state: kind === 'seed' ? 'Seeding' : 'Downloading', color: kind === 'seed' ? '#FF8A3D' : accent, barCls: kind === 'seed' ? '' : 'active', rowCls: 'resumed' });
+    const total = 12;
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      nav: [['All', 'var(--text)', '14'], ['Downloading', accent, hold ? '0' : '8'], ['Seeding', '#FF8A3D', hold ? '0' : '4'], ['Paused', '#8A8FA3', hold ? '12' : '0'], ['Completed', '#2FD38F', '1'], ['Errored', '#FF5470', '1']].map(([label, color, count], i) => ({ label, color, count, cls: i === 0 ? 'on' : '' })),
+      holding: hold,
+      bannerCls: hold ? 'bad' : 'good', bannerRole: hold ? 'alert' : 'status',
+      bannerColor: hold ? '#FF5470' : '#2FD38F',
+      bannerPath: hold ? 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5zM12 8v4M12 15.5h.01' : 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5zM9 12l2 2 4-4',
+      bannerTitle: hold ? 'VPN dropped — kill switch is blocking traffic' : 'VPN back — torrents resumed',
+      bannerSub: hold ? total + ' torrents paused. ' + (s.trying ? 'Reconnecting to ca1234.nordvpn.com now…' : 'Reconnecting automatically in ' + s.count + ' s.') + ' Your web UI and FTP stay reachable on your network.' : 'Connected to ca1234.nordvpn.com (Canada · Toronto) after 41 s. All ' + total + ' torrents picked up where they left off.',
+      busy: s.trying,
+      actionLabel: hold ? (s.trying ? 'Reconnecting…' : 'Reconnect now') : 'Replay the drop',
+      action: () => { if (hold) { this.setState({ trying: true }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ stage: 'reconnected', trying: false }), 1500); } else this.setState({ stage: 'holding', count: 8 }); },
+      listNote: hold ? 'Showing ' + n + ' of ' + total + ' paused transfers' : 'Showing ' + n + ' of ' + total + ' running transfers',
+      rateText: hold ? '↓ 0 B/s  ↑ 0 B/s' : '↓ 50.5 MB/s  ↑ 4.1 MB/s',
+      rows,
+      footRate: hold ? '↓ 0 B/s ↑ 0 B/s' : '↓ 50.5 MB/s ↑ 4.1 MB/s',
+      dht: hold ? 'offline' : '412 nodes',
+      vpnDot: hold ? '#FF5470' : '#2FD38F',
+      vpnText: hold ? 'NordVPN disconnected · kill switch on' : 'NordVPN · ca1234.nordvpn.com'
+    };
+  }
+}
+</script>
+</body>
+</html>

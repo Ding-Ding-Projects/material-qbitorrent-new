@@ -1,0 +1,28 @@
+# Material qBittorrent hosted web app with FTP harvest.
+# Start:  docker compose pull && docker compose up -d   (or run host.bat on Windows)
+# Then open http://<this computer's LAN IP>:8080/ and create the owner account.
+# FTP:    ftp://<LAN IP>:2121/  (sign in with the owner account; read-only by default)
+services:
+  material-qbittorrent:
+    image: ${MQB_IMAGE:-ghcr.io/ding-ding-projects/material-qbittorrent:latest}
+    build:
+      context: ./desktop
+      dockerfile: Dockerfile
+    container_name: material-qbittorrent
+    restart: unless-stopped
+    environment:
+
+      # computer's LAN IP so harvesting works from other devices.
+      MQB_PUBLIC_HOST: ${MQB_PUBLIC_HOST:-}  # optional; detected automatically and editable in Settings
+      MQB_FTP: ${MQB_FTP:-1}
+    ports:
+      - "${MQB_WEB_PORT:-8080}:8080"
+      - "${MQB_FTP_PORT:-2121}:2121"
+      - "30000-30009:30000-30009"
+      - "6881:6881"
+      - "6881:6881/udp"
+    volumes:
+      - mqb-data:/data
+      - ${MQB_DOWNLOADS_DIR:-./downloads}:/downloads
+volumes:
+  mqb-data:

@@ -39,6 +39,7 @@ function httpBridge() {
     magnet: { parse: call('magnet:parse'), register: async () => ({ ok: false, isMagnetHandler: false, hosted: true }) },
     engine: { testQbt: call('engine:test-qbt'), restart: call('engine:restart') },
     ftp: { status: call('ftp:status'), set: call('ftp:set') },
+    vpn: Object.fromEntries(['status', 'login-url', 'login-callback', 'login-token', 'logout', 'connect', 'disconnect', 'set', 'allowlist', 'countries', 'cities', 'groups', 'app-killswitch', 'allowlist-port', 'defaults', 'meshnet-peers'].map((k) => [k.replace(/-(.)/g, (_, c) => c.toUpperCase()), call(`vpn:${k}`)])),
     torrents: {
       list: call('torrents:list'),
       addMagnet: call('torrents:add-magnet'),
@@ -65,4 +66,4 @@ function httpBridge() {
   };
 }
 
-export const api = window.mqb ? { hosted: false, ...window.mqb, ftp: { status: async () => null, set: async () => null } } : httpBridge();
+export const api = window.mqb ? { hosted: false, ...window.mqb, ftp: { status: async () => null, set: async () => null }, vpn: null } : httpBridge();

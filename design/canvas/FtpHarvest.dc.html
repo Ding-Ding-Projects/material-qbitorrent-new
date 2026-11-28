@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent web - FTP access</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nav{min-height:44px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted)}
+.nav:hover{background:var(--high);color:var(--text)}
+.nav.on{background:var(--high);color:var(--text);font-weight:600}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:28px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 0;border-top:1px solid var(--outline)}
+.lbl{flex:1 1 240px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lbl b{font-size:15px;font-weight:600}
+.lbl span{font-size:14px;color:var(--muted)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.input{height:48px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px 'JetBrains Mono',monospace;box-sizing:border-box}
+.url{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 20px;border-radius:16px;background:var(--bg)}
+.tonal{min-height:44px;padding:0 18px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;flex:none}
+.tonal:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.tonal.ok{background:color-mix(in srgb,var(--ok) 22%,var(--surface))}
+.client{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:6px 14px;padding:14px;border-radius:16px;background:var(--bg);align-items:center}
+.bar{height:6px;border-radius:999px;background:var(--high);overflow:hidden;grid-column:2 / -1}
+.fill{position:relative;height:100%;border-radius:999px;background:var(--accent);overflow:hidden}
+.fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-100%)}
+.tree button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;text-align:left;font-size:14px}
+.tree button:hover{background:var(--high)}
+.tree .file{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;font-size:14px}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.step{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start;font-size:14px;line-height:1.5}
+.step .n{width:32px;height:32px;border-radius:12px;background:var(--high);display:grid;place-items:center;font:700 14px 'Space Grotesk',sans-serif}
+code{font-family:'JetBrains Mono',monospace;font-size:13px;padding:2px 8px;border-radius:8px;background:var(--bg)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes flow{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 70ms)}
+.motion-on .fill::after{animation:flow 1.4s linear infinite}
+.motion-on .live{animation:pulse 1.8s ease-out infinite}
+.motion-on .tonal.ok svg{animation:pop .4s cubic-bezier(.34,1.56,.64,1)}
+.motion-on .kids,.motion-on .pane{animation:rise .3s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .errbox{animation:shake .5s .5s cubic-bezier(.36,.07,.19,.97) both}
+.motion-on .fill{transition:width .8s linear}
+.motion-on button,.motion-on a{transition:background .2s,box-shadow .2s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1)}
+.motion-on button:active{transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 32px; border-bottom: 1px solid var(--outline)">
+    <svg width="28" height="28" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <a class="nav" href="Transfers.dc.html">Transfers</a>
+      <a class="nav on" href="#" aria-current="page">FTP access</a>
+      <a class="nav" href="Settings.dc.html">Settings</a>
+    </nav>
+    <div style="flex: 1"></div>
+    <span class="mono" style="font-size: 13px; color: var(--muted)">192.168.1.50</span>
+    <span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--high); font-size: 14px"><span style="width: 32px; height: 32px; border-radius: 999px; background: #FF8A3D; color: #0E0F14; display: grid; place-items: center; font: 700 14px 'Space Grotesk',sans-serif">O</span>owner</span>
+  </header>
+
+  <div style="max-width: 1240px; margin: 0 auto; padding: 32px 32px 64px; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <div class="hd" style="font-size: 40px; font-weight: 700; letter-spacing: -0.02em">FTP access</div>
+      <div style="font-size: 16px; color: var(--muted)">Pick up finished downloads from any computer at home with an FTP app or your file manager.</div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(540px, 100%), 1fr)); gap: 20px; align-items: start">
+      <section class="card" style="--i: 0" aria-labelledby="srv-h">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <div id="srv-h" class="hd" style="font-size: 24px; font-weight: 700; flex: 1">FTP server</div>
+          <span style="display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--high); font-size: 13px; font-weight: 600"><span class="{{dotCls}}" style="width: 10px; height: 10px; border-radius: 999px; background: {{dotColor}}"></span>{{statusText}}</span>
+          <span class="sw"><input type="checkbox" role="switch" aria-label="FTP server" checked="{{on}}" onChange="{{toggleOn}}"><span class="track"><span class="knob"></span></span></span>
+        </div>
+        <sc-if value="{{err}}" hint-placeholder-val="{{ false }}"><div class="errbox" role="alert" style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--err) 16%, var(--surface)); box-shadow: inset 0 0 0 2px var(--err); font-size: 14px; line-height: 1.45"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF5470" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><span>Port {{port}} is already used by another program (EADDRINUSE). Pick another port below, then switch the server on.</span></div></sc-if>
+        <div class="url">
+          <span class="mono" style="flex: 1; font-size: 18px; overflow-wrap: anywhere">ftp://192.168.1.50:{{port}}/</span>
+          <button class="tonal {{copyCls}}" onClick="{{copy}}"><sc-if value="{{copied}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2FD38F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></sc-if><sc-if value="{{notCopied}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg></sc-if>{{copyLabel}}</button>
+        </div>
+        <div>
+          <div class="srow"><label class="lbl" for="ro"><b>Read-only</b><span>People can download but never delete or upload.</span></label><span class="sw"><input id="ro" type="checkbox" role="switch" checked="{{ro}}" onChange="{{toggleRo}}"><span class="track"><span class="knob"></span></span></span></div>
+          <div class="srow"><label class="lbl" for="port"><b>Port</b><span>Control connection. 2121 avoids needing admin rights.</span></label><input id="port" class="input" style="width: 120px" value="{{port}}" onChange="{{setPort}}"></div>
+          <div class="srow"><label class="lbl" for="pasv"><b>Passive port range</b><span>Data connections; open these on any firewall.</span></label><input id="pasv" class="input" style="width: 180px" value="30000-30009" readonly="readonly"></div>
+          <div class="srow"><label class="lbl" for="fu"><b>Username</b><span>Shared login for FTP only, separate from the web sign-in.</span></label><input id="fu" class="input" style="width: 200px" value="harvest" readonly="readonly"></div>
+          <div class="srow"><label class="lbl" for="fp"><b>Password</b><span>Generated for you. Regenerate to sign everyone out.</span></label><span style="display: flex; gap: 8px; align-items: center"><input id="fp" class="input" style="width: 200px" type="{{pwType}}" value="plum-otter-4271" readonly="readonly"><button class="tonal" aria-pressed="{{pwPressed}}" onClick="{{togglePw}}">{{pwLabel}}</button></span></div>
+        </div>
+      </section>
+
+      <section class="card" style="--i: 1" aria-labelledby="cl-h">
+        <div style="display: flex; align-items: baseline; gap: 12px"><div id="cl-h" class="hd" style="font-size: 24px; font-weight: 700; flex: 1">Connected clients</div><span class="mono" style="font-size: 14px; color: var(--muted)">↓ {{totalRate}} out</span></div>
+        <sc-if value="{{on}}" hint-placeholder-val="{{ true }}">
+          <sc-for list="{{clients}}" as="c" hint-placeholder-count="3">
+            <div class="client">
+              <span style="width: 40px; height: 40px; border-radius: 14px; background: var(--high); display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></span>
+              <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 600">{{c.name}} <span class="mono" style="font-size: 12px; font-weight: 500; color: var(--muted)">{{c.ip}}</span></span><span class="mono" style="font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{c.file}}</span></span>
+              <span class="mono" style="font-size: 14px">{{c.rate}}</span>
+              <span></span>
+              <div class="bar"><div class="fill" style="width: {{c.pct}}"></div></div>
+            </div>
+          </sc-for>
+          <sc-if value="{{noClients}}" hint-placeholder-val="{{ false }}"><div style="padding: 32px; border-radius: 16px; background: var(--bg); font-size: 15px; color: var(--muted); text-align: center">Nobody is connected. Share the address above to get started.</div></sc-if>
+        </sc-if>
+        <sc-if value="{{off}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 32px; border-radius: 16px; background: var(--bg); font-size: 15px; color: var(--muted); text-align: center">The FTP server is off. Nobody can connect.</div>
+        </sc-if>
+      </section>
+
+      <section class="card" style="--i: 2" aria-labelledby="tr-h">
+        <div style="display: flex; align-items: baseline; gap: 12px"><div id="tr-h" class="hd" style="font-size: 24px; font-weight: 700; flex: 1">Shared folder</div><span class="mono" style="font-size: 13px; color: var(--muted)">/srv/torrents/complete · 18.4 GB</span></div>
+        <div class="tree" role="tree" aria-label="Shared folder">
+          <sc-for list="{{tree}}" as="d" hint-placeholder-count="4">
+            <div role="treeitem" aria-expanded="{{d.expanded}}">
+              <button onClick="{{d.toggle}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: {{d.chev}}" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span style="flex: 1">{{d.name}}</span><span class="mono" style="font-size: 12px; color: var(--muted)">{{d.size}}</span></button>
+              <sc-if value="{{d.open}}" hint-placeholder-val="{{ false }}">
+                <div class="kids" role="group" style="padding-left: 40px">
+                  <sc-for list="{{d.files}}" as="f" hint-placeholder-count="2">
+                    <div class="file" role="treeitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg><span style="flex: 1; overflow-wrap: anywhere">{{f.name}}</span><span class="mono" style="font-size: 12px; color: var(--muted)">{{f.size}}</span></div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+
+      <section class="card" style="--i: 3" aria-labelledby="how-h">
+        <div id="how-h" class="hd" style="font-size: 24px; font-weight: 700">How to connect</div>
+        <div class="seg" role="group" aria-label="App"><button class="{{fzCls}}" aria-pressed="{{fzPressed}}" onClick="{{pickFz}}">FileZilla</button><button class="{{wxCls}}" aria-pressed="{{wxPressed}}" onClick="{{pickWx}}">Windows Explorer</button></div>
+        <sc-if value="{{isFz}}" hint-placeholder-val="{{ true }}">
+          <div class="pane" style="display: flex; flex-direction: column; gap: 14px">
+            <div class="step"><span class="n">1</span><span>Open FileZilla and fill the Quickconnect bar: Host <code>192.168.1.50</code>, Username <code>harvest</code>, Password from the left, Port <code>{{port}}</code>.</span></div>
+            <div class="step"><span class="n">2</span><span>Press <b>Quickconnect</b>. If it hangs on "Retrieving directory listing", open Site Manager and set Transfer mode to <b>Passive</b>.</span></div>
+            <div class="step"><span class="n">3</span><span>Drag folders from the right pane to your computer.</span></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{isWx}}" hint-placeholder-val="{{ false }}">
+          <div class="pane" style="display: flex; flex-direction: column; gap: 14px">
+            <div class="step"><span class="n">1</span><span>Open File Explorer, click the address bar and type <code>ftp://harvest@192.168.1.50:{{port}}/</code>, then press Enter.</span></div>
+            <div class="step"><span class="n">2</span><span>Enter the password when asked. Tick <b>Save password</b> to skip this next time.</span></div>
+            <div class="step"><span class="n">3</span><span>To keep it handy, right-click <b>This PC</b>, choose <b>Add a network location</b> and paste the same address.</span></div>
+          </div>
+        </sc-if>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"running","options":["running","stopped","port-in-use"]},"items":{"editor":"int","default":2,"min":0,"max":3},"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { on: null, ro: true, port: '2121', pw: false, copied: false, open: { movies: true }, how: 'fz', tick: 0 };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentDidMount() { this.iv = setInterval(() => this.setState({ tick: (this.state.tick + 1) % 1000 }), 1000); }
+  componentWillUnmount() { clearInterval(this.iv); clearTimeout(this.t); }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const n = Math.max(0, Math.min(3, this.props.items ?? 2));
+    const s0 = this.state;
+    const stage = this.props.stage ?? 'running';
+    const err = stage === 'port-in-use' && s0.on === null;
+    const s = { ...s0, on: s0.on ?? (stage === 'running') };
+    const k = s.tick;
+    const wob = (base, amp, ph) => base + amp * Math.sin(k * 0.9 + ph);
+    const defs = [
+      { name: 'FileZilla 3.67.1', ip: '192.168.1.23', file: 'Open movies/Tears of Steel (2012) 4K/tears_of_steel_2160p.mkv', base: 38.2, amp: 4, ph: 0, p0: 41, total: 6.3 },
+      { name: 'Windows Explorer', ip: '192.168.1.31', file: 'Linux ISOs/ubuntu-24.04.1-desktop-amd64.iso', base: 11.6, amp: 2, ph: 1.7, p0: 72, total: 5.79 },
+      { name: 'Transmit 5.10', ip: '192.168.1.40', file: 'Creative assets/Blender 4.3 demo files/classroom.blend', base: 4.1, amp: 1, ph: 3.1, p0: 15, total: 0.41 }
+    ].slice(0, n);
+    const clients = defs.map((c) => { const r = wob(c.base, c.amp, c.ph); const pct = Math.min(99, c.p0 + ((k * r) / (c.total * 1024)) * 100); return { ...c, rate: r.toFixed(1) + ' MB/s', pct: pct.toFixed(1) + '%' }; });
+    const total = clients.reduce((a, c) => a + parseFloat(c.rate), 0);
+    const folders = [
+      { id: 'movies', name: 'Open movies', size: '12.9 GB', files: [{ name: 'Tears of Steel (2012) 4K/', size: '6.30 GB' }, { name: 'Sintel (2010) 4K/', size: '4.87 GB' }, { name: 'Big Buck Bunny (2008) 1080p/', size: '885 MB' }, { name: 'Elephants Dream (2006) 1080p/', size: '815 MB' }] },
+      { id: 'iso', name: 'Linux ISOs', size: '10.5 GB', files: [{ name: 'ubuntu-24.04.1-desktop-amd64.iso', size: '5.79 GB' }, { name: 'linuxmint-22-cinnamon-64bit.iso', size: '2.87 GB' }, { name: 'archlinux-2026.11.01-x86_64.iso', size: '1.21 GB' }, { name: 'debian-12.8.0-amd64-netinst.iso', size: '631 MB' }] },
+      { id: 'assets', name: 'Creative assets', size: '2.36 GB', files: [{ name: 'Blender 4.3 demo files/', size: '2.36 GB' }] }
+    ];
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      on: s.on, off: !s.on && !err,
+      toggleOn: (e) => this.setState({ on: e.target.checked }),
+      dotColor: err ? '#FF5470' : s.on ? '#2FD38F' : '#8A8FA3', dotCls: s.on ? 'live' : '',
+      err: err,
+      statusText: err ? 'Could not start' : s.on ? 'Running · ' + clients.length + (clients.length === 1 ? ' client' : ' clients') : 'Stopped',
+      noClients: s.on && clients.length === 0,
+      ro: s.ro, toggleRo: (e) => this.setState({ ro: e.target.checked }),
+      port: s.port, setPort: (e) => this.setState({ port: e.target.value.replace(/[^0-9]/g, '').slice(0, 5) }),
+      pwType: s.pw ? 'text' : 'password', pwLabel: s.pw ? 'Hide password' : 'Show password', pwPressed: s.pw ? 'true' : 'false',
+      togglePw: () => this.setState({ pw: !s.pw }),
+      copied: s.copied, notCopied: !s.copied, copyCls: s.copied ? 'ok' : '', copyLabel: s.copied ? 'Copied' : 'Copy',
+      copy: () => { try { navigator.clipboard && navigator.clipboard.writeText('ftp://192.168.1.50:' + s.port + '/'); } catch (e) {} this.setState({ copied: true }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ copied: false }), 1800); },
+      clients: s.on ? clients : [],
+      totalRate: (s.on ? total : 0).toFixed(1) + ' MB/s',
+      tree: folders.map((f) => ({ ...f, open: !!s.open[f.id], expanded: s.open[f.id] ? 'true' : 'false', chev: s.open[f.id] ? 'rotate(90deg)' : 'none', toggle: () => this.setState({ open: { ...this.state.open, [f.id]: !this.state.open[f.id] } }) })),
+      isFz: s.how === 'fz', isWx: s.how === 'wx',
+      fzCls: s.how === 'fz' ? 'on' : '', wxCls: s.how === 'wx' ? 'on' : '',
+      fzPressed: s.how === 'fz' ? 'true' : 'false', wxPressed: s.how === 'wx' ? 'true' : 'false',
+      pickFz: () => this.setState({ how: 'fz' }), pickWx: () => this.setState({ how: 'wx' })
+    };
+  }
+}
+</script>
+</body>
+</html>
