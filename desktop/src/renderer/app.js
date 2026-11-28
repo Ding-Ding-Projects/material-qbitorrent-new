@@ -548,7 +548,7 @@ MC = setupMachines({ api, notify, $ });
 // Tabs: every tab is open by default; closed tabs stay closed until reopened.
 let closedTabs = [];
 try { closedTabs = JSON.parse(localStorage.getItem('mqb.closedTabs') || '[]'); } catch { closedTabs = []; }
-const TAB_LABEL = { transfers: 'Transfers', machines: 'Machines', activity: 'Activity', rss: 'RSS', searchv: 'Search', log: 'Log', help: 'Help', settings: 'Settings' };
+const TAB_LABEL = { transfers: 'Transfers', machines: 'Download machines', activity: 'Activity', rss: 'RSS', searchv: 'Search', log: 'Log', help: 'Help', settings: 'Settings' };
 function drawTabs() {
   document.querySelectorAll('.tab[data-view]').forEach((t) => {
     t.hidden = closedTabs.includes(t.dataset.view);
@@ -720,7 +720,7 @@ function onboarding() {
     const steps = `<div class="steps">${[0, 1, 2].map((i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>`;
     let body = '';
     if (step === 0) body = `<div class="logo splash-logo"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0-4.5-4.5M12 14l4.5-4.5M5 19h14"/></svg></div><h2 id="onb-title">Welcome to Material qBittorrent</h2><p class="lead">Pick how torrents should run. You can change this later in Settings.</p>
-      <div class="engines">${api.hosted ? '' : `<button class="engine-card" data-e="machines" aria-pressed="${pick.engine === 'machines'}"><b>Download machines <span class="state seeding" style="margin-left:6px">Recommended</span></b><span>Each torrent runs in its own throwaway Ubuntu or Windows machine. Only finished files reach your computer.</span></button>`}<button class="engine-card" data-e="builtin" aria-pressed="${pick.engine === 'builtin'}"><b>Built-in engine</b><span>Works right away. Magnet links, DHT, trackers and web seeds.</span></button><button class="engine-card" data-e="qbittorrent" aria-pressed="${pick.engine === 'qbittorrent'}"><b>Connect to qBittorrent</b><span>Use a qBittorrent or qbittorrent-nox you already run, through its Web API.</span></button></div>`;
+      <div class="engines">${api.hosted ? '' : `<button class="engine-card" data-e="machines" aria-pressed="${pick.engine === 'machines'}"><b>Download machines <span class="state seeding" style="margin-left:6px">Recommended</span></b><span>Each torrent runs in its own throwaway Ubuntu or Windows download machine. Only finished files reach your computer.</span></button>`}<button class="engine-card" data-e="builtin" aria-pressed="${pick.engine === 'builtin'}"><b>Built-in engine</b><span>Works right away. Magnet links, DHT, trackers and web seeds.</span></button><button class="engine-card" data-e="qbittorrent" aria-pressed="${pick.engine === 'qbittorrent'}"><b>Connect to qBittorrent</b><span>Use a qBittorrent or qbittorrent-nox you already run, through its Web API.</span></button></div>`;
     else if (step === 1) body = `<h2 id="onb-title">Where should downloads go?</h2><p class="lead">New torrents are saved in this folder.</p><div class="row2"><input class="field" id="onb-path" value="${esc(S.settings.savePath)}" aria-label="Download folder">${api.hosted ? '' : '<button class="btn" id="onb-browse">Browse</button>'}</div>`;
     else body = `<h2 id="onb-title">${api.hosted ? 'Harvest files over FTP' : 'Open magnet links here'}</h2><p class="lead">${api.hosted ? 'Finished files can be downloaded from any device on your network with an FTP client. Turn it on in Settings > FTP harvest.' : 'Make Material qBittorrent the app your browser uses for magnet links.'}</p>${api.hosted ? '' : `<label class="check"><input type="checkbox" id="onb-magnet" ${pick.magnet ? 'checked' : ''}>Make this the default app for magnet links</label>`}`;
     $('#onb').innerHTML = steps + body + `<footer>${step ? '<button class="btn ghost" id="onb-back">Back</button>' : '<button class="btn ghost" id="onb-skip">Skip</button>'}<button class="btn primary" id="onb-next">${step === 2 ? 'Start' : 'Next'}</button></footer>`;
@@ -731,7 +731,7 @@ function onboarding() {
     $('#onb-skip') && ($('#onb-skip').onclick = finish);
     $('#onb-next').onclick = async () => {
       if (step === 1) await api.settings.set({ savePath: $('#onb-path').value });
-      if (step === 2) { if (!api.hosted) await api.settings.set({ magnetHandler: $('#onb-magnet').checked }); if (pick.engine === 'builtin') await api.settings.set({ engine: 'builtin' }); if (pick.engine === 'machines') { await api.machines.use(); switchView('machines'); } return finish(); }
+      if (step === 2) { if (!api.hosted) await api.settings.set({ magnetHandler: $('#onb-magnet').checked }); if (pick.engine === 'builtin') await api.settings.set({ engine: 'builtin' }); if (pick.engine === 'machines') { await api.machines.use(); switchView('download machines'); } return finish(); }
       step++; draw();
     };
   };
@@ -742,6 +742,11 @@ function onboarding() {
 // ---------- engine events ----------
 api.onEngineEvent((e) => {
   if (e.type && e.type.startsWith('machine') && $('#view-machines').classList.contains('active')) MC.render();
+  if (e.type === 'image' && $('#view-machines').classList.contains('active')) MC.imageEvent();
+  if (e.type === 'machine-vpn-signin') { notify('info', 'NordVPN sign-in needed', 'Open Download machines and press "Sign in with NordVPN". Your download starts once the VPN is on.'); }
+  if (e.type === 'machine-vpn') notify(e.error ? 'bad' : 'ok', e.error ? 'NordVPN sign-in failed' : e.state === 'connected' ? 'NordVPN connected in the download machine' : 'Signed in, connecting', e.error || '', { burst: e.state === 'connected' });
+  if (e.type === 'image' && e.state === 'done') notify('ok', 'System image ready', 'Saved in the cache for every new download machine.');
+  if (e.type === 'image' && e.state === 'failed') notify('bad', 'System image download failed', e.error || '');
   if (e.type === 'machine-ready') notify('ok', 'Download machine ready', e.id, { burst: true });
   if (e.type === 'machine-copied') notify('ok', 'Copied to your download folder', e.name, { burst: true });
   if (e.type === 'machine-finished') notify('ok', 'Download machine finished and deleted', e.name);
@@ -796,19 +801,32 @@ let vocab = {};
 try { vocab = JSON.parse(localStorage.getItem('mqb.vocab') || '{}'); } catch { vocab = {}; }
 let vocabPairs = [];
 function buildVocab() {
-  vocabPairs = Object.entries(vocab.entries || {}).filter(([k, v]) => k && typeof v === 'string' && !/\s{2,}/.test(k)).sort((a, b) => b[0].length - a[0].length)
-    .map(([k, v]) => [new RegExp(`(^|[^\\p{L}\\p{N}])(${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?=$|[^\\p{L}\\p{N}])`, 'giu'), v]);
+  // Every entry also matches its plural (an ordinary final "s"), so "download machines"
+  // follows "download machine" even when the file only lists the singular.
+  const map = new Map();
+  for (const [k, v] of Object.entries(vocab.entries || {})) {
+    if (!k || typeof v !== 'string' || /\s{2,}/.test(k)) continue;
+    map.set(k.toLowerCase(), v);
+    if (!/s$/i.test(k) && !map.has(`${k.toLowerCase()}s`)) map.set(`${k.toLowerCase()}s`, `${v}s`);
+  }
+  vocabPairs = [...map.entries()].sort((a, b) => b[0].length - a[0].length)
+    .map(([k, v]) => [new RegExp(`(^|[^\\p{L}\\p{N}])(${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')})(?=$|[^\\p{L}\\p{N}])`, 'giu'), v]);
 }
+const vocabText = (t) => { for (const [re, v] of vocabPairs) t = t.replace(re, (m, pre) => pre + v); return t; };
 function applyVocab(root = document.body) {
   if (!vocabPairs.length) return;
+  if (root.nodeType === 3) root = root.parentElement || document.body;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement?.closest('input, textarea, script, style, .mono, #vocab-cele') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
-  for (const n of nodes) {
-    let t = n.nodeValue; const o = t;
-    for (const [re, v] of vocabPairs) t = t.replace(re, (m, pre) => pre + v);
-    if (t !== o) n.nodeValue = t;
+  for (const n of nodes) { const t = vocabText(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+  // Labels people see or hear outside text nodes: tooltips, screen-reader names, placeholders.
+  const els = root.querySelectorAll ? [root, ...root.querySelectorAll('[title], [aria-label], [placeholder]')] : [];
+  for (const el of els) for (const a of ['title', 'aria-label', 'placeholder']) {
+    const v = el.getAttribute?.(a);
+    if (v) { const t = vocabText(v); if (t !== v) el.setAttribute(a, t); }
   }
+  const dt = vocabText(document.title); if (dt !== document.title) document.title = dt;
 }
 function validVocab(d) {
   if (!d || typeof d !== 'object' || d.schemaVersion !== 1 || typeof d.entries !== 'object' || Array.isArray(d.entries)) return false;
@@ -832,7 +850,13 @@ async function applyVocabFile(file) {
   setTimeout(() => (cele.hidden = true), 3600);
 }
 buildVocab();
-new MutationObserver((muts) => { if (!vocabPairs.length) return; for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) applyVocab(n.nodeType === 3 ? n.parentElement || document.body : n); }).observe(document.body, { childList: true, subtree: true });
+new MutationObserver((muts) => {
+  if (!vocabPairs.length) return;
+  for (const m of muts) {
+    if (m.type === 'characterData') { const t = vocabText(m.target.nodeValue); if (t !== m.target.nodeValue) m.target.nodeValue = t; continue; }
+    for (const n of m.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) applyVocab(n);
+  }
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
 
 try { S.collapsed = JSON.parse(localStorage.getItem('mqb.collapsed') || '{}'); } catch { S.collapsed = {}; }
 

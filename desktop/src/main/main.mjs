@@ -1,7 +1,7 @@
 // Material qBittorrent: desktop main process.
 import { app, BrowserWindow, ipcMain, dialog, shell, Notification, safeStorage, nativeTheme, Tray, Menu, nativeImage, powerSaveBlocker } from 'electron';
 import { Automation } from '../core/automation.mjs';
-import { MachineManager } from './vm.mjs';
+import { MachineManager, ImageCache } from './vm.mjs';
 import { MachinesEngine } from './engines/machines.mjs';
 import fs from 'node:fs/promises';
 import fssync from 'node:fs';
@@ -58,7 +58,7 @@ const DEFAULTS = () => ({
   preventSleep: true,
   startWithSystem: false,
   minimizeToTray: true,
-  machines: { mode: 'per-download', os: 'ubuntu', provider: 'multipass', disposable: true, nordvpn: false },
+  machines: { mode: 'per-download', os: 'ubuntu', provider: 'multipass', disposable: true, nordvpn: false, prefetch: true },
   machineVpn: { tokenEnc: '', serviceUserEnc: '', servicePassEnc: '', country: '' },
 });
 
@@ -84,6 +84,7 @@ const dec = (enc) => {
   try { return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(enc, 'base64')) : Buffer.from(enc, 'base64').toString('utf8'); } catch { return ''; }
 };
 let machines = null;
+let images = null;
 function decryptPassword() {
   const enc = settings.qbt.passwordEnc;
   if (!enc) return '';
@@ -172,7 +173,19 @@ function deliver(item) {
   if (rendererReady) send('arrival', item);
   else pending.push(item);
 }
+// NordVPN assisted sign-in: while a machine waits for sign-in, this app catches
+// the browser's nordvpn://login link and hands it to the machine.
+let vpnCatchFor = null;
+function deliverNordCallback(url) {
+  if (!vpnCatchFor) return false;
+  const id = vpnCatchFor; vpnCatchFor = null;
+  machines.vpnSignInFinish(id, url).then((r) => send('engine:event', { type: 'machine-vpn', id, state: r.connected ? 'connected' : 'connecting', error: r.error }));
+  try { app.removeAsDefaultProtocolClient('nordvpn'); } catch {}
+  return true;
+}
 function handleArgv(argv) {
+  const nord = argv.find((a) => typeof a === 'string' && /^nordvpn:\/\/login\?/i.test(a));
+  if (nord && deliverNordCallback(nord)) { win?.show(); win?.focus(); return; }
   const magnet = findMagnetArg(argv);
   if (magnet) deliver({ kind: 'magnet', uri: magnet, parsed: parseMagnet(magnet) });
   const file = findTorrentFileArg(argv);
@@ -181,6 +194,7 @@ function handleArgv(argv) {
 app.on('second-instance', (_e, argv) => handleArgv(argv));
 app.on('open-url', (event, url) => {
   event.preventDefault();
+  if (/^nordvpn:\/\/login\?/i.test(url)) { deliverNordCallback(url); return; }
   if (/^magnet:/i.test(url)) deliver({ kind: 'magnet', uri: url, parsed: parseMagnet(url) });
 });
 app.on('open-file', (event, file) => {
@@ -344,6 +358,8 @@ ipcMain.handle('machines:set-options', async (_e, o = {}) => {
   if (m.provider === 'sandbox') { m.os = 'windows'; m.disposable = true; }
   if (m.provider === 'multipass') m.os = 'ubuntu';
   await saveSettings();
+  // Automatic: fetch the image for the new choice in the background.
+  if (m.prefetch !== false) images.ensure(m.os, m.provider).catch(() => {});
   return publicSettings();
 });
 ipcMain.handle('machines:set-vpn', async (_e, o = {}) => {
@@ -356,7 +372,23 @@ ipcMain.handle('machines:set-vpn', async (_e, o = {}) => {
   await saveSettings();
   return publicSettings();
 });
-ipcMain.handle('machines:use', async () => { settings.engine = 'machines'; await saveSettings(); await startEngine(); return publicSettings(); });
+ipcMain.handle('machines:vpn-signin', async (_e, id) => {
+  const r = await machines.vpnSignInStart(String(id));
+  if (r.ok && r.url) {
+    // Catch the Continue link automatically when the official NordVPN app is not installed here.
+    const taken = process.platform !== 'linux' && app.getApplicationNameForProtocol?.('nordvpn://login') && !/material/i.test(app.getApplicationNameForProtocol('nordvpn://login'));
+    if (!taken) { app.setAsDefaultProtocolClient('nordvpn', ...(process.defaultApp && process.argv.length >= 2 ? [process.execPath, [path.resolve(process.argv[1])]] : [])); vpnCatchFor = String(id); }
+    shell.openExternal(r.url);
+    return { ok: true, autoCatch: !taken };
+  }
+  return r;
+});
+ipcMain.handle('machines:vpn-callback', (_e, { id, callback } = {}) => machines.vpnSignInFinish(String(id), String(callback || '')));
+ipcMain.handle('images:list', () => images.list());
+ipcMain.handle('images:download', (_e, { os, provider } = {}) => (provider === 'multipass' || !provider ? images.downloadUbuntu() : images.addBox(os === 'windows' ? 'windows' : 'ubuntu', ['virtualbox', 'vmware_desktop', 'hyperv'].includes(provider) ? provider : 'virtualbox')));
+ipcMain.handle('images:remove', (_e, id) => images.remove(String(id)));
+ipcMain.handle('images:prefetch', async (_e, on) => { settings.machines.prefetch = !!on; await saveSettings(); if (on) images.ensure(settings.machines.os, settings.machines.provider).catch(() => {}); return { ok: true }; });
+ipcMain.handle('machines:use', async () => { settings.engine = 'machines'; await saveSettings(); await startEngine(); if (settings.machines.prefetch !== false) images.ensure(settings.machines.os, settings.machines.provider).catch(() => {}); return publicSettings(); });
 
 // Shared automation, RSS, search and torrent tools (same channels as the hosted server).
 ipcMain.handle('core', async (_e, channel, args = []) => {
@@ -405,9 +437,13 @@ app.whenReady().then(async () => {
   await loadSettings();
   if (settings.magnetHandler && !SMOKE) registerMagnetHandler();
   createWindow();
-  machines = new MachineManager({ dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e), getSavePath: () => settings.savePath,
+  images = new ImageCache({ dir: path.join(app.getPath('userData'), 'images'), onEvent: (e) => send('engine:event', e) });
+  await images.load();
+  machines = new MachineManager({ images, dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e), getSavePath: () => settings.savePath,
     getVpn: () => ({ token: dec(settings.machineVpn.tokenEnc), serviceUser: dec(settings.machineVpn.serviceUserEnc), servicePass: dec(settings.machineVpn.servicePassEnc), country: settings.machineVpn.country }) });
   await machines.load();
+  // Download the images machines will need ahead of time, so the first download starts fast.
+  if (settings.machines.prefetch !== false && settings.engine === 'machines' && !SMOKE) images.ensure(settings.machines.os, settings.machines.provider).catch(() => {});
   await startEngine();
   automation = new Automation({ getEngine: () => engine, getSettings: () => settings, saveSettings, dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e) });
   await automation.start();

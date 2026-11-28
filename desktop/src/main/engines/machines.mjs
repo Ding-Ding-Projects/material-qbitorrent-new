@@ -1,7 +1,7 @@
 // Download machines engine: torrents run inside one or more machines
-// (see ../vm.mjs). Each machine is driven through its qBittorrent Web API;
+// (see ../vm.mjs). Each download machine is driven through its qBittorrent Web API;
 // this engine merges them into one list and routes every action to the
-// machine that holds the torrent.
+// download machine that holds the torrent.
 import { QbittorrentEngine } from './qbittorrent.mjs';
 import { parseMagnet } from '../../shared/magnet.js';
 
@@ -14,7 +14,7 @@ export class MachinesEngine {
     this.onEvent = onEvent ?? (() => {});
     this.engines = new Map();
     this.pending = []; // { machineId, kind: 'magnet'|'file', payload, opts }
-    this.owner = new Map(); // torrent id -> machine id
+    this.owner = new Map(); // torrent id -> download machine id
     this.timer = null;
     this.limits = { dl: -1, up: -1 };
   }
@@ -35,10 +35,16 @@ export class MachinesEngine {
   async #tick() {
     for (const m of this.manager.machines) await this.#connect(m);
     for (const [id, e] of this.engines) if (!this.manager.get(id)) { await e.stop(); this.engines.delete(id); }
-    // Deliver torrents that were waiting for their machine.
+    // Deliver torrents that were waiting for their download machine.
     for (const p of [...this.pending]) {
       const e = this.engines.get(p.machineId);
-      if (!e) { const m = this.manager.get(p.machineId); if (!m || m.state === 'failed') this.pending.splice(this.pending.indexOf(p), 1); continue; }
+      const pm = this.manager.get(p.machineId);
+      if (!e) { if (!pm || pm.state === 'failed') this.pending.splice(this.pending.indexOf(p), 1); continue; }
+      // With NordVPN on, nothing starts until the VPN inside the download machine is connected.
+      if (pm?.nordvpn && pm.vpnState !== 'connected') {
+        if (!this.lastVpnCheck?.[pm.id] || Date.now() - this.lastVpnCheck[pm.id] > 15_000) { (this.lastVpnCheck ||= {})[pm.id] = Date.now(); this.manager.vpnCheck(pm).catch(() => {}); }
+        continue;
+      }
       this.pending.splice(this.pending.indexOf(p), 1);
       if (p.kind === 'magnet') await e.addMagnet(p.payload, { ...p.opts, savePath: undefined });
       else await e.addTorrentFile(p.payload, { ...p.opts, savePath: undefined });
@@ -97,7 +103,9 @@ export class MachinesEngine {
     for (const [mid, e] of this.engines) for (const t of e.list()) { this.owner.set(t.id, mid); out.push({ ...t, machine: mid, tags: [...t.tags, this.manager.get(mid)?.name || mid] }); }
     for (const p of this.pending) {
       const h = p.kind === 'magnet' ? parseMagnet(p.payload).infoHash : null;
-      if (h && !out.some((t) => t.id === h)) out.push({ id: h, name: p.name, size: 0, progress: 0, state: 'metadata', dlspeed: 0, upspeed: 0, eta: null, ratio: 0, peers: 0, downloaded: 0, uploaded: 0, savePath: 'machine', addedOn: Date.now(), category: '', tags: ['waiting for machine'], magnet: p.payload, error: null, machine: p.machineId });
+      const pm = this.manager.get(p.machineId);
+      const why = pm?.nordvpn && pm.state === 'ready' && pm.vpnState !== 'connected' ? (pm.vpnState === 'needs-sign-in' || pm.vpnState === 'waiting-for-browser' ? 'waiting for NordVPN sign-in' : 'waiting for NordVPN') : 'waiting for download machine';
+      if (h && !out.some((t) => t.id === h)) out.push({ id: h, name: p.name, size: 0, progress: 0, state: 'queued', dlspeed: 0, upspeed: 0, eta: null, ratio: 0, peers: 0, downloaded: 0, uploaded: 0, savePath: 'machine', addedOn: Date.now(), category: '', tags: [why], magnet: p.payload, error: null, machine: p.machineId });
     }
     return out;
   }

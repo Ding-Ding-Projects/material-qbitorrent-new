@@ -7,13 +7,13 @@
 // - vmware     : Ubuntu or Windows 11 with Vagrant + VMware Workstation / Fusion.
 // - hyperv     : Ubuntu or Windows 11 with Vagrant + Hyper-V.
 // - sandbox    : Windows Sandbox (always disposable, wiped when it closes).
-// Every machine can be disposable (deleted after its downloads are copied out)
+// Every download machine can be disposable (deleted after its downloads are copied out)
 // or kept. Missing tools are installed automatically where the host allows it
 // (winget on Windows, Homebrew on macOS); the OS asks for consent when needed.
 //
-// Inside the machine, qbittorrent-nox (Ubuntu) or qBittorrent (Windows) runs
+// Inside the download machine, qbittorrent-nox (Ubuntu) or qBittorrent (Windows) runs
 // with its Web UI on, and NordVPN can be installed and connected. The app
-// then uses its qBittorrent Web API engine against the machine. When a torrent
+// then uses its qBittorrent Web API engine against the download machine. When a torrent
 // finishes, qBittorrent copies it into a shared "outbox" folder, and the app
 // moves it from there into the chosen download folder.
 import { spawn } from 'node:child_process';
@@ -70,7 +70,7 @@ Downloads\\SavePath=${savePath}
 }
 
 export function ubuntuProvision({ conf, nordvpn, token, country, hostSubnet }) {
-  // Plain shell provisioning used for Vagrant machines (same result as cloud-init).
+  // Plain shell provisioning used for Vagrant download machines (same result as cloud-init).
   const q = (v) => `'${String(v).replace(/'/g, `'\\''`)}'`;
   return `#!/bin/sh
 set -e
@@ -135,7 +135,7 @@ ${token ? `  - sh -c 'nordvpn login --token ${token} && nordvpn connect --group 
 `;
 }
 
-// Fully automatic NordVPN for Windows machines: OpenVPN with NordVPN service
+// Fully automatic NordVPN for Windows download machines: OpenVPN with NordVPN service
 // credentials, the recommended P2P server, and a firewall kill switch that only
 // allows the VPN, the LAN and the host.
 export function windowsVpnScript({ user, pass, country }) {
@@ -183,7 +183,7 @@ $startup = [Environment]::GetFolderPath('Startup')
 $ws = New-Object -ComObject WScript.Shell; $lnk = $ws.CreateShortcut("$startup\\qBittorrent.lnk"); $lnk.TargetPath = 'C:\\Program Files\\qBittorrent\\qbittorrent.exe'; $lnk.Save()
 Start-Process -FilePath 'C:\\Program Files\\qBittorrent\\qbittorrent.exe'
 Note 'qBittorrent started'
-${nordvpn && vpn ? windowsVpnScript(vpn) : ''}$ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254*' } | Select-Object -First 1).IPAddress
+${nordvpn && vpn ? windowsVpnScript(vpn) : nordvpn ? "Note 'NordVPN credentials missing: add your access token in Download machines'\n" : ''}$ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254*' } | Select-Object -First 1).IPAddress
 Set-Content -Path (Join-Path $out 'machine-ip.txt') -Value $ip
 Note "Ready at $ip"
 `;
@@ -224,6 +224,136 @@ end
 `;
 }
 
+// ---------- image cache ----------
+// Ubuntu cloud images are downloaded by the app itself, verified against
+// Canonical's SHA256SUMS and kept; Multipass then launches from the local file.
+// Vagrant boxes (Ubuntu and Windows 11, per provider) are fetched ahead of time
+// with "vagrant box add", which keeps and checks them in Vagrant's own cache.
+const UBUNTU_IMG = {
+  id: 'ubuntu-24.04-cloud',
+  name: 'Ubuntu 24.04 LTS cloud image',
+  base: process.env.MQB_UBUNTU_IMAGE_BASE || 'https://cloud-images.ubuntu.com/releases/24.04/release',
+  file: 'ubuntu-24.04-server-cloudimg-amd64.img',
+};
+export const BOXES = { ubuntu: 'bento/ubuntu-24.04', windows: 'gusztavvargadr/windows-11' };
+
+export class ImageCache {
+  constructor({ dir, onEvent }) {
+    this.dir = dir;
+    this.onEvent = onEvent ?? (() => {});
+    this.jobs = new Map(); // id -> { pct, bytes, total, state, error }
+    this.meta = {};
+  }
+  get metaFile() { return path.join(this.dir, 'images.json'); }
+  async load() { await fs.mkdir(this.dir, { recursive: true }); try { this.meta = JSON.parse(await fs.readFile(this.metaFile, 'utf8')); } catch { this.meta = {}; } }
+  async #saveMeta() { await fs.writeFile(this.metaFile, JSON.stringify(this.meta, null, 2)); }
+  #progress(id, patch) { const j = { ...(this.jobs.get(id) || {}), ...patch }; this.jobs.set(id, j); this.onEvent({ type: 'image', id, ...j }); }
+  ubuntuPath() { const m = this.meta[UBUNTU_IMG.id]; return m?.verified && fssync.existsSync(path.join(this.dir, UBUNTU_IMG.file)) ? path.join(this.dir, UBUNTU_IMG.file) : null; }
+
+  async list() {
+    const out = [];
+    const up = this.ubuntuPath();
+    out.push({ id: UBUNTU_IMG.id, name: UBUNTU_IMG.name, kind: 'file', cached: !!up, size: up ? (await fs.stat(up)).size : 0, at: this.meta[UBUNTU_IMG.id]?.at || null, job: this.jobs.get(UBUNTU_IMG.id) || null });
+    const boxes = (await run('vagrant', ['box', 'list', '--machine-readable'], { timeout: 60_000 }));
+    const have = boxes.code === 0 ? boxes.out : '';
+    for (const prov of ['virtualbox', 'vmware_desktop', 'hyperv']) {
+      for (const [os, box] of Object.entries(BOXES)) {
+        const id = `${box}@${prov}`;
+        const cached = new RegExp(`${box.replace('/', '\\/')}.*${prov}`).test(have) || (have.includes(box) && have.includes(prov) && this.meta[id]?.cached);
+        out.push({ id, name: `${os === 'windows' ? 'Windows 11' : 'Ubuntu 24.04'} box for ${prov === 'vmware_desktop' ? 'VMware' : prov === 'hyperv' ? 'Hyper-V' : 'VirtualBox'}`, kind: 'box', os, provider: prov, cached: !!cached, at: this.meta[id]?.at || null, job: this.jobs.get(id) || null, available: boxes.code === 0 });
+      }
+    }
+    return out;
+  }
+
+  async downloadUbuntu() {
+    const id = UBUNTU_IMG.id;
+    if (this.jobs.get(id)?.state === 'downloading') return { ok: true, already: true };
+    this.#progress(id, { state: 'downloading', pct: 0, error: null });
+    try {
+      const sums = await (await fetch(`${UBUNTU_IMG.base}/SHA256SUMS`)).text();
+      const want = sums.split('\n').find((l) => l.trim().endsWith(UBUNTU_IMG.file))?.split(/\s+/)[0];
+      if (!want) throw new Error('Could not read the image checksum list.');
+      const target = path.join(this.dir, UBUNTU_IMG.file);
+      if (this.meta[id]?.sha256 === want && fssync.existsSync(target)) { this.#progress(id, { state: 'done', pct: 100 }); return { ok: true, cached: true }; }
+      const part = `${target}.part`;
+      const have = fssync.existsSync(part) ? fssync.statSync(part).size : 0;
+      const res = await fetch(`${UBUNTU_IMG.base}/${UBUNTU_IMG.file}`, { headers: have ? { Range: `bytes=${have}-` } : {} });
+      if (!res.ok && res.status !== 206) throw new Error(`The image server answered ${res.status}.`);
+      const total = (+res.headers.get('content-length') || 0) + (res.status === 206 ? have : 0);
+      const out = fssync.createWriteStream(part, { flags: res.status === 206 ? 'a' : 'w' });
+      let got = res.status === 206 ? have : 0; let last = 0;
+      for await (const chunk of res.body) {
+        got += chunk.length;
+        if (!out.write(chunk)) await new Promise((r) => out.once('drain', r));
+        if (Date.now() - last > 500) { last = Date.now(); this.#progress(id, { state: 'downloading', bytes: got, total, pct: total ? Math.floor((got / total) * 100) : 0 }); }
+      }
+      await new Promise((r) => out.end(r));
+      this.#progress(id, { state: 'verifying', pct: 100 });
+      const hash = crypto.createHash('sha256');
+      await new Promise((resolve, reject) => fssync.createReadStream(part).on('data', (d) => hash.update(d)).on('end', resolve).on('error', reject));
+      const got256 = hash.digest('hex');
+      if (got256 !== want) { await fs.rm(part, { force: true }); throw new Error('The downloaded image did not match its checksum and was deleted. Try again.'); }
+      await fs.rename(part, target);
+      this.meta[id] = { sha256: want, verified: true, at: new Date().toISOString() };
+      await this.#saveMeta();
+      this.#progress(id, { state: 'done', pct: 100 });
+      return { ok: true };
+    } catch (e) {
+      this.#progress(id, { state: 'failed', error: e.message });
+      return { ok: false, error: e.message };
+    }
+  }
+
+  async addBox(os, provider) {
+    const box = BOXES[os];
+    const id = `${box}@${provider}`;
+    if (!box) return { ok: false, error: 'Unknown system.' };
+    if (this.jobs.get(id)?.state === 'downloading') return { ok: true, already: true };
+    this.#progress(id, { state: 'downloading', pct: 0, error: null });
+    return new Promise((resolve) => {
+      const p = spawn('vagrant', ['box', 'add', box, '--provider', provider, '--clean'], { windowsHide: true });
+      let out = '';
+      const feed = (d) => {
+        out += d;
+        const m = /Progress: (\d+)%/.exec(String(d));
+        if (m) this.#progress(id, { state: 'downloading', pct: +m[1] });
+      };
+      p.stdout.on('data', feed); p.stderr.on('data', feed);
+      p.on('error', (e) => { this.#progress(id, { state: 'failed', error: e.message }); resolve({ ok: false, error: e.message }); });
+      p.on('close', async (code) => {
+        const ok = code === 0 || /already exists/i.test(out);
+        if (ok) { this.meta[id] = { cached: true, at: new Date().toISOString() }; await this.#saveMeta(); this.#progress(id, { state: 'done', pct: 100 }); }
+        else this.#progress(id, { state: 'failed', error: out.trim().split('\n').slice(-2).join(' ').slice(0, 300) });
+        resolve({ ok, error: ok ? undefined : 'The box could not be downloaded.' });
+      });
+    });
+  }
+
+  async ensure(os, provider) {
+    if (provider === 'multipass') return this.ubuntuPath() ? { ok: true } : this.downloadUbuntu();
+    if (provider === 'sandbox') return { ok: true };
+    const pv = { virtualbox: 'virtualbox', vmware: 'vmware_desktop', hyperv: 'hyperv' }[provider];
+    const id = `${BOXES[os]}@${pv}`;
+    if (this.meta[id]?.cached) return { ok: true };
+    return this.addBox(os, pv);
+  }
+
+  async remove(id) {
+    if (id === UBUNTU_IMG.id) { await fs.rm(path.join(this.dir, UBUNTU_IMG.file), { force: true }); delete this.meta[id]; await this.#saveMeta(); return { ok: true }; }
+    const [box, prov] = id.split('@');
+    if (!Object.values(BOXES).includes(box)) return { ok: false, error: 'Unknown image.' };
+    const r = await run('vagrant', ['box', 'remove', box, '--provider', prov, '--all', '--force']);
+    delete this.meta[id]; await this.#saveMeta();
+    return { ok: r.code === 0 || /not installed/i.test(r.out), error: r.code === 0 ? undefined : r.out.slice(-200) };
+  }
+
+  async size() {
+    const up = this.ubuntuPath();
+    return up ? (await fs.stat(up)).size : 0;
+  }
+}
+
 const WINGET = {
   multipass: 'Canonical.Multipass',
   vagrant: 'Hashicorp.Vagrant',
@@ -233,7 +363,8 @@ const WINGET = {
 const BREW = { multipass: ['--cask', 'multipass'], vagrant: ['--cask', 'vagrant'], virtualbox: ['--cask', 'virtualbox'], vmwareUtility: ['--cask', 'vagrant-vmware-utility'] };
 
 export class MachineManager {
-  constructor({ dataDir, onEvent, getSavePath, getVpn }) {
+  constructor({ dataDir, onEvent, getSavePath, getVpn, images }) {
+    this.images = images;
     this.dataDir = dataDir;
     this.onEvent = onEvent ?? (() => {});
     this.getSavePath = getSavePath;
@@ -317,8 +448,8 @@ export class MachineManager {
   get(id) { return this.machines.find((x) => x.id === id) || null; }
 
   async create({ os: kind = 'ubuntu', provider = 'multipass', disposable = true, nordvpn = false, cpus = 2, memoryGb = kind === 'windows' ? 4 : 2, diskGb = 40, purpose = 'shared', name = '' } = {}) {
-    if (provider === 'multipass' && kind !== 'ubuntu') return { ok: false, error: 'Multipass makes Ubuntu machines. Choose VirtualBox, VMware, Hyper-V or Windows Sandbox for Windows.' };
-    if (provider === 'sandbox' && kind !== 'windows') return { ok: false, error: 'Windows Sandbox makes Windows machines only.' };
+    if (provider === 'multipass' && kind !== 'ubuntu') return { ok: false, error: 'Multipass makes Ubuntu download machines. Choose VirtualBox, VMware, Hyper-V or Windows Sandbox for Windows.' };
+    if (provider === 'sandbox' && kind !== 'windows') return { ok: false, error: 'Windows Sandbox makes Windows download machines only.' };
     const id = `mqb-${kind}-${crypto.randomBytes(3).toString('hex')}`;
     const outbox = path.join(this.dataDir, 'outbox', id);
     await fs.mkdir(outbox, { recursive: true });
@@ -331,26 +462,105 @@ export class MachineManager {
 
   async #build(m) {
     await this.#ensure(m, m.provider);
+    if (this.images && m.provider !== 'sandbox') {
+      this.step(m, 'Getting the system image (downloaded once, then reused from the cache)');
+      const r = await this.images.ensure(m.os, m.provider);
+      if (!r.ok) throw new Error(`Could not get the system image: ${r.error}`);
+    }
     if (m.provider === 'multipass') return this.#createMultipass(m);
     if (m.provider === 'sandbox') return this.#createSandbox(m);
     return this.#createVagrant(m);
   }
 
-  #vpn(m) {
+  async #vpn(m) {
     if (!m.nordvpn) return {};
     const v = this.getVpn();
-    return { token: v.token, country: v.country, user: v.serviceUser, pass: v.servicePass };
+    let user = v.serviceUser; let pass = v.servicePass;
+    if (m.os === 'windows' && v.token && !user) {
+      // NordVPN gives the service credentials for an access token, so a token alone is enough.
+      try {
+        const r = await fetch('https://api.nordvpn.com/v1/users/services/credentials', { headers: { Authorization: `Basic ${Buffer.from(`token:${v.token}`).toString('base64')}` }, signal: AbortSignal.timeout(20_000) });
+        if (r.ok) { const j = await r.json(); user = j.username; pass = j.password; }
+      } catch { /* fall through: setup reports the missing credentials */ }
+    }
+    return { token: v.token, country: v.country, user, pass };
   }
 
+  // Run a command inside an Ubuntu download machine as root.
+  async exec(m, args, timeout = 120_000) {
+    if (m.provider === 'multipass') return run('multipass', ['exec', m.id, '--', 'sudo', ...args], { timeout });
+    if (m.dir) {
+      const q = args.map((a) => `'${String(a).replace(/'/g, `'\\''`)}'`).join(' ');
+      return new Promise((resolve) => {
+        const p = spawn('vagrant', ['ssh', '-c', `sudo ${q}`], { cwd: m.dir, windowsHide: true });
+        let out = ''; p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d));
+        const t = setTimeout(() => p.kill(), timeout);
+        p.on('close', (code) => { clearTimeout(t); resolve({ code, out }); });
+        p.on('error', (e) => resolve({ code: -1, out: e.message }));
+      });
+    }
+    return { code: -1, out: 'This download machine cannot run commands.' };
+  }
+
+  /** Is NordVPN connected inside the machine? Torrents wait until it is. */
+  async vpnCheck(m) {
+    if (!m.nordvpn) return true;
+    if (m.os === 'windows') {
+      const log = await fs.readFile(path.join(m.outbox, 'setup.log'), 'utf8').catch(() => '');
+      m.vpnState = /NordVPN connected/.test(log) ? 'connected' : /credentials missing|VPN failed/i.test(log) ? 'failed' : 'connecting';
+    } else {
+      const r = await this.exec(m, ['nordvpn', 'status'], 30_000);
+      const acct = /Connected/i.test(r.out) && /Status:\s*Connected/i.test(r.out);
+      if (acct) m.vpnState = 'connected';
+      else {
+        const a = await this.exec(m, ['nordvpn', 'account'], 30_000);
+        m.vpnState = /not logged in|You are not logged/i.test(a.out) ? 'needs-sign-in' : 'connecting';
+        if (m.vpnState === 'connecting') await this.exec(m, ['nordvpn', 'connect', '--group', 'P2P', ...(this.getVpn().country ? [this.getVpn().country] : [])], 90_000);
+      }
+    }
+    await this.save();
+    return m.vpnState === 'connected';
+  }
+
+  /** GUI-assisted NordVPN sign-in for an Ubuntu download machine: returns the browser URL. */
+  async vpnSignInStart(id) {
+    const m = this.get(id);
+    if (!m || m.os !== 'ubuntu') return { ok: false, error: 'Assisted sign-in is for Ubuntu download machines. Windows download machines connect with your access token automatically.' };
+    const r = await this.exec(m, ['nordvpn', 'login'], 60_000);
+    const url = /https:\/\/\S+/.exec(r.out)?.[0];
+    if (!url) return /already logged in/i.test(r.out) ? { ok: true, already: true } : { ok: false, error: r.out.trim().slice(-200) || 'NordVPN did not give a sign-in link.' };
+    m.vpnState = 'waiting-for-browser';
+    this.step(m, 'Waiting for you to sign in to NordVPN in your browser', 'ready');
+    return { ok: true, url };
+  }
+
+  async vpnSignInFinish(id, callback) {
+    const m = this.get(id);
+    if (!m) return { ok: false, error: 'No such download machine.' };
+    if (!/^nordvpn:\/\/login\?[A-Za-z0-9=&%._~-]{10,2000}$/.test(String(callback || ''))) return { ok: false, error: 'That is not the NordVPN Continue link. It starts with nordvpn://login?' };
+    const r = await this.exec(m, ['nordvpn', 'login', '--callback', callback], 60_000);
+    if (r.code !== 0) return { ok: false, error: 'NordVPN did not accept the sign-in. Start again.' };
+    this.step(m, 'Signed in to NordVPN, connecting', 'ready');
+    await this.exec(m, ['nordvpn', 'connect', '--group', 'P2P', ...(this.getVpn().country ? [this.getVpn().country] : [])], 90_000);
+    const ok = await this.vpnCheck(m);
+    this.step(m, ok ? 'Ready, NordVPN connected with the kill switch on' : 'Signed in, still connecting to NordVPN', 'ready');
+    this.onEvent({ type: 'machine-vpn', id: m.id, state: m.vpnState });
+    return { ok: true, connected: ok };
+  }
+
+  waitingForSignIn() { return this.machines.filter((m) => m.vpnState === 'needs-sign-in' || m.vpnState === 'waiting-for-browser'); }
+
   async #createMultipass(m) {
-    const v = this.#vpn(m);
+    const v = await this.#vpn(m);
     const conf = qbtConfig({ username: m.username, password: m.password, savePath: '/srv/downloads', outboxCmd: 'rsync -a "%F" /outbox/' });
     const ci = path.join(this.dataDir, `${m.id}.cloud-init.yaml`);
     await fs.writeFile(ci, ubuntuCloudInit({ conf, nordvpn: m.nordvpn, token: v.token, country: v.country }), { mode: 0o600 });
-    this.step(m, 'Creating the Ubuntu machine (the first one downloads the image)');
-    let r = await run('multipass', ['launch', '24.04', '--name', m.id, '--cpus', String(m.cpus), '--memory', `${m.memoryGb}G`, '--disk', `${m.diskGb}G`, '--cloud-init', ci, '--timeout', '1800']);
+    this.step(m, 'Creating the Ubuntu download machine from the cached image');
+    const local = this.images?.ubuntuPath();
+    const image = local ? `file://${local.replace(/\\/g, '/').replace(/^([A-Za-z]):/, '/$1:')}` : '24.04';
+    let r = await run('multipass', ['launch', image, '--name', m.id, '--cpus', String(m.cpus), '--memory', `${m.memoryGb}G`, '--disk', `${m.diskGb}G`, '--cloud-init', ci, '--timeout', '1800']);
     await fs.rm(ci, { force: true });
-    if (r.code !== 0) throw new Error(`Multipass could not create the machine: ${r.out.trim().slice(-300)}`);
+    if (r.code !== 0) throw new Error(`Multipass could not create the download machine: ${r.out.trim().slice(-300)}`);
     this.step(m, 'Sharing the outbox folder');
     r = await run('multipass', ['mount', m.outbox, `${m.id}:/outbox`]);
     if (r.code !== 0) throw new Error(`Could not share the outbox folder: ${r.out.trim().slice(-300)}`);
@@ -361,7 +571,7 @@ export class MachineManager {
     }
     const info = JSON.parse((await run('multipass', ['info', m.id, '--format', 'json'])).out || '{}');
     const ip = info?.info?.[m.id]?.ipv4?.[0];
-    if (!ip) throw new Error('The machine has no network address.');
+    if (!ip) throw new Error('The download machine has no network address.');
     m.url = `http://${ip}:8080`;
     await this.#waitWebUi(m);
   }
@@ -370,7 +580,7 @@ export class MachineManager {
     const dir = path.join(this.dataDir, 'machines', m.id);
     await fs.mkdir(dir, { recursive: true });
     const port = 18000 + Math.floor(Math.random() * 2000);
-    const v = this.#vpn(m);
+    const v = await this.#vpn(m);
     if (m.os === 'windows') {
       const conf = qbtConfig({ username: m.username, password: m.password, savePath: 'C:/downloads', outboxCmd: 'robocopy "%F" "C:\\outbox\\%N" /E' });
       await fs.writeFile(path.join(dir, 'qBittorrent.ini'), conf);
@@ -381,7 +591,7 @@ export class MachineManager {
       await fs.writeFile(path.join(dir, 'setup.sh'), ubuntuProvision({ conf, nordvpn: m.nordvpn, token: v.token, country: v.country }), { mode: 0o600 });
     }
     await fs.writeFile(path.join(dir, 'Vagrantfile'), vagrantfile({ os: m.os, provider: m.provider, cpus: m.cpus, memoryGb: m.memoryGb, outbox: m.outbox.replace(/\\/g, '/'), port }));
-    this.step(m, `Creating the ${m.os === 'windows' ? 'Windows 11' : 'Ubuntu'} machine with ${m.provider} (the first one downloads the image, which can take a while)`);
+    this.step(m, `Creating the ${m.os === 'windows' ? 'Windows 11' : 'Ubuntu'} download machine with ${m.provider} (the first one downloads the image, which can take a while)`);
     const pv = { virtualbox: 'virtualbox', vmware: 'vmware_desktop', hyperv: 'hyperv' }[m.provider];
     const r = await new Promise((resolve) => {
       const p = spawn('vagrant', ['up', '--provider', pv], { cwd: dir, windowsHide: true });
@@ -391,7 +601,7 @@ export class MachineManager {
       p.on('error', (e) => resolve({ code: -1, out: e.message }));
       p.on('close', (code) => resolve({ code, out }));
     });
-    if (r.code !== 0) throw new Error(`The machine could not start: ${r.out.trim().slice(-300)}`);
+    if (r.code !== 0) throw new Error(`The download machine could not start: ${r.out.trim().slice(-300)}`);
     m.dir = dir;
     m.url = `http://127.0.0.1:${port}`;
     await this.#waitWebUi(m);
@@ -400,7 +610,7 @@ export class MachineManager {
   async #createSandbox(m) {
     const setup = path.join(this.dataDir, 'machines', m.id, 'setup');
     await fs.mkdir(setup, { recursive: true });
-    const v = this.#vpn(m);
+    const v = await this.#vpn(m);
     const conf = qbtConfig({ username: m.username, password: m.password, savePath: 'C:/downloads', outboxCmd: 'robocopy "%F" "C:\\Users\\WDAGUtilityAccount\\Desktop\\outbox\\%N" /E' });
     await fs.writeFile(path.join(setup, 'qBittorrent.ini'), conf);
     await fs.writeFile(path.join(setup, 'setup.ps1'), windowsSetupScript({ conf, nordvpn: m.nordvpn, vpn: v.user ? v : null }), { mode: 0o600 });
@@ -416,20 +626,29 @@ export class MachineManager {
   }
 
   async #waitWebUi(m) {
-    this.step(m, 'Checking the machine answers');
+    this.step(m, 'Checking the download machine answers');
     for (let i = 0; i < 60; i++) {
       try {
         const res = await fetch(`${m.url}/api/v2/app/version`, { signal: AbortSignal.timeout(4000) });
-        if (res.status === 200 || res.status === 403) { this.step(m, m.nordvpn && !this.#vpn(m).token && !this.#vpn(m).user ? 'Ready. Add your NordVPN details in Settings > Download machines to connect the VPN.' : 'Ready', 'ready'); this.onEvent({ type: 'machine-ready', id: m.id }); return; }
+        if (res.status === 200 || res.status === 403) {
+          if (m.nordvpn) {
+            this.step(m, 'Checking NordVPN');
+            const ok = await this.vpnCheck(m);
+            this.step(m, ok ? 'Ready, NordVPN connected with the kill switch on' : m.vpnState === 'needs-sign-in' ? 'Ready. Sign in to NordVPN to start downloading (torrents wait until the VPN is on)' : 'Ready, NordVPN is still connecting', 'ready');
+            if (m.vpnState === 'needs-sign-in') this.onEvent({ type: 'machine-vpn-signin', id: m.id });
+          } else this.step(m, 'Ready', 'ready');
+          this.onEvent({ type: 'machine-ready', id: m.id });
+          return;
+        }
       } catch { /* not yet */ }
       await new Promise((res) => setTimeout(res, 5000));
     }
-    throw new Error(`qBittorrent in the machine did not answer at ${m.url}.`);
+    throw new Error(`qBittorrent in the download machine did not answer at ${m.url}.`);
   }
 
   creds(id) { const m = this.get(id); return m ? { url: m.url, username: m.username, password: m.password } : null; }
 
-  /** Move finished downloads out of every machine's outbox into the chosen folder. */
+  /** Move finished downloads out of every download machine's outbox into the chosen folder. */
   async copyOut() {
     const dest = this.getSavePath();
     for (const m of this.machines) {
@@ -456,13 +675,13 @@ export class MachineManager {
 
   async destroy(id) {
     const m = this.get(id);
-    if (!m) return { ok: false, error: 'No such machine.' };
+    if (!m) return { ok: false, error: 'No such download machine.' };
     await this.copyOut();
-    this.step(m, 'Deleting the machine');
+    this.step(m, 'Deleting the download machine');
     let r = { code: 0, out: '' };
     if (m.provider === 'multipass') r = await run('multipass', ['delete', '--purge', m.id]);
     if (m.provider !== 'sandbox' && m.dir) r = await new Promise((resolve) => { const p = spawn('vagrant', ['destroy', '-f'], { cwd: m.dir, windowsHide: true }); p.on('close', (code) => resolve({ code, out: '' })); p.on('error', (e) => resolve({ code: -1, out: e.message })); });
-    if (r.code !== 0 && !/does not exist/.test(r.out)) return { ok: false, error: r.out.trim().slice(-300) || 'The machine could not be deleted.' };
+    if (r.code !== 0 && !/does not exist/.test(r.out)) return { ok: false, error: r.out.trim().slice(-300) || 'The download machine could not be deleted.' };
     await fs.rm(path.join(this.dataDir, 'machines', m.id), { recursive: true, force: true });
     await fs.rm(m.outbox, { recursive: true, force: true }).catch(() => {});
     this.machines = this.machines.filter((x) => x.id !== id);
