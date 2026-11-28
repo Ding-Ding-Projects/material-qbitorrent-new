@@ -566,6 +566,29 @@ export class MachineManager {
     return { ok: true, connected: ok };
   }
 
+  /** Switch NordVPN inside a machine to a different server. */
+  async rotateVpn(id, { sameCountry = true } = {}) {
+    const m = this.get(id);
+    if (!m?.nordvpn) return { ok: false, error: 'NordVPN is off in this machine.' };
+    if (m.os === 'ubuntu') {
+      const before = (await this.exec(m, ['nordvpn', 'status'], 30_000)).out;
+      const old = /Hostname:\s*(\S+)/i.exec(before)?.[1] || '';
+      const country = sameCountry ? (/Country:\s*(.+)/i.exec(before)?.[1] || '').trim().replace(/ /g, '_') : '';
+      for (let i = 0; i < 3; i++) {
+        await this.exec(m, ['nordvpn', 'connect', '--group', 'P2P', ...(country ? [country] : [])], 90_000);
+        const after = (await this.exec(m, ['nordvpn', 'status'], 30_000)).out;
+        const now = /Hostname:\s*(\S+)/i.exec(after)?.[1] || '';
+        if (now && now !== old) return { ok: true, server: now, ip: /IP:\s*(\S+)/i.exec(after)?.[1] || '', previous: old };
+      }
+      return { ok: false, error: 'NordVPN kept the same server.' };
+    }
+    if (m.provider === 'sandbox' || !m.dir) return { ok: false, error: 'Windows Sandbox machines cannot change server while running.' };
+    const ps = `$d='C:\\Program Files\\OpenVPN\\config-auto'; $old=(Select-String -Path "$d\\nord.ovpn" -Pattern '^remote ' | Select-Object -First 1).Line; $f='filters[servers_groups][identifier]=legacy_p2p&limit=5'; $list=Invoke-RestMethod "https://api.nordvpn.com/v1/servers/recommendations?$f"; $srv=($list | Where-Object { $old -notmatch $_.station } | Select-Object -First 1).hostname; Invoke-WebRequest -UseBasicParsing -Uri "https://downloads.nordcdn.com/configs/files/ovpn_udp/servers/$srv.udp.ovpn" -OutFile "$d\\nord.ovpn"; (Get-Content "$d\\nord.ovpn") -replace '^auth-user-pass.*$','auth-user-pass nord.auth' | Set-Content "$d\\nord.ovpn"; Restart-Service OpenVPNService; Start-Sleep 12; Write-Output "SERVER=$srv"`;
+    const r = await new Promise((resolve) => { const p = spawn('vagrant', ['winrm', '-c', ps], { cwd: m.dir, windowsHide: true }); let out = ''; p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d)); p.on('close', (code) => resolve({ code, out })); p.on('error', (e) => resolve({ code: -1, out: e.message })); });
+    const server = /SERVER=(\S+)/.exec(r.out)?.[1];
+    return server ? { ok: true, server } : { ok: false, error: r.out.trim().slice(-200) || 'The server change failed.' };
+  }
+
   waitingForSignIn() { return this.machines.filter((m) => m.vpnState === 'needs-sign-in' || m.vpnState === 'waiting-for-browser'); }
 
   async #createMultipass(m) {

@@ -378,6 +378,10 @@ select.field { appearance: none; padding-right: 30px; background-image: linear-g
 .details .setting .ctl { grid-column: 1; grid-row: auto; flex-wrap: wrap; }
 .details .setting .field { min-width: 0; width: 100%; }
 .details .body { overflow-x: hidden; }
+.seedbtn { height: 36px; padding: 0 14px; font-size: 13px; }
+.seedbtn[aria-pressed="true"] { background: color-mix(in oklab, var(--up) 22%, var(--surface-high)); border-color: color-mix(in oklab, var(--up) 55%, transparent); color: var(--text); }
+.seedbtn[aria-pressed="false"] svg { opacity: .5; }
+.rotation { border-top: 1px solid var(--outline); margin-top: 6px; }
 /* tour */
 #tour-ring { position: fixed; z-index: 90; border-radius: 18px; box-shadow: 0 0 0 4px var(--accent), 0 0 0 9999px rgba(5,6,10,.55); pointer-events: none; transition: all .45s var(--spring); }
 #tour { position: fixed; z-index: 91; background: var(--surface-top); border: 1px solid var(--outline); border-radius: var(--r-l); padding: 18px; box-shadow: 0 24px 70px rgba(0,0,0,.5); }

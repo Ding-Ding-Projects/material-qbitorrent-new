@@ -69,12 +69,14 @@ export async function renderVpnCard(host, api, notify, rerender) {
     ${row('Allow a port', 'Lets a port bypass the VPN, for example the FTP port when harvesting from outside the LAN.', `<input class="field" id="vpn-port" type="number" min="1" max="65535" style="min-width:110px" placeholder="2121"><div class="seg" id="vpn-port-proto"><button data-v="" aria-pressed="true">Both</button><button data-v="TCP" aria-pressed="false">TCP</button><button data-v="UDP" aria-pressed="false">UDP</button></div><button class="btn" id="vpn-port-add">Allow</button>`)}
     ${row('Allow-list now', esc([set.allowlisted_subnets, set.allowlisted_ports].filter(Boolean).join(' · ') || 'Private LAN ranges'), '')}
     ${row('Reset', 'Puts every NordVPN setting back to its default. The kill switch is turned back on right after.', '<button class="btn" id="vpn-defaults">Reset to defaults</button>')}
+    <div id="vpn-rotation"></div>
     ${row('Account', esc(st.account || 'Signed in') + (st.expires ? ` · ${esc(st.expires)}` : ''), '<button class="btn danger" id="vpn-logout">Sign out</button>')}`;
   }
   card.innerHTML = `<h2>VPN</h2><p>NordVPN protects every torrent connection from this server.</p>${hero}${body}`;
   host.appendChild(card);
 
   const $ = (s) => card.querySelector(s);
+  if ($('#vpn-rotation')) { const { renderRotation } = await import('./rotation.js'); await renderRotation($('#vpn-rotation'), { api, notify, keys: ['local'] }); }
   const after = (r, okMsg) => { notify(r?.ok ? 'ok' : 'bad', r?.ok ? okMsg : 'NordVPN', r?.ok ? (r.message || '') : (r?.error || r?.message || 'It did not work.')); cache.countries = null; rerender(); };
   card.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { signInMode = b.dataset.mode; rerender(); }));
   $('#vpn-open-login') && ($('#vpn-open-login').onclick = async () => {

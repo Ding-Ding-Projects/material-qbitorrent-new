@@ -6,6 +6,7 @@ const sw = (id, on, label) => `<button class="switch" role="switch" id="${id}" a
 const row = (label, help, ctl, tip = '') => `<div class="setting"><span class="lbl">${label} ${tip ? info(tip) : ''}</span><p class="help">${help}</p><div class="ctl">${ctl}</div></div>`;
 const bytes = (n) => { n = +n || 0; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++; } return `${n.toFixed(n < 10 && i ? 1 : 0)} ${u[i]}`; };
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const esc2 = esc;
 
 export function setupFeatures(ctx) {
   const { api, notify, $ } = ctx;
@@ -41,6 +42,7 @@ export function setupFeatures(ctx) {
       ${row('Torrent list', 'Export every torrent as JSON, CSV or a list of magnet links.', '<button class="btn" data-exp="json">JSON</button><button class="btn" data-exp="csv">CSV</button><button class="btn" data-exp="magnets">Magnet links</button>')}
     </div>`;
     host.append(...el.children);
+    await renderSpeedRules(host);
 
     const toggle = (id, fn) => { const b = $(`#${id}`); if (b) b.onclick = async () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); await fn(v); }; };
     toggle('au-alt', (v) => call('auto:set', { altEnabled: v }).then(() => notify('ok', v ? 'Alternative speed limits on' : 'Alternative speed limits off', '')));
@@ -79,6 +81,83 @@ export function setupFeatures(ctx) {
       await api.saveFile({ name: `torrents.${r.ext}`, text: r.text, mime: r.mime });
       notify('ok', 'Torrent list exported', '');
     }));
+  }
+
+  // ---------- Smart speed limits ----------
+  const WHEN = {
+    schedule: 'On a schedule',
+    size: 'While a big torrent downloads',
+    process: 'While a game or app is open',
+    homeassistant: 'From Home Assistant',
+    vpn: 'When NordVPN is on or off',
+  };
+  const describe = (r) => {
+    const w = r.when || {};
+    const cap = [r.dlKb ? `↓ ${r.dlKb} KB/s` : '', r.upKb ? `↑ ${r.upKb} KB/s` : ''].filter(Boolean).join(' ');
+    const cond = w.type === 'schedule' ? `${w.from}–${w.to} on ${(w.days || []).map((d) => DAYS[d]).join(', ') || 'no days'}`
+      : w.type === 'size' ? `a download of ${w.minGb} GB or more is running`
+      : w.type === 'process' ? `${[w.steam ? 'any Steam game' : '', w.names].filter(Boolean).join(', ') || '(no apps listed)'} is running`
+      : w.type === 'homeassistant' ? `${w.entity} ${w.op === 'not' ? 'is not' : 'is'} "${w.value}"`
+      : w.type === 'vpn' ? `NordVPN is ${w.state}` : '';
+    return `${cap} when ${cond}`;
+  };
+  async function renderSpeedRules(host) {
+    const sp = await call('speed:get');
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.id = 'set-speedrules';
+    el.innerHTML = `<h2>Smart speed limits</h2><p>Cap download and upload speed automatically. When several rules apply, the lowest cap wins. ${sp.active.length ? `<b style="color:var(--up)">Active now: ${esc(sp.active.join(', '))}</b>` : 'No rule is active right now.'}</p>
+      ${sp.rules.map((r) => `<div class="item" style="display:flex;gap:10px;align-items:center;margin-bottom:6px;${sp.active.includes(r.name) ? 'outline:2px solid var(--up)' : ''}"><span style="flex:1;min-width:0"><b>${esc(r.name)}</b> <small style="color:var(--muted)">${esc(WHEN[r.when?.type] || '')}</small><br><small>${esc(describe(r))}</small></span>${sw(`sr-on-${btoa(unescape(encodeURIComponent(r.name))).replace(/=/g, '')}`, r.enabled, `Enable ${r.name}`).replace('<button', `<button data-srtoggle="${esc(r.name)}"`)}<button class="btn" data-sredit="${esc(r.name)}">Edit</button><button class="iconbtn" data-srdel="${esc(r.name)}" aria-label="Delete rule ${esc(r.name)}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('') || '<p style="color:var(--muted)">No rules yet. Add one below.</p>'}
+      <h3 style="margin:18px 0 8px">Add or edit a rule</h3>
+      <div class="grid2">
+        <label>Name<input class="field" id="sr-name" style="width:100%" placeholder="Gaming time"></label>
+        <label>When<select class="field" id="sr-type" style="width:100%">${Object.entries(WHEN).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+      </div>
+      <div id="sr-cond" style="margin-top:10px"></div>
+      <div class="grid2" style="margin-top:10px">
+        <label>Download cap (KB/s, 0 = no cap)<input class="field" id="sr-dl" type="number" min="0" style="width:100%" value="500"></label>
+        <label>Upload cap (KB/s, 0 = no cap)<input class="field" id="sr-up" type="number" min="0" style="width:100%" value="100"></label>
+      </div>
+      <footer style="justify-content:flex-start"><button class="btn primary" id="sr-save">Save rule</button></footer>
+      <h3 style="margin:18px 0 8px">Home Assistant</h3>
+      <p class="help">${sp.ha.connected ? `Connected to ${esc(sp.ha.url)}.` : 'Connect Home Assistant to use its people, devices and helpers in rules. Create a long-lived access token in your Home Assistant profile.'}</p>
+      <div class="row2"><label class="sr-only" for="ha-url">Home Assistant address</label><input class="field" id="ha-url" placeholder="http://homeassistant.local:8123" value="${esc(sp.ha.url)}"><label class="sr-only" for="ha-token">Long-lived access token</label><input class="field" id="ha-token" type="password" placeholder="${sp.ha.connected ? 'Saved. Type to replace.' : 'Long-lived access token'}" autocomplete="off"><button class="btn" id="ha-connect">Connect</button></div>`;
+    host.appendChild(el);
+    const cond = (type, w = {}) => {
+      const box = el.querySelector('#sr-cond');
+      if (type === 'schedule') box.innerHTML = `<div class="row2" style="margin:0"><label>From <input class="field" id="sr-from" type="time" value="${esc(w.from || '18:00')}"></label><label>To <input class="field" id="sr-to" type="time" value="${esc(w.to || '23:00')}"></label></div><div class="chips" id="sr-days" style="margin-top:8px">${DAYS.map((d, i) => `<button class="chip" data-d="${i}" aria-pressed="${(w.days || [0, 1, 2, 3, 4, 5, 6]).includes(i)}">${d}</button>`).join('')}</div>`;
+      if (type === 'size') box.innerHTML = `<label>Torrent size of at least (GB)<input class="field" id="sr-gb" type="number" min="0" step="0.5" value="${w.minGb ?? 10}"></label><p class="help">Applies while any unfinished torrent this big is downloading.</p>`;
+      if (type === 'process') box.innerHTML = sp.processesAvailable ? `<label class="check"><input type="checkbox" id="sr-steam" ${w.steam !== false ? 'checked' : ''}>Any Steam game</label><label style="display:block;margin-top:8px">App or game names, separated by commas<input class="field mono" id="sr-names" style="width:100%" placeholder="cs2.exe, FortniteClient-Win64-Shipping.exe, VALORANT.exe" value="${esc(w.names || '')}"></label><p class="help">Matches the program file name. Checked every 10 seconds.</p>` : '<p class="help">Checking for running games works in the desktop app only.</p>';
+      if (type === 'homeassistant') box.innerHTML = `<div class="row2" style="margin:0"><label>Entity<input class="field mono" id="sr-entity" placeholder="person.brother" value="${esc(w.entity || '')}"></label><label>Is<select class="field" id="sr-op"><option value="is" ${w.op !== 'not' ? 'selected' : ''}>is</option><option value="not" ${w.op === 'not' ? 'selected' : ''}>is not</option></select></label><label>State<input class="field" id="sr-value" placeholder="home" value="${esc(w.value ?? 'home')}"></label><button class="btn" id="sr-check" type="button">Check now</button></div><p class="help" id="sr-check-out">For example: cap speeds while person.brother is home, or while switch.gaming_pc is on.</p>`;
+      if (type === 'vpn') box.innerHTML = `<div class="seg" id="sr-vpn"><button data-v="on" aria-pressed="${w.state !== 'off'}">NordVPN is on</button><button data-v="off" aria-pressed="${w.state === 'off'}">NordVPN is off</button></div><p class="help">${sp.vpnAvailable ? 'Detects the NordVPN connection on this computer and in your download machines.' : 'Uses the NordVPN connection of this server.'}</p>`;
+      el.querySelector('#sr-days')?.addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+      el.querySelector('#sr-vpn')?.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) el.querySelectorAll('#sr-vpn button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+      el.querySelector('#sr-check')?.addEventListener('click', async () => { const r = await call('ha:state', { entity: el.querySelector('#sr-entity').value.trim() }); el.querySelector('#sr-check-out').textContent = r.ok ? `${r.name} is "${r.state}" right now.` : r.error; });
+    };
+    el.querySelector('#sr-type').onchange = (e) => cond(e.target.value);
+    cond('schedule');
+    el.querySelector('#sr-save').onclick = async () => {
+      const type = el.querySelector('#sr-type').value;
+      const v = (id) => el.querySelector(id)?.value;
+      const when = { type };
+      if (type === 'schedule') Object.assign(when, { from: v('#sr-from'), to: v('#sr-to'), days: [...el.querySelectorAll('#sr-days [aria-pressed="true"]')].map((b) => +b.dataset.d) });
+      if (type === 'size') when.minGb = +v('#sr-gb');
+      if (type === 'process') Object.assign(when, { names: v('#sr-names') || '', steam: !!el.querySelector('#sr-steam')?.checked });
+      if (type === 'homeassistant') Object.assign(when, { entity: (v('#sr-entity') || '').trim(), op: v('#sr-op'), value: v('#sr-value') });
+      if (type === 'vpn') when.state = el.querySelector('#sr-vpn [aria-pressed="true"]')?.dataset.v || 'on';
+      const r = await call('speed:save-rule', { name: v('#sr-name').trim(), when, dlKb: +v('#sr-dl'), upKb: +v('#sr-up'), enabled: true });
+      notify(r.ok ? 'ok' : 'bad', r.ok ? 'Speed rule saved' : 'Rule not saved', r.error || '');
+      if (r.ok) ctx.rerenderSettings();
+    };
+    el.querySelectorAll('[data-srtoggle]').forEach((b) => (b.onclick = async () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); await call('speed:toggle-rule', { name: b.dataset.srtoggle, enabled: on }); }));
+    el.querySelectorAll('[data-srdel]').forEach((b) => (b.onclick = async () => { await call('speed:remove-rule', { name: b.dataset.srdel }); ctx.rerenderSettings(); }));
+    el.querySelectorAll('[data-sredit]').forEach((b) => (b.onclick = () => {
+      const r = sp.rules.find((x) => x.name === b.dataset.sredit);
+      el.querySelector('#sr-name').value = r.name; el.querySelector('#sr-type').value = r.when.type; el.querySelector('#sr-dl').value = r.dlKb; el.querySelector('#sr-up').value = r.upKb;
+      cond(r.when.type, r.when);
+      el.querySelector('#sr-name').scrollIntoView({ block: 'center' });
+    }));
+    el.querySelector('#ha-connect').onclick = async () => { const r = await call('ha:connect', { url: el.querySelector('#ha-url').value.trim(), token: el.querySelector('#ha-token').value }); notify(r.ok ? 'ok' : 'bad', r.ok ? 'Home Assistant connected' : 'Could not connect', r.error || ''); if (r.ok) ctx.rerenderSettings(); };
   }
 
   // ---------- RSS ----------

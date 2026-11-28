@@ -43,6 +43,7 @@ export function setupMachines({ api, notify, $ }) {
     <div class="card" ${o.nordvpn ? '' : 'hidden'}><h2>NordVPN details</h2><p>Saved encrypted on this computer and only sent into your own download machines.</p>
       <div class="setting"><label for="mc-token">Access token (Ubuntu download machines)</label><p class="help">${s.machineVpn.hasToken ? 'Saved. Type to replace it.' : 'Nord Account › NordVPN › Access token.'}</p><div class="ctl"><input class="field" id="mc-token" type="password" autocomplete="off"></div></div>
       <div class="setting"><label for="mc-suser">Service credentials (Windows download machines)</label><p class="help">${s.machineVpn.hasService ? 'Saved. Type to replace them.' : 'Nord Account › NordVPN › Manual setup › Service credentials.'}</p><div class="ctl"><input class="field" id="mc-suser" placeholder="Username" autocomplete="off" style="min-width:160px"><input class="field" id="mc-spass" type="password" placeholder="Password" autocomplete="off" style="min-width:160px"></div></div>
+      <div id="mc-rotation"></div>
       <div class="setting"><label for="mc-country">Country (optional)</label><p class="help">Leave empty for the fastest P2P server.</p><div class="ctl"><input class="field" id="mc-country" value="${esc(s.machineVpn.country)}" placeholder="Canada"><button class="btn primary" id="mc-vpn-save">Save</button></div></div>
     </div>
     <div class="card"><h2>Your download machines</h2>
@@ -65,6 +66,7 @@ export function setupMachines({ api, notify, $ }) {
       </article>`).join('')}</div>` : '<div class="empty"><div><h2 style="font-size:20px">No download machines yet</h2><p>Add a torrent with download machines on, or create one now.</p></div></div>'}
     </div>`;
 
+    if ($('#mc-rotation')) { const { renderRotation } = await import('./rotation.js'); await renderRotation($('#mc-rotation'), { api, notify, keys: ['*', ...list.filter((m) => m.nordvpn && m.state === 'ready').map((m) => m.id)], title: 'Change server in each machine automatically' }); }
     const segWire = (id, fn) => { const g = $(`#${id}`); g.onclick = async (e) => { const b = e.target.closest('[data-v]'); if (!b || b.disabled) return; g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); await fn(b.dataset.v); render(); }; };
     segWire('mc-mode', (v) => api.machines.setOptions({ mode: v }));
     segWire('mc-os', (v) => api.machines.setOptions({ os: v }));

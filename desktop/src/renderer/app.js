@@ -505,7 +505,7 @@ addEventListener('contextmenu', (e) => {
 });
 const COMMANDS = () => [
   ['Add torrent', 'Ctrl+N', actions.add], ['Paste magnet link', 'Ctrl+V', actions.paste], ['Pause selected', 'Ctrl+P', actions.pause], ['Resume selected', 'Ctrl+R', actions.resume],
-  ['Remove selected', 'Del', actions.remove], ['Create a torrent', '', () => actions.create()], ['Toggle alternative speed limits', '', () => actions.toggleAlt()],
+  ['Remove selected', 'Del', actions.remove], ['Toggle seeding', '', () => $('#btn-seed').click()], ['Create a torrent', '', () => actions.create()], ['Toggle alternative speed limits', '', () => actions.toggleAlt()],
   ['Force recheck', '', () => actions.recheck()], ['Reannounce', '', () => actions.reannounce()], ['Export .torrent', '', () => actions.exportTorrent()], ['Take a tour', '', () => actions.tour()],
   ['Go to RSS', 'Ctrl+3', () => switchView('rss')], ['Go to Search', 'Ctrl+4', () => switchView('searchv')], ['Go to Log', 'Ctrl+5', () => switchView('log')], ['Go to Help', 'Ctrl+6', () => switchView('help')], ['Select all', 'Ctrl+A', actions.selectAll], ['Go to Transfers', 'Ctrl+1', () => switchView('transfers')], ['Go to Activity', 'Ctrl+2', () => switchView('activity')],
   ['Go to Settings', 'Ctrl+7', () => switchView('settings')], ['Toggle details panel', 'Ctrl+D', toggleDetails], ['Toggle regex search', 'Alt+R', toggleRegex],
@@ -555,6 +555,19 @@ addEventListener('keydown', (e) => {
 $('#btn-add').onclick = actions.add;
 $('#btn-create').onclick = () => actions.create();
 $('#btn-alt').onclick = () => actions.toggleAlt();
+function drawSeed(on, stopped = 0) {
+  const b = $('#btn-seed');
+  b.setAttribute('aria-pressed', !!on);
+  b.querySelector('span').textContent = on ? 'Seeding on' : 'Seeding off';
+  b.title = on ? 'Finished torrents keep uploading. Click to stop seeding.' : `Finished torrents stop${stopped ? ` (${stopped} stopped)` : ''}. Click to seed them.`;
+}
+$('#btn-seed').onclick = async () => {
+  const on = $('#btn-seed').getAttribute('aria-pressed') !== 'true';
+  const r = await api.call('seeding:set', on);
+  drawSeed(r.seeding);
+  notify('ok', r.seeding ? 'Seeding on' : 'Seeding off', r.seeding ? 'Finished torrents upload to others again.' : 'Finished torrents stop as soon as they complete.');
+  refresh();
+};
 $('#btn-paste').onclick = actions.paste;
 $('#btn-regex').onclick = toggleRegex;
 $('#btn-details').onclick = toggleDetails;
@@ -786,6 +799,8 @@ function onboarding() {
 
 // ---------- engine events ----------
 api.onEngineEvent((e) => {
+  if (e.type === 'vpn-rotating') notify('info', 'Changing NordVPN server', e.key === 'local' ? 'Torrents pause for a moment.' : e.key);
+  if (e.type === 'vpn-rotated') notify(e.ok ? 'ok' : 'bad', e.ok ? 'New NordVPN server' : 'NordVPN server change failed', e.ok ? `${e.server || ''}${e.ip ? ` · ${e.ip}` : ''}` : e.error || '');
   if (e.type === 'goal-reached') { notify('ok', 'Download goal reached', `${e.name}: paused at ${e.goal}. Resume any time to finish the rest.`, { burst: true }); loadGoals().then(() => renderAll(false)); }
   if (e.type && e.type.startsWith('machine') && $('#view-machines').classList.contains('active')) MC.render();
   if (e.type === 'image' && $('#view-machines').classList.contains('active')) MC.imageEvent();
@@ -918,6 +933,7 @@ window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, moti
   if (S.info.platform === 'darwin') document.querySelectorAll('[data-win]').forEach((b) => (b.hidden = true));
   await refresh();
   applyVocab();
+  api.call('seeding:get').then((r) => drawSeed(r.seeding, r.stopped)).catch(() => {});
   api.call('auto:get').then((a) => $('#btn-alt').setAttribute('aria-pressed', !!(a?.altEnabled || a?.altActive))).catch(() => {});
   setInterval(refresh, 1000);
   if (api.hosted) { updateVpnBanner(api); setInterval(() => updateVpnBanner(api), 5000); document.getElementById('vpn-banner').addEventListener('click', (e) => { if (e.target.closest('[data-go-vpn]')) { switchView('settings'); setTimeout(() => document.getElementById('set-vpn')?.scrollIntoView({ behavior: 'smooth' }), 300); } }); }

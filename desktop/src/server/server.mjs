@@ -188,7 +188,7 @@ const handlers = {
     const restart = ('engine' in patch && patch.engine !== settings.engine) || 'qbt' in patch || 'savePath' in patch;
     if (patch.qbt) { const { password, ...r } = patch.qbt; settings.qbt = { ...settings.qbt, ...r }; if (password) settings.qbt.passwordEnc = await encrypt(password); delete patch.qbt; }
     if (patch.appearance) { settings.appearance = { ...settings.appearance, ...patch.appearance }; delete patch.appearance; }
-    if (patch.limits) { settings.limits = { ...settings.limits, ...patch.limits }; await engine?.setLimits(settings.limits); delete patch.limits; }
+    if (patch.limits) { settings.limits = { ...settings.limits, ...patch.limits }; await engine?.setLimits(settings.limits); automation.appliedKey = null; delete patch.limits; }
     delete patch.ftp; delete patch.magnetHandler;
     if ('savePath' in patch) patch.savePath = String(patch.savePath || DOWNLOADS);
     Object.assign(settings, patch);
@@ -238,7 +238,9 @@ const handlers = {
   },
 };
 
-const automation = new Automation({ getEngine: () => engine, getSettings: () => settings, saveSettings: () => saveSettings(), dataDir: DATA, onEvent: (e) => broadcast('engine:event', e) });
+const encSync = (text) => { if (!text || !secretKey) return ''; const iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', secretKey, iv); const enc = Buffer.concat([c.update(text, 'utf8'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), enc]).toString('base64'); };
+const decSync = (b64) => { try { const buf = Buffer.from(b64, 'base64'); const d = crypto.createDecipheriv('aes-256-gcm', secretKey, buf.subarray(0, 12)); d.setAuthTag(buf.subarray(12, 28)); return Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8'); } catch { return ''; } };
+const automation = new Automation({ encrypt: encSync, decrypt: decSync, getVpnOn: async () => (VPN_ON ? !!vpnState.connected : null), getRotator: (key) => (VPN_ON && key === 'local' ? () => vpnCall('/rotate', { sameCountry: settings.automation?.vpnRotation?.sameCountry !== false }) : null), getEngine: () => engine, getSettings: () => settings, saveSettings: () => saveSettings(), dataDir: DATA, onEvent: (e) => broadcast('engine:event', e) });
 Object.assign(handlers, automation.handlers(), {
   'settings:export': () => { const { qbt, ...rest } = settings; return { ...rest, qbt: { url: qbt.url, username: qbt.username } }; },
   'settings:import': async (data = {}) => {
@@ -365,6 +367,7 @@ async function main() {
   await loadOwner();
   await startEngine();
   await applyFtp();
+  await key();
   await automation.start();
   if (VPN_ON) { await vpnTick().catch(() => {}); setInterval(() => vpnTick().catch(() => {}), 5000); }
   server.listen(PORT, HOST, () => log(`Material qBittorrent ${PKG.version} web UI on http://${lanAddress()}:${PORT}/ (bound ${HOST}), FTP ${ftp.running ? `ftp://${lanAddress()}:${settings.ftp.port}/` : owner ? 'off' : 'starts after the owner account is created'}`));

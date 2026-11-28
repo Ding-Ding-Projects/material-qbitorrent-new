@@ -6,6 +6,7 @@ import { MachinesEngine } from './engines/machines.mjs';
 import fs from 'node:fs/promises';
 import fssync from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { BuiltinEngine } from './engines/builtin.mjs';
 import { QbittorrentEngine, testQbittorrent } from './engines/qbittorrent.mjs';
@@ -285,6 +286,7 @@ ipcMain.handle('settings:set', async (_e, patch = {}) => {
   if (patch.limits) {
     settings.limits = { ...settings.limits, ...patch.limits };
     await engine?.setLimits(settings.limits);
+    if (automation) automation.appliedKey = null;
     delete patch.limits;
   }
   Object.assign(settings, patch);
@@ -445,7 +447,18 @@ app.whenReady().then(async () => {
   // Download the images machines will need ahead of time, so the first download starts fast.
   if (settings.machines.prefetch !== false && settings.engine === 'machines' && !SMOKE) images.ensure(settings.machines.os, settings.machines.provider).catch(() => {});
   await startEngine();
-  automation = new Automation({ getEngine: () => engine, getSettings: () => settings, saveSettings, dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e) });
+  const { execFile } = await import('node:child_process');
+  const listProcesses = () => new Promise((resolve) => {
+    if (process.platform === 'win32') execFile('powershell.exe', ['-NoProfile', '-Command', 'Get-Process | ForEach-Object { if ($_.Path) { $_.Path } else { $_.ProcessName + ".exe" } }'], { windowsHide: true, maxBuffer: 8 << 20 }, (e, out) => resolve(e ? [] : out.split(/\r?\n/).filter(Boolean)));
+    else execFile('ps', ['-A', '-o', 'comm='], { maxBuffer: 8 << 20 }, (e, out) => resolve(e ? [] : out.split('\n').map((x) => x.trim()).filter(Boolean)));
+  });
+  const getVpnOn = async () => {
+    const ifs = Object.keys(os.networkInterfaces()).map((n) => n.toLowerCase());
+    if (ifs.some((n) => n.includes('nordlynx') || n.includes('nordvpn') || n === 'nordtun')) return true;
+    if (settings.engine === 'machines' && machines?.machines.some((m) => m.nordvpn && m.vpnState === 'connected')) return true;
+    return false;
+  };
+  automation = new Automation({ listProcesses, getVpnOn, encrypt: encryptPassword, decrypt: dec, getRotator: (key) => (key !== 'local' && machines?.get(key)?.nordvpn ? () => machines.rotateVpn(key, { sameCountry: settings.automation?.vpnRotation?.sameCountry !== false }) : null), getEngine: () => engine, getSettings: () => settings, saveSettings, dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e) });
   await automation.start();
   createTray();
   setInterval(updateTrayAndSleep, 2000);

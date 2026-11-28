@@ -133,6 +133,18 @@ def handle(path, body):
             args += ["--group", group]
         ok, out = nord(*args, *target, timeout=90)
         return {"ok": ok, "message": out[-300:]}
+    if path == "/rotate":
+        before = parse_kv(nord("status", timeout=15)[1])
+        old = before.get("hostname") or before.get("server", "")
+        country = before.get("country", "").replace(" ", "_") if body.get("sameCountry", True) else ""
+        target = [country] if country and NAME.match(country) else []
+        for _ in range(3):
+            ok, out = nord("connect", "--group", "P2P", *target, timeout=90)
+            st = parse_kv(nord("status", timeout=15)[1])
+            new = st.get("hostname") or st.get("server", "")
+            if ok and new and new != old:
+                return {"ok": True, "server": new, "ip": st.get("ip", ""), "previous": old}
+        return {"ok": False, "error": "NordVPN kept the same server. Try again later.", "server": old}
     if path == "/disconnect":
         ok, out = nord("disconnect")
         return {"ok": ok, "message": out[-200:]}
