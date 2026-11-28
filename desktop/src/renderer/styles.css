@@ -120,8 +120,9 @@ svg.i { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-widt
 .motion .row.enter { animation: rowIn .5s var(--spring) both; }
 @keyframes rowIn { from { opacity: 0; transform: translateX(-18px) scale(.98); } }
 .row .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--surface-top); }
-.row .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row .sub { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.row .name { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .sub { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 12px; margin-top: 4px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.row .sub > * { flex: none; }
 .row .num { font: 500 12.5px var(--mono); color: var(--muted); text-align: right; }
 .row .num.dl { color: var(--text); }
 .row .num.up { color: var(--up); }
