@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - site home, redesigned</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;--teal:#00B3A4;--blue:#3D7BFF;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;min-height:100vh}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--top:#262935;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7;--atext:color-mix(in srgb,var(--accent) 58%,#FFFFFF);--uptext:#FF8A3D;--oktext:#2FD38F;--glass:rgba(14,15,20,.72)}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--top:#E4E5EE;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B;--atext:color-mix(in srgb,var(--accent) 72%,#000000);--uptext:#B4500F;--oktext:#11774D;--glass:rgba(246,246,250,.78)}
+.root.hc{--muted:var(--text);--outline:color-mix(in srgb,var(--text) 55%,transparent)}
+.root.lt :where(button,a.navlink,a.tab,.chipbtn){min-height:52px!important;min-width:52px}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+input,select,textarea{font:inherit;color:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+kbd{font:500 11px 'JetBrains Mono',monospace;padding:3px 6px;border-radius:6px;background:var(--high);box-shadow:inset 0 -1px 0 var(--outline);color:var(--muted);white-space:nowrap}
+.wrap{max-width:1200px;margin:0 auto;padding:0 clamp(16px,4vw,40px);box-sizing:border-box}
+.page{container:site / inline-size;position:relative;margin:0 auto;width:100%}
+.root.phone{background:#07080B}
+.root.phone .page{max-width:390px;box-shadow:0 0 0 1px var(--outline),0 40px 120px rgba(0,0,0,.6);border-radius:36px;overflow:clip;margin-top:32px;margin-bottom:32px;background:var(--bg)}
+/* aurora backdrop */
+.aurora{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.aurora i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55}
+.aurora i:nth-child(1){width:720px;height:560px;left:-160px;top:-180px;background:radial-gradient(closest-side,var(--accent),transparent)}
+.aurora i:nth-child(2){width:620px;height:520px;right:-140px;top:60px;background:radial-gradient(closest-side,#FF8A3D,transparent);opacity:.38}
+.aurora i:nth-child(3){width:560px;height:460px;left:30%;top:380px;background:radial-gradient(closest-side,#00B3A4,transparent);opacity:.28}
+.aurora i:nth-child(4){width:480px;height:420px;left:8%;top:620px;background:radial-gradient(closest-side,#FF5470,transparent);opacity:.18}
+.aurora b{position:absolute;inset:0;background-image:radial-gradient(circle,color-mix(in srgb,var(--text) 10%,transparent) 1px,transparent 1.2px);background-size:26px 26px;-webkit-mask-image:radial-gradient(70% 60% at 50% 30%,#000,transparent);mask-image:radial-gradient(70% 60% at 50% 30%,#000,transparent)}
+.light .aurora i{opacity:.28}
+@keyframes auA{to{transform:translate(180px,120px) scale(1.15) rotate(20deg)}}
+@keyframes auB{to{transform:translate(-160px,140px) scale(.9)}}
+@keyframes auC{to{transform:translate(120px,-100px) scale(1.2)}}
+@keyframes auD{to{transform:translate(220px,-60px) scale(1.1)}}
+.motion-on .aurora i:nth-child(1){animation:auA 32s ease-in-out infinite alternate}
+.motion-on .aurora i:nth-child(2){animation:auB 38s ease-in-out infinite alternate}
+.motion-on .aurora i:nth-child(3){animation:auC 44s ease-in-out infinite alternate}
+.motion-on .aurora i:nth-child(4){animation:auD 50s ease-in-out infinite alternate}
+/* title bar */
+.bar{position:sticky;top:0;z-index:40;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--outline);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.barrow{display:flex;align-items:center;gap:8px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:8px;flex:none;min-height:44px}
+.brand span{font:700 18px 'Space Grotesk',sans-serif;letter-spacing:-.01em}
+.mainnav{display:flex;gap:2px;flex:1;min-width:0;overflow:hidden}
+.navlink{min-height:44px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.navlink:hover{background:var(--high);color:var(--text)}
+.navlink.on{color:var(--text);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.search{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 14px;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 1px var(--outline);color:var(--muted);font-size:14px;flex:none}
+.search:hover{color:var(--text);box-shadow:inset 0 0 0 1px var(--accent)}
+.tools{display:flex;gap:2px;flex:none}
+.icon-btn{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;color:var(--muted);flex:none}
+.icon-btn:hover,.icon-btn[aria-expanded="true"]{background:var(--high);color:var(--text)}
+.badge{position:absolute;top:6px;right:6px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#FF8A3D;color:#0E0F14;font:700 10px/16px Inter,sans-serif;text-align:center}
+.menu-btn{display:none}
+.tabrow{display:flex;align-items:center;gap:6px;min-height:46px;padding-bottom:6px}
+.tabs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.tabw{display:inline-flex;align-items:center;border-radius:12px 12px 12px 12px;flex:none;background:transparent}
+.tabw.on{background:var(--high);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px var(--outline)}
+.tab{min-height:38px;padding:0 4px 0 12px;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.tab i{width:8px;height:8px;border-radius:3px;background:var(--dot,var(--outline));flex:none}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabw:hover .tab{color:var(--text)}
+.tabx{width:28px;height:28px;margin-right:5px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.tabx:hover{background:var(--top);color:var(--text)}
+.newtab{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--muted);flex:none;box-shadow:inset 0 0 0 1px var(--outline)}
+.newtab:hover{color:var(--text);background:var(--high)}
+/* buttons */
+.pill{min-height:56px;padding:0 28px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 12px 40px -10px color-mix(in srgb,var(--accent) 70%,transparent)}
+.pill.sm{min-height:44px;padding:0 18px;font-size:15px}
+.pill.xl{min-height:72px;padding:0 40px;font-size:23px}
+.pill:hover{filter:brightness(1.08)}
+.tonal{min-height:56px;padding:0 24px;border-radius:999px;background:var(--high);font-weight:600;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:inset 0 0 0 1px var(--outline)}
+.tonal:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.small{min-height:40px;padding:0 14px;border-radius:999px;background:var(--high);font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px;flex:none;box-shadow:inset 0 0 0 1px var(--outline)}
+.small:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.small.on{background:var(--accent);color:var(--on);box-shadow:none}
+.info{width:32px;height:32px;border-radius:999px;display:inline-grid;place-items:center;color:var(--muted);flex:none}
+.info:hover{background:var(--high);color:var(--text)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--atext)}
+.h2{margin:0;font:700 clamp(36px,5vw,60px)/1.02 'Space Grotesk',sans-serif;letter-spacing:-.035em}
+.lead{margin:0;font-size:19px;line-height:1.6;color:var(--muted)}
+.accentword{background:linear-gradient(100deg,var(--atext),var(--uptext));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hc .accentword{background:none;color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:6px;text-underline-offset:8px}
+.card{position:relative;background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);overflow:hidden}
+.field{display:flex;align-items:center;gap:6px;min-height:48px;padding:0 6px 0 14px;border-radius:16px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline)}
+.field:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+.field input{flex:1;min-width:0;border:0;background:none;outline:none;height:44px;font-size:15px}
+.field input::placeholder{color:var(--muted)}
+.empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5}
+.empty b{color:var(--text);font:700 17px 'Space Grotesk',sans-serif}
+/* overlays */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(5,6,10,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pop{position:absolute;z-index:70;background:var(--surface);border-radius:24px;box-shadow:inset 0 0 0 1px var(--outline),0 30px 80px rgba(0,0,0,.55);padding:16px;box-sizing:border-box}
+.pop h2{margin:0 0 10px;font:700 18px 'Space Grotesk',sans-serif}
+.row{display:flex;align-items:center;gap:10px;min-height:48px}
+.row .grow{flex:1;min-width:0}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px}
+.seg button{min-height:38px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);flex:1;white-space:nowrap}
+.seg button[aria-pressed="true"],.seg button[aria-checked="true"]{background:var(--accent);color:var(--on)}
+input[type=range]{accent-color:var(--accent);width:100%;height:32px}
+.palette{position:fixed;left:50%;top:84px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));z-index:70;background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline),0 40px 120px rgba(0,0,0,.6);overflow:hidden}
+.pres{max-height:420px;overflow:auto;padding:6px 8px 10px}
+.pgroup{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 12px 6px}
+.pitem{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 10px;border-radius:16px;text-align:left;box-sizing:border-box}
+.pitem:hover,.pitem.sel{background:var(--high)}
+.pitem.sel{box-shadow:inset 3px 0 0 var(--accent)}
+.pitem .pi{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--high);color:var(--atext)}
+.pitem.sel .pi{background:var(--accent);color:var(--on)}
+.pt{font-weight:600;font-size:14px}
+.ps{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfoot{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 16px;border-top:1px solid var(--outline);font-size:12px;color:var(--muted)}
+.rxpop{margin:0 12px 8px;padding:14px;border-radius:20px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--accent);display:flex;flex-direction:column;gap:10px}
+.rxkinds{display:flex;flex-wrap:wrap;gap:6px}
+.rxout{font:500 13px 'JetBrains Mono',monospace;padding:10px 12px;border-radius:12px;background:var(--high);overflow-wrap:anywhere}
+.cmenu{position:absolute;z-index:70;width:300px;background:var(--surface);border-radius:20px;box-shadow:inset 0 0 0 1px var(--outline),0 30px 80px rgba(0,0,0,.55);padding:8px}
+.cmenu .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border-radius:12px;font-size:14px;text-align:left;box-sizing:border-box}
+.cmenu .mi:hover,.cmenu .mi:focus-visible{background:var(--high)}
+.cmenu .mi span{flex:1}
+.cmenu hr{border:0;border-top:1px solid var(--outline);margin:6px 4px}
+.notif{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:10px;border-radius:16px}
+.notif.unread{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.nicon{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#0E0F14}
+.highlight{animation:none;box-shadow:0 0 0 3px var(--accent),0 0 0 10px color-mix(in srgb,var(--accent) 22%,transparent);border-radius:16px}
+@keyframes flash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.motion-on .highlight{animation:flash 1.2s ease-out 3}
+@keyframes popIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes paletteIn{from{opacity:0;transform:translate(-50%,-16px) scale(.97)}to{opacity:1;transform:translateX(-50%)}}
+.motion-on .pop,.motion-on .cmenu{animation:popIn .28s cubic-bezier(.2,.9,.3,1.15) both}
+.motion-on .palette{animation:paletteIn .32s cubic-bezier(.2,.9,.3,1.15) both}
+.motion-on a,.motion-on button{transition:background .2s,box-shadow .2s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s,opacity .2s}
+.motion-on a:active,.motion-on button:active{transform:scale(.97)}
+/* footer */
+.foot{position:relative;z-index:1;border-top:1px solid var(--outline);background:color-mix(in srgb,var(--surface) 60%,var(--bg))}
+.fcols{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:32px;padding-top:56px;padding-bottom:32px}
+.fcols h3{margin:0 0 12px;font:700 13px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fcols ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.fcols ul a{display:inline-flex;align-items:center;min-height:36px;font-size:15px;color:var(--text)}
+.fcols ul a:hover{color:var(--atext);text-decoration:underline;text-underline-offset:4px}
+.honest{display:flex;gap:14px;align-items:flex-start;padding:18px 20px;border-radius:20px;background:color-mix(in srgb,#FF8A3D 10%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,#FF8A3D 40%,var(--outline));font-size:14px;line-height:1.55}
+.honest svg{color:var(--uptext);flex:none;margin-top:2px}
+.fbase{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-top:20px;padding-bottom:28px;border-top:1px solid var(--outline);font-size:13px;color:var(--muted)}
+.stamp{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;background:var(--high);color:var(--text);font-weight:600}
+@container site (max-width: 960px){
+ .mainnav{display:none}
+ .menu-btn{display:grid}
+ .search .slabel,.search kbd{display:none}
+ .search{width:44px;padding:0;justify-content:center}
+ .fcols{grid-template-columns:1fr 1fr}
+}
+@container site (max-width: 560px){
+ .brand span{display:none}
+ .bar .pill.sm{display:none}
+ .tools .hide-sm{display:none}
+ .fcols{grid-template-columns:1fr}
+ .lead{font-size:17px}
+}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+/* hero */
+.hero{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:center;padding-top:72px;padding-bottom:56px}
+.newchip{align-self:flex-start;display:inline-flex;align-items:center;gap:10px;min-height:36px;padding:0 6px 0 14px;border-radius:999px;background:color-mix(in srgb,var(--surface) 80%,transparent);box-shadow:inset 0 0 0 1px var(--outline);font-size:13px;font-weight:600}
+.newchip b{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--accent);color:var(--on);font-size:12px}
+.h1{margin:0;font:700 clamp(44px,6.6vw,92px)/.98 'Space Grotesk',sans-serif;letter-spacing:-.045em}
+.h1 .w{display:inline-block;margin-right:.22em}
+.h1[lang="zh-HK"] .w{margin-right:0}
+.yue{font-family:'Space Grotesk','Noto Sans HK','PingFang HK','Microsoft JhengHei',sans-serif;font-size:clamp(22px,2.6vw,32px);font-weight:700;letter-spacing:0;color:var(--muted);margin:0}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.trust{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--muted)}
+.trust span{display:inline-flex;align-items:center;gap:6px}
+.trust svg{color:var(--oktext)}
+@keyframes wordIn{from{opacity:0;transform:translateY(.5em) rotate(4deg)}to{opacity:1;transform:none}}
+.motion-on .h1 .w{animation:wordIn .7s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(var(--i) * 70ms)}
+@keyframes sheen{to{background-position:200% 0}}
+.motion-on .h1 .accentword{background-image:linear-gradient(100deg,var(--atext) 0%,var(--uptext) 40%,var(--atext) 80%);background-size:200% 100%;animation:wordIn .7s cubic-bezier(.2,.9,.3,1.15) both,sheen 6s linear 1s infinite;animation-delay:calc(var(--i) * 70ms),1s}
+/* product shot */
+.shot{position:relative;height:580px}
+.awin{position:absolute;left:4%;right:0;top:40px;height:372px;border-radius:24px;background:color-mix(in srgb,var(--surface) 92%,transparent);box-shadow:inset 0 0 0 1px var(--outline),0 40px 100px -20px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.03);overflow:hidden;transform:perspective(1400px) rotateY(-9deg) rotateX(4deg);transform-origin:left center}
+.atb{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;background:var(--glass);border-bottom:1px solid var(--outline)}
+.atb .lg{width:20px;height:20px;border-radius:7px;background:conic-gradient(from 210deg,var(--accent),#FF8A3D,var(--accent))}
+.atab{height:28px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;font-size:12px;font-weight:600;color:var(--muted)}
+.atab.on{background:var(--high);color:var(--text)}
+.arow{display:grid;grid-template-columns:30px minmax(0,1fr) 70px;gap:4px 12px;align-items:center;padding:11px 16px;border-bottom:1px solid color-mix(in srgb,var(--outline) 60%,transparent)}
+.arow .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;grid-row:span 2;color:#0E0F14}
+.arow .nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arow .sp{font:500 11px 'JetBrains Mono',monospace;color:var(--muted);text-align:right}
+.bar2{grid-column:2 / 4;height:6px;border-radius:999px;background:var(--high);overflow:hidden;position:relative}
+.bar2 span{position:absolute;left:0;top:0;bottom:0;border-radius:999px;width:var(--p)}
+.bar2 span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);opacity:0}
+@keyframes grow{from{width:calc(var(--p) - 18%)}to{width:var(--p)}}
+@keyframes shimmer{from{transform:translateX(-100%);opacity:1}to{transform:translateX(100%);opacity:1}}
+.motion-on .bar2 span.live{animation:grow var(--t) linear infinite alternate}
+.motion-on .bar2 span.live::after{animation:shimmer 1.6s linear infinite}
+.mcard{position:absolute;left:0;bottom:36px;width:300px;padding:16px;border-radius:24px;background:var(--surface);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,var(--outline)),0 30px 70px -10px rgba(0,0,0,.7),0 0 60px -10px color-mix(in srgb,var(--accent) 50%,transparent);display:flex;flex-direction:column;gap:10px;z-index:3}
+.mhead{display:flex;align-items:center;gap:10px}
+.mtile{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#FF8A3D;color:#0E0F14;flex:none}
+.mlbl{position:relative;height:20px;overflow:hidden;font-size:13px;font-weight:600}
+.mlbl span{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;display:flex;align-items:center;gap:6px}
+.mlbl span.still{opacity:1}
+@keyframes slot{0%{opacity:0;transform:translateY(10px)}3%,14%{opacity:1;transform:none}17%,100%{opacity:0;transform:translateY(-10px)}}
+.motion-on .mlbl span{animation:slot 12s infinite;animation-delay:calc(var(--k) * 2s - 12s)}
+.mprog{height:8px;border-radius:999px;background:var(--high);overflow:hidden}
+.mprog span{display:block;height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),#FF8A3D)}
+@keyframes mprog{0%{width:0}16%{width:12%}33%{width:24%}50%{width:36%}66%{width:100%}100%{width:100%}}
+.motion-on .mprog span{animation:mprog 12s infinite}
+@keyframes mlife{0%{opacity:0;transform:translateY(24px) scale(.9)}5%,86%{opacity:1;transform:none}94%,100%{opacity:.25;transform:scale(.92);filter:grayscale(1)}}
+.motion-on .mcard{animation:mlife 12s cubic-bezier(.2,.9,.3,1.1) infinite}
+.vpnchip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--oktext)}
+@keyframes vpnOn{0%,32%{opacity:.35;filter:grayscale(1)}36%,100%{opacity:1;filter:none}}
+.motion-on .vpnchip{animation:vpnOn 12s infinite}
+.folder{position:absolute;left:52%;bottom:0;width:170px;height:118px;z-index:2}
+.folder svg{filter:drop-shadow(0 20px 40px rgba(47,211,143,.35))}
+.folder b{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:700 13px 'Space Grotesk',sans-serif;color:#0E0F14}
+@keyframes fbounce{0%,78%{transform:none}82%{transform:scale(1.08) translateY(-4px)}88%,100%{transform:none}}
+.motion-on .folder{animation:fbounce 12s infinite}
+.fc{position:absolute;left:250px;bottom:110px;z-index:4;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:10px;background:var(--high);box-shadow:inset 0 0 0 1px var(--outline),0 10px 24px rgba(0,0,0,.4);font:500 11px 'JetBrains Mono',monospace;white-space:nowrap;opacity:.9;transform:translate(var(--dx),var(--dy)) scale(.85)}
+@keyframes fly{0%,66%{opacity:0;transform:translate(0,0) scale(.6)}70%{opacity:1;transform:translate(20px,-30px) scale(1)}82%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(.85)}86%,100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 20px)) scale(.4)}}
+.motion-on .fc{animation:fly 12s cubic-bezier(.5,0,.3,1) infinite;animation-delay:var(--d)}
+.sharecard{position:absolute;right:-8px;top:0;width:290px;padding:14px;border-radius:22px;background:var(--surface);box-shadow:inset 0 0 0 1px color-mix(in srgb,#00B3A4 60%,var(--outline)),0 30px 70px -10px rgba(0,0,0,.7);z-index:5;display:flex;flex-direction:column;gap:8px}
+.slink{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--bg);font:500 11px 'JetBrains Mono',monospace;overflow:hidden}
+.slink span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes sharePop{0%,84%{opacity:0;transform:translateY(-16px) scale(.9)}88%,97%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+.motion-on .sharecard{animation:sharePop 12s cubic-bezier(.34,1.56,.64,1) infinite}
+/* marquee */
+.marq{position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;padding:28px 0;border-top:1px solid var(--outline);border-bottom:1px solid var(--outline);background:color-mix(in srgb,var(--surface) 50%,transparent);overflow:hidden}
+.marq::before,.marq::after{content:"";position:absolute;top:0;bottom:0;width:8%;z-index:1;pointer-events:none}
+.marq::before{left:0;background:linear-gradient(90deg,var(--bg),transparent)}
+.marq::after{right:0;background:linear-gradient(270deg,var(--bg),transparent)}
+.track2{display:flex;gap:12px;width:max-content}
+.mchip{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 20px 0 8px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);font-weight:600;font-size:15px;white-space:nowrap}
+.mchip i{width:32px;height:32px;border-radius:999px;display:grid;place-items:center;color:#0E0F14}
+@keyframes marq{to{transform:translateX(-50%)}}
+.motion-on .track2{animation:marq 60s linear infinite}
+.motion-on .track2.rev{animation-direction:reverse;animation-duration:70s}
+.marq:hover .track2,.marq:focus-within .track2{animation-play-state:paused}
+.root:not(.motion-on) .track2{flex-wrap:wrap;width:auto;padding:0 24px}
+.root:not(.motion-on) .track2 .dup{display:none}
+.marqctl{position:absolute;right:16px;top:50%;transform:translateY(-50%);z-index:2;background:var(--surface)!important}
+.marq.paused .track2{animation-play-state:paused!important}
+/* sections */
+.sec{position:relative;z-index:1;padding-top:120px}
+.sechead{display:flex;flex-direction:column;gap:14px;max-width:780px;margin-bottom:40px}
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(260px,auto);gap:16px}
+.tile{position:relative;display:flex;flex-direction:column;gap:10px;padding:24px;border-radius:32px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);overflow:hidden;min-width:0}
+.tile:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,var(--outline))}
+.motion-on .tile{transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
+.motion-on .tile:hover{transform:translateY(-6px)}
+.tile h3{margin:0;font:700 24px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.015em}
+.tile p{margin:0;font-size:15px;line-height:1.55;color:var(--muted)}
+.tile .more{margin-top:auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;font-size:15px;color:var(--atext)}
+.tile .more:hover{text-decoration:underline;text-underline-offset:4px}
+.ill{position:relative;flex:1;min-height:120px;margin:4px -8px 4px;border-radius:22px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);overflow:hidden}
+.span6{grid-column:span 6}.span4{grid-column:span 4}.span3{grid-column:span 3}.row2{grid-row:span 2}
+.tile.flag{background:radial-gradient(120% 80% at 100% 0%,color-mix(in srgb,var(--ok) 22%,transparent),transparent 60%),var(--surface)}
+/* machines tile */
+.mm{position:absolute;width:128px;height:88px;border-radius:20px;display:grid;place-items:center;font:700 13px 'Space Grotesk',sans-serif;color:#0E0F14;box-shadow:0 20px 40px rgba(0,0,0,.45)}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-12px) rotate(var(--r))}}
+.mm{transform:rotate(var(--r))}
+.motion-on .mm{animation:bob 6s ease-in-out infinite;animation-delay:var(--d)}
+.drip{position:absolute;width:44px;height:28px;border-radius:9px;background:var(--high);box-shadow:inset 0 0 0 1px var(--outline);opacity:0}
+@keyframes drip{0%{opacity:0;transform:translate(0,0) scale(.8)}15%{opacity:1}80%{opacity:1;transform:translate(var(--dx),150px) scale(.9)}100%{opacity:0;transform:translate(var(--dx),170px) scale(.4)}}
+.motion-on .drip{animation:drip 3s cubic-bezier(.5,0,.3,1) infinite;animation-delay:var(--d)}
+.provs{display:flex;flex-wrap:wrap;gap:6px}
+/* speed tile */
+.capnum{position:relative;height:64px;overflow:hidden;font:700 52px/64px 'Space Grotesk',sans-serif;letter-spacing:-.03em}
+.capnum span{position:absolute;left:0;top:0;white-space:nowrap}
+.capnum .a{opacity:0}
+@keyframes capA{0%,40%{transform:none;opacity:1}50%,90%{transform:translateY(-100%);opacity:0}100%{transform:none;opacity:1}}
+@keyframes capB{0%,40%{transform:translateY(100%);opacity:0}50%,90%{transform:none;opacity:1}100%{transform:translateY(100%);opacity:0}}
+.motion-on .capnum .a{animation:capA 7s cubic-bezier(.34,1.56,.64,1) infinite}
+.motion-on .capnum .b{animation:capB 7s cubic-bezier(.34,1.56,.64,1) infinite}
+.capbar{height:10px;border-radius:999px;background:var(--high);overflow:hidden}
+.capbar span{display:block;height:100%;width:14%;border-radius:999px;background:#FF8A3D}
+@keyframes capW{0%,40%{width:92%;background:var(--ok)}50%,90%{width:14%;background:#FF8A3D}100%{width:92%;background:var(--ok)}}
+.motion-on .capbar span{animation:capW 7s cubic-bezier(.34,1.56,.64,1) infinite}
+.rulechip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:999px;background:color-mix(in srgb,#FF8A3D 20%,var(--high));font-size:13px;font-weight:700;box-shadow:inset 0 0 0 2px #FF8A3D}
+@keyframes ruleGlow{0%,40%{box-shadow:inset 0 0 0 1px var(--outline);background:var(--high)}48%{box-shadow:inset 0 0 0 2px #FF8A3D,0 0 0 10px color-mix(in srgb,#FF8A3D 25%,transparent)}52%,90%{box-shadow:inset 0 0 0 2px #FF8A3D;background:color-mix(in srgb,#FF8A3D 20%,var(--high))}100%{box-shadow:inset 0 0 0 1px var(--outline);background:var(--high)}}
+.motion-on .rulechip{animation:ruleGlow 7s infinite}
+/* vpn tile */
+.flip{position:relative;height:64px;perspective:600px}
+.flip div{position:absolute;inset:0;display:flex;align-items:center;gap:12px;padding:0 14px;border-radius:16px;background:var(--high);box-shadow:inset 0 0 0 1px var(--outline);backface-visibility:hidden;font-weight:700}
+.flip .b{transform:rotateX(180deg)}
+@keyframes flipA{0%,42%{transform:none}50%,92%{transform:rotateX(-180deg)}100%{transform:rotateX(-360deg)}}
+@keyframes flipB{0%,42%{transform:rotateX(180deg)}50%,92%{transform:none}100%{transform:rotateX(-180deg)}}
+.motion-on .flip .a{animation:flipA 8s cubic-bezier(.34,1.3,.64,1) infinite}
+.motion-on .flip .b{animation:flipB 8s cubic-bezier(.34,1.3,.64,1) infinite}
+.flag2{width:28px;height:20px;border-radius:5px;flex:none}
+/* goal tile */
+.goal{position:relative;height:16px;border-radius:999px;background:var(--high);margin-top:44px}
+.goal > span{position:absolute;left:0;top:0;bottom:0;width:60%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--ok))}
+@keyframes goalFill{0%{width:0}55%,90%{width:60%}100%{width:60%}}
+.motion-on .goal > span{animation:goalFill 6s cubic-bezier(.2,.8,.2,1) infinite}
+.goalflag{position:absolute;left:60%;bottom:12px;transform:translateX(-4px);color:var(--uptext)}
+@keyframes flagWave{0%,50%{transform:translateX(-4px) rotate(0)}56%{transform:translateX(-4px) rotate(-12deg)}62%{transform:translateX(-4px) rotate(6deg)}68%,100%{transform:translateX(-4px) rotate(0)}}
+.motion-on .goalflag{animation:flagWave 6s infinite;transform-origin:bottom left}
+.pausedat{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:color-mix(in srgb,#FF8A3D 18%,transparent);color:var(--uptext);font-size:12px;font-weight:700}
+@keyframes pausedIn{0%,55%{opacity:0;transform:scale(.8)}60%,100%{opacity:1;transform:none}}
+.motion-on .pausedat{animation:pausedIn 6s infinite}
+/* qr tile */
+.qrwrap{display:flex;align-items:center;gap:16px}
+.qr{width:104px;height:104px;padding:8px;border-radius:16px;background:#FFFFFF;flex:none}
+@keyframes qrScan{0%,100%{transform:translateY(0)}50%{transform:translateY(88px)}}
+.qrscan{position:absolute;left:8px;right:8px;top:8px;height:3px;border-radius:3px;background:var(--accent);box-shadow:0 0 12px var(--accent);opacity:0}
+.motion-on .qrscan{opacity:.9;animation:qrScan 3s ease-in-out infinite}
+/* palette tile */
+.sw5{display:flex;gap:8px}
+.sw5 span{flex:1;height:56px;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+@keyframes swPop{0%,100%{transform:none}50%{transform:translateY(-8px) scale(1.05)}}
+.motion-on .sw5 span{animation:swPop 4s cubic-bezier(.34,1.56,.64,1) infinite;animation-delay:calc(var(--i) * .15s)}
+.b64{font:500 12px 'JetBrains Mono',monospace;padding:8px 10px;border-radius:10px;background:var(--high);color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* safety tile */
+.hold{position:relative;height:44px;border-radius:999px;background:var(--high);overflow:hidden;display:grid;place-items:center;font-weight:700;font-size:14px}
+.hold span{position:absolute;left:0;top:0;bottom:0;width:100%;background:color-mix(in srgb,var(--err) 45%,transparent)}
+@keyframes holdFill{0%,20%{width:0}70%,90%{width:100%}100%{width:0}}
+.motion-on .hold span{animation:holdFill 5s ease-in infinite}
+.hold b{position:relative}
+.typed{font:500 13px 'JetBrains Mono',monospace;padding:10px 12px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline)}
+/* console tile */
+.con{font:500 12px/1.7 'JetBrains Mono',monospace;padding:14px;color:#C8F7DC;background:#07080B;border-radius:18px;height:100%;box-sizing:border-box}
+.con div{white-space:nowrap;overflow:hidden}
+@keyframes typeIn{from{max-width:0}to{max-width:100%}}
+.motion-on .con div{animation:typeIn 1s steps(30) both;animation-delay:calc(var(--i) * .5s)}
+/* deployer tile */
+.dsteps{display:flex;flex-direction:column;gap:8px}
+.dstep{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.dstep i{width:24px;height:24px;border-radius:999px;display:grid;place-items:center;background:var(--ok);color:#0E0F14;flex:none}
+@keyframes dIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.motion-on .dstep{animation:dIn .5s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * .25s)}
+/* story */
+.story{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px;align-items:start}
+.stage{position:sticky;top:140px;height:440px;border-radius:36px;background:radial-gradient(90% 70% at 30% 20%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 70%),var(--surface);box-shadow:inset 0 0 0 1px var(--outline);overflow:hidden}
+.dnode{position:absolute;display:grid;place-items:center;border-radius:22px;font:700 13px 'Space Grotesk',sans-serif;color:#0E0F14;text-align:center;transition:all .7s cubic-bezier(.34,1.3,.64,1)}
+.dn-mag{left:6%;top:42%;width:92px;height:92px;background:var(--accent);color:var(--on)}
+.dn-vm{left:36%;top:30%;width:170px;height:150px;border-radius:30px;background:#FF8A3D;opacity:.15;transform:scale(.6);box-shadow:inset 0 0 0 3px #FF8A3D}
+.dn-vm small{display:block;font:600 11px Inter,sans-serif;opacity:.8}
+.dn-dir{right:6%;top:40%;width:120px;height:96px;border-radius:18px 18px 26px 26px;background:var(--ok)}
+.dn-peer{position:absolute;width:14px;height:14px;border-radius:999px;background:#3D7BFF;opacity:0;transition:all .6s}
+.dn-shield{position:absolute;left:calc(36% + 140px);top:calc(30% - 16px);width:40px;height:40px;border-radius:14px;background:var(--ok);display:grid;place-items:center;color:#0E0F14;opacity:0;transform:scale(.4);transition:all .6s cubic-bezier(.34,1.56,.64,1)}
+.dn-file{position:absolute;left:calc(36% + 60px);top:calc(30% + 60px);width:40px;height:26px;border-radius:8px;background:var(--high);box-shadow:inset 0 0 0 1px var(--outline);opacity:0;transition:all .8s cubic-bezier(.5,0,.3,1)}
+.dn-line{position:absolute;left:calc(6% + 92px);right:calc(6% + 120px);top:calc(42% + 46px);height:3px;border-radius:3px;background:linear-gradient(90deg,var(--accent),#FF8A3D,var(--ok));transform-origin:left;transform:scaleX(.15);transition:transform .8s}
+.dcap{position:absolute;left:24px;right:24px;bottom:20px;display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600}
+.dcap b{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:999px;background:var(--accent);color:var(--on);font:700 15px 'Space Grotesk',sans-serif;flex:none}
+.s1 .dn-mag{transform:scale(1.1);box-shadow:0 0 0 12px color-mix(in srgb,var(--accent) 25%,transparent)}
+.s2 .dn-vm,.s3 .dn-vm,.s4 .dn-vm{opacity:1;transform:none}
+.s2 .dn-shield,.s3 .dn-shield{opacity:1;transform:none}
+.s2 .dn-line{transform:scaleX(.5)}
+.s3 .dn-line{transform:scaleX(.55)}
+.s3 .dn-peer{opacity:1}
+.s4 .dn-line{transform:scaleX(1)}
+.s4 .dn-vm{opacity:.35;transform:scale(.82);filter:grayscale(1)}
+.s4 .dn-file{opacity:1;transform:translate(calc(var(--fx) * 1px),0)}
+.s4 .dn-dir{transform:scale(1.08);box-shadow:0 0 0 12px color-mix(in srgb,var(--ok) 25%,transparent)}
+.root:not(.motion-on) .dnode,.root:not(.motion-on) .dn-peer,.root:not(.motion-on) .dn-file,.root:not(.motion-on) .dn-line,.root:not(.motion-on) .dn-shield{transition:none}
+@keyframes peer{0%{transform:translate(0,0)}100%{transform:translate(var(--px),var(--py));opacity:0}}
+.motion-on.s3 .dn-peer,.motion-on .s3 .dn-peer{animation:peer 1.6s ease-in infinite;animation-delay:var(--d)}
+.steps{display:flex;flex-direction:column;gap:14px}
+.step{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 18px;align-items:start;width:100%;text-align:left;padding:24px;border-radius:28px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);box-sizing:border-box}
+.step:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.step.on{background:color-mix(in srgb,var(--accent) 14%,var(--surface));box-shadow:inset 0 0 0 2px var(--accent)}
+.step .n{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font:700 24px 'Space Grotesk',sans-serif;background:var(--high);grid-row:span 2}
+.step.on .n{background:var(--accent);color:var(--on)}
+.step .t{font:700 22px 'Space Grotesk',sans-serif}
+.step .x{font-size:15px;line-height:1.6;color:var(--muted)}
+/* demo band */
+.demo{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px;align-items:center;padding:56px;border-radius:44px;overflow:hidden;background:radial-gradient(80% 120% at 0% 100%,color-mix(in srgb,#FF8A3D 30%,transparent),transparent 60%),radial-gradient(70% 100% at 100% 0%,color-mix(in srgb,var(--accent) 45%,transparent),transparent 60%),var(--surface);box-shadow:inset 0 0 0 1px var(--outline)}
+.frame{border-radius:22px;background:var(--bg);box-shadow:0 0 0 8px color-mix(in srgb,var(--text) 6%,transparent),0 40px 90px -20px rgba(0,0,0,.7);overflow:hidden}
+.fbar{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;background:var(--high);font:500 12px 'JetBrains Mono',monospace;color:var(--muted)}
+.fbar i{width:10px;height:10px;border-radius:999px;background:var(--outline)}
+.fbar span{flex:1;height:26px;border-radius:999px;background:var(--bg);display:flex;align-items:center;padding:0 12px}
+.dban{display:flex;align-items:center;gap:8px;padding:8px 14px;background:color-mix(in srgb,var(--accent) 22%,var(--surface));font-size:12px;font-weight:600}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 70%,transparent)}100%{box-shadow:0 0 0 26px transparent}}
+.motion-on .pill.xl{animation:ping 2.4s ease-out infinite}
+/* gallery */
+.gal{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px}
+.shotbtn{display:flex;flex-direction:column;gap:10px;text-align:left;border-radius:28px;padding:10px 10px 16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline)}
+.shotbtn:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.shotimg{position:relative;height:220px;border-radius:20px;background:var(--bg);overflow:hidden;box-shadow:inset 0 0 0 1px var(--outline)}
+.sk{position:absolute;border-radius:8px;background:var(--high)}
+.shotbtn b{padding:0 8px;font:700 17px 'Space Grotesk',sans-serif}
+.shotbtn span.c{padding:0 8px;font-size:14px;color:var(--muted)}
+/* downloads */
+.dlgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+.dlmain{padding:28px;border-radius:32px;background:radial-gradient(100% 80% at 100% 0%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 60%),var(--surface);box-shadow:inset 0 0 0 2px var(--accent);display:flex;flex-direction:column;gap:16px}
+.detected{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;height:30px;padding:0 12px;border-radius:999px;background:var(--accent);color:var(--on);font-size:12px;font-weight:700}
+.sha{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--bg);font:500 12px 'JetBrains Mono',monospace;box-shadow:inset 0 0 0 1px var(--outline)}
+.sha span{flex:1;min-width:0;overflow-wrap:anywhere}
+.plist{display:flex;flex-direction:column;gap:8px}
+.prow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 14px;border-radius:20px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline)}
+.prow:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+.prow .pi2{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#0E0F14}
+.relline{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--muted)}
+/* compare */
+.cmp{border-radius:32px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);overflow:hidden}
+.cmp table{width:100%;border-collapse:collapse;font-size:15px}
+.cmp th,.cmp td{padding:16px 20px;text-align:left;border-bottom:1px solid var(--outline);vertical-align:top}
+.cmp thead th{font:700 15px 'Space Grotesk',sans-serif;background:var(--high)}
+.cmp thead th.us{background:color-mix(in srgb,var(--accent) 22%,var(--high))}
+.cmp td.us{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.yes{display:inline-flex;align-items:center;gap:8px;color:var(--oktext);font-weight:600}
+.no{color:var(--muted)}
+.cmp tr:last-child td{border-bottom:0}
+/* status */
+.status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.stcard{padding:24px;border-radius:28px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);display:flex;flex-direction:column;gap:10px}
+.stcard ul{margin:0;padding-left:18px;font-size:14px;line-height:1.6;color:var(--muted)}
+/* faq */
+.faqs{display:flex;flex-direction:column;gap:10px}
+.faq{border-radius:24px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);overflow:hidden}
+.faq.open{box-shadow:inset 0 0 0 1px var(--accent)}
+.faq h3{margin:0}
+.faq button.q{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:0 22px;font:700 18px 'Space Grotesk',sans-serif;text-align:left;box-sizing:border-box}
+.faq .chev{transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.faq .a{padding:0 22px 22px;font-size:16px;line-height:1.65;color:var(--muted)}
+.faqbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+@container site (max-width: 960px){
+ .hero{grid-template-columns:1fr;padding-top:40px}
+ .bento{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .span6,.span4{grid-column:span 6}.span3{grid-column:span 3}.row2{grid-row:auto}
+ .story{grid-template-columns:1fr}
+ .stage{position:relative;top:0;height:340px}
+ .demo{grid-template-columns:1fr;padding:32px}
+ .gal{grid-template-columns:1fr 1fr}
+ .dlgrid,.status{grid-template-columns:1fr}
+}
+@container site (max-width: 560px){
+ .shot{height:480px}
+ .awin{left:0;top:20px;height:280px;transform:none}
+ .mcard{width:240px;bottom:40px;padding:12px}
+ .folder{left:auto;right:0;width:120px;height:84px}
+ .fc{left:170px;--dx:60px!important}
+ .sharecard{width:230px;right:0;top:-6px}
+ .span3{grid-column:span 6}
+ .bento{grid-auto-rows:auto}
+ .sec{padding-top:80px}
+ .gal{grid-template-columns:1fr}
+ .demo{padding:20px;border-radius:32px}
+ .cmp th,.cmp td{padding:12px}
+ .cmp table{font-size:14px}
+ .cmp .hide-sm{display:none}
+ .pill.xl{min-height:60px;padding:0 28px;font-size:19px;width:100%}
+ .ctas .pill,.ctas .tonal{width:100%}
+}
+
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}" onKeyDown="{{onKey}}">
+<div class="page" style="zoom: {{zoom}}">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+  <header class="bar">
+    <div class="wrap barrow">
+      <a class="brand" href="SiteHome2.dc.html" aria-label="Material qBittorrent home"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Material qBittorrent</span></a>
+      <nav aria-label="Site" class="mainnav"><sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><a class="navlink {{n.cls}}" href="{{n.href}}" aria-current="{{n.cur}}">{{n.label}}</a></sc-for></nav>
+      <span style="flex: 1"></span>
+      <button class="search" onClick="{{openPalette}}" aria-label="Search everything" aria-keyshortcuts="Control+Shift+F" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><span class="slabel">Search everything</span><kbd>Ctrl Shift F</kbd></button>
+      <div class="tools" role="group" aria-label="Page tools">
+        <button class="icon-btn" onClick="{{openA11y}}" aria-label="Accessibility" aria-keyshortcuts="Alt+Shift+A" aria-expanded="{{a11yOpen}}" title="Accessibility (Alt+Shift+A)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM5 8.5l7 1.8 7-1.8M12 10.3v4.2l-3 5.5M12 14.5l3 5.5"></path></svg></button>
+        <button class="icon-btn hide-sm" onClick="{{openLang}}" aria-label="{{langLabel}}" aria-expanded="{{langOpen}}" title="Language"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-9 4 9M14.5 18h5"></path></svg></button>
+        <button class="icon-btn" onClick="{{openNotif}}" aria-label="{{notifLabel}}" aria-expanded="{{notifOpen}}" title="Notifications"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path></svg><sc-if value="{{hasUnread}}" hint-placeholder-val="{{ true }}"><span class="badge" aria-hidden="true">{{unread}}</span></sc-if></button>
+        <a class="icon-btn" href="SiteSettingsPanel.dc.html" aria-label="Settings" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg></a>
+      </div>
+      <a class="pill sm" href="SiteDownloads.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"></path></svg>Download</a>
+      <button class="icon-btn menu-btn" aria-label="Menu" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+    </div>
+    <div class="wrap tabrow">
+      <nav aria-label="Open pages" style="flex: 1; min-width: 0; display: flex"><div class="tabs" role="list"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="10"><div role="listitem" class="tabw {{t.cls}}" style="--dot: {{t.dot}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}"><i></i>{{t.label}}</a><button class="tabx" onClick="{{t.close}}" aria-label="Close tab {{t.label}}" title="Close tab (Ctrl+W)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div></sc-for></div></nav>
+      <button class="newtab" onClick="{{openNewTab}}" aria-label="New tab catalogue" aria-expanded="{{newTabOpen}}" title="New tab catalogue (Ctrl+T)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="wrap hero" aria-labelledby="hero-h">
+      <div style="display: flex; flex-direction: column; gap: 24px">
+        <a class="newchip" href="SiteChangelog.dc.html"><span>Version {{version}} "{{codename}}"</span><b>New · Download machines</b></a>
+        <h1 id="hero-h" class="h1" lang="{{h1Lang}}"><sc-for list="{{h1}}" as="w" hint-placeholder-count="8"><span class="w {{w.cls}}" style="--i: {{$index}}">{{w.t}}</span></sc-for></h1>
+        <sc-if value="{{both}}" hint-placeholder-val="{{ false }}"><p class="yue" lang="zh-HK">喺即棄機器入面下載，淨係留低啲檔案。</p></sc-if>
+        <p class="lead" style="max-width: 580px">{{lead}}</p>
+        <div class="ctas"><a class="pill xl" href="SiteDownloads.dc.html" style="animation: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"></path></svg>Download for {{platform}}</a><a class="tonal" href="SiteDemoFrame.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>Try the demo</a></div>
+        <div class="trust"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Free and open source</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>No account needed</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Windows, Linux, Docker, appliance</span></div>
+      </div>
+      <figure class="shot" role="img" aria-label="Animated preview: a torrent starts inside a download machine with NordVPN, its files are copied into your folder, the machine is deleted and a share link appears." style="margin: 0">
+        <div class="awin" aria-hidden="true">
+          <div class="atb"><span class="lg"></span><span class="atab on">Transfers</span><span class="atab">Download machines</span><span class="atab">RSS</span><span style="flex: 1"></span><span class="chip" style="height: 24px; background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--oktext)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path></svg>VPN</span></div>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><div class="arow"><span class="ic" style="background: {{r.tint}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.icon}}"></path></svg></span><span class="nm">{{r.name}}</span><span class="sp">{{r.speed}}</span><span class="bar2"><span class="{{r.live}}" style="--p: {{r.p}}; --t: {{r.t}}; background: {{r.tint}}"></span></span></div></sc-for>
+        </div>
+        <div class="mcard" aria-hidden="true">
+          <div class="mhead"><span class="mtile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"></path></svg></span><span style="flex: 1; min-width: 0"><span class="hd" style="display: block; font-weight: 700; font-size: 15px">Download machine</span><span style="display: block; font-size: 12px; color: var(--muted)">Ubuntu · VirtualBox · delete after</span></span></div>
+          <div class="mlbl"><sc-for list="{{mstages}}" as="m" hint-placeholder-count="6"><span class="{{m.cls}}" style="--k: {{$index}}"><span class="dot" style="background: {{m.tint}}"></span>{{m.t}}</span></sc-for></div>
+          <div class="mprog"><span></span></div>
+          <span class="vpnchip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path></svg>NordVPN · kill switch on</span>
+        </div>
+        <span class="fc" aria-hidden="true" style="--d: 0s; --dx: 190px; --dy: 70px">Sintel.2010.4K.mkv</span>
+        <span class="fc" aria-hidden="true" style="--d: .35s; --dx: 170px; --dy: 80px">sintel-en.srt</span>
+        <span class="fc" aria-hidden="true" style="--d: .7s; --dx: 200px; --dy: 74px">poster.jpg</span>
+        <div class="folder" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 180 120" preserveAspectRatio="none"><path d="M8 30a12 12 0 0 1 12-12h46l14 14h80a12 12 0 0 1 12 12v56a12 12 0 0 1-12 12H20A12 12 0 0 1 8 100z" fill="#2FD38F"></path><path d="M8 50h164v50a12 12 0 0 1-12 12H20A12 12 0 0 1 8 100z" fill="#29B97C"></path></svg><b>Torrents</b></div>
+        <div class="sharecard" aria-hidden="true">
+          <span style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px"><span class="nicon" style="width: 28px; height: 28px; border-radius: 10px; background: #00B3A4"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg></span>Share link ready</span>
+          <span class="slink"><span>https://rapid-otter-plains-lamp.trycloudflare.com</span><span class="chip" style="height: 24px; background: var(--accent); color: {{onAccent}}">Copy</span></span>
+          <span style="font-size: 12px; color: var(--muted)">Expires in 24 hours · Quick Tunnel</span>
+        </div>
+      </figure>
+    </section>
+
+    <section class="marq {{marqCls}}" aria-label="Everything else it does">
+      <sc-if value="{{motion}}" hint-placeholder-val="{{ true }}"><button class="small marqctl" onClick="{{toggleMarq}}" aria-pressed="{{marqPressed}}">{{marqLabel}}</button></sc-if>
+      <div class="track2" role="list"><sc-for list="{{chipsA}}" as="c" hint-placeholder-count="12"><span role="listitem" class="mchip {{c.dup}}" aria-hidden="{{c.hide}}"><i style="background: {{c.tint}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{c.icon}}"></path></svg></i>{{c.t}}</span></sc-for></div>
+      <div class="track2 rev" role="list"><sc-for list="{{chipsB}}" as="c" hint-placeholder-count="12"><span role="listitem" class="mchip {{c.dup}}" aria-hidden="{{c.hide}}"><i style="background: {{c.tint}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{c.icon}}"></path></svg></i>{{c.t}}</span></sc-for></div>
+    </section>
+
+    <section id="features" class="wrap sec" aria-labelledby="feat-h">
+      <div class="sechead"><span class="eyebrow">Features</span><h2 id="feat-h" class="h2">Everything qBittorrent does, <span class="accentword">and a lot more</span>.</h2><p class="lead">A Material Expressive interface over a proven engine, with motion that respects reduced motion.</p></div>
+      <div class="bento">
+        <article class="tile span6 row2 flag">
+          <span class="eyebrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"></path></svg>Flagship</span>
+          <h3 style="font-size: 36px">Download machines</h3>
+          <p style="font-size: 17px; max-width: 520px">Every torrent can run inside its own throwaway Ubuntu or Windows 11 machine, or share one machine you keep. Your computer only ever receives the finished files, copied into the folder you chose.</p>
+          <div class="ill" aria-hidden="true" style="min-height: 300px">
+            <div class="mm" style="--r: -7deg; --d: 0s; left: 8%; top: 28px; background: #FF8A3D">Ubuntu</div>
+            <div class="mm" style="--r: 5deg; --d: -2s; left: 38%; top: 12px; background: {{accent}}; color: {{onAccent}}">Windows 11</div>
+            <div class="mm" style="--r: -3deg; --d: -4s; left: 68%; top: 40px; background: #3D7BFF">Ubuntu</div>
+            <div class="drip" style="--d: .2s; --dx: 80px; left: 14%; top: 110px"></div>
+            <div class="drip" style="--d: 1.2s; --dx: 0px; left: 47%; top: 100px"></div>
+            <div class="drip" style="--d: 2.1s; --dx: -90px; left: 76%; top: 126px"></div>
+            <svg style="position: absolute; left: 50%; bottom: 18px; margin-left: -90px" width="180" height="120" viewBox="0 0 180 120"><path d="M8 30a12 12 0 0 1 12-12h46l14 14h80a12 12 0 0 1 12 12v56a12 12 0 0 1-12 12H20A12 12 0 0 1 8 100z" fill="#2FD38F"></path><path d="M8 50h164v50a12 12 0 0 1-12 12H20A12 12 0 0 1 8 100z" fill="#29B97C"></path></svg>
+          </div>
+          <div class="provs" role="list" aria-label="Machine makers"><span role="listitem" class="chip">Multipass</span><span role="listitem" class="chip">VirtualBox</span><span role="listitem" class="chip">VMware Workstation or Fusion</span><span role="listitem" class="chip">Hyper-V</span><span role="listitem" class="chip">Windows Sandbox</span></div>
+          <a class="more" href="SiteFeature.dc.html">How download machines work<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </article><article class="tile span3" style="--i: 0">
+          <div class="ill" aria-hidden="true"><div class="qrwrap" style="position: absolute; inset: 14px"><div style="position: relative"><svg class="qr" viewBox="0 0 25 25" shape-rendering="crispEdges"><path d="{{qrPath}}" fill="#0E0F14"></path></svg><span class="qrscan"></span></div><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span class="chip" style="background: color-mix(in srgb, #00B3A4 22%, transparent)">Expires in 24 hours</span><span class="chip">3 downloads left</span></div></div></div>
+          <h3>Share links</h3>
+          <p>Send a finished torrent with one link, through a free Cloudflare Quick Tunnel or a disposable Docker server.</p>
+          <a class="more" href="SiteFeature2.dc.html">Read about share links<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </article><article class="tile span3" style="--i: 0">
+          <div class="ill" aria-hidden="true"><div style="position: absolute; inset: 14px; display: flex; flex-direction: column; gap: 10px"><div class="flip"><div class="a"><span class="flag2" style="background: radial-gradient(circle, #BC002D 5px, #FFFFFF 5.5px)"></span>Japan #712</div><div class="b"><span class="flag2" style="background: linear-gradient(#AE1C28 0 33%, #FFFFFF 33% 66%, #21468B 66%)"></span>Netherlands #988</div></div><span class="vpnchip" style="align-self: flex-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path></svg>Kill switch on</span></div></div>
+          <h3>NordVPN with a kill switch</h3>
+          <p>In the web app and inside machines. If the tunnel drops, traffic is blocked and every torrent pauses. The server can change on a schedule.</p>
+          <a class="more" href="#">NordVPN article<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </article><article class="tile span3" style="--i: 0">
+          <div class="ill" aria-hidden="true"><div style="position: absolute; inset: 14px; display: flex; flex-direction: column; gap: 8px"><span class="rulechip" style="align-self: flex-start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20a8 8 0 1 1 8-8M12 12l4-3"></path></svg>Gaming · Steam game open</span><div class="capnum hd"><span class="a">10 MB/s</span><span class="b">1 MB/s</span></div><div class="capbar"><span></span></div></div></div>
+          <h3>Smart speed limits</h3>
+          <p>Slow down on a schedule, while a game is open, while a big torrent runs, or from Home Assistant. The lowest cap wins.</p>
+          <a class="more" href="#">Speed limit rules<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </article><article class="tile span3" style="--i: 0">
+          <div class="ill" aria-hidden="true"><div style="position: absolute; inset: 14px"><div class="goal"><span></span><svg class="goalflag" width="26" height="30" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 22V3"></path><path d="M5 3h12l-3 4 3 4H5z"></path></svg></div><div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px"><span class="mono" style="font-size: 12px; color: var(--muted)">Sintel (2010) 4K</span><span class="pausedat">Paused at 60%</span></div></div></div>
+          <h3>Download goals</h3>
+          <p>Stop a torrent at a percentage or a size, keep what you have, and finish later.</p>
+          <a class="more" href="#">Goals article<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </article><article class="tile span4" style="--i: 0">
+          <div class="ill" aria-hidden="true"><div style="position: absolute; inset: 14px; display: flex; flex-direction: column; gap: 10px"><div class="sw5"><span style="--i: 0; background: {{accent}}"></span><span style="--i: 1; background: #FF8A3D"></span><span style="--i: 2; background: #2FD38F"></span><span style="--i: 3; background: #3D7BFF"></span><span style="--i: 4; background: #FF5470"></span></div><div style="display: flex; gap: 8px; align-items: center"><span class="chip" style="background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--oktext)">AA 7.4:1</span><span class="b64" style="flex: 1">TWF0ZXJpYWwgcUJpdHRvcnJlbnQ=</span></div></div></div>
+          <h3>Tools, right in your browser</h3>
+          <p>Base64, a file converter, a JSON type generator and a colour picker with contrast checks. Nothing is uploaded.</p>
+          <a class="more" href="SiteTools.dc.html">Open the Tools<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </article><article class="tile span4" style="--i: 0">
+          <div class="ill" aria-hidden="true"><div style="position: absolute; inset: 14px; display: flex; flex-direction: column; gap: 10px"><div class="typed">Type <b>delete files</b> to continue</div><div class="hold"><span></span><b>Hold to delete</b></div></div></div>
+          <h3>Safety features</h3>
+          <p>Typed-phrase and held-button confirmation, an authenticator with QR pairing, an unlock ladder and a local recovery desk.</p>
+          <a class="more" href="#">Safety article<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </article><article class="tile span4" style="--i: 0">
+          <div class="ill" aria-hidden="true"><div style="position: absolute; inset: 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13px"><b class="hd" style="font-size: 15px">Quit while work is running?</b><span style="display: flex; gap: 8px; align-items: center"><span class="dot" style="background: var(--ok)"></span>2 downloads in progress</span><span style="display: flex; gap: 8px; align-items: center"><span class="dot" style="background: #FF8A3D"></span>1 machine copying files</span><span style="display: flex; gap: 6px; margin-top: 4px"><span class="chip" style="background: var(--accent); color: {{onAccent}}">Keep running in the tray</span><span class="chip">Quit anyway</span></span></div></div>
+          <h3>Start-up and fail safes</h3>
+          <p>Start with your computer, minimized to the tray, and get a warning that lists what a quit would interrupt.</p>
+          <a class="more" href="#">Fail safes article<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </article><article class="tile span4" style="--i: 0">
+          <div class="ill" aria-hidden="true"><div style="position: absolute; inset: 14px; display: flex; flex-direction: column; gap: 8px"><div class="sha" style="font-size: 11px"><span>http://your-server:8080</span><span class="chip" style="background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--oktext)">Healthy</span></div><div class="sha" style="font-size: 11px"><span>ftp://your-server:2121 · read-only</span></div><div class="mono" style="font-size: 11px; color: var(--muted)">docker compose up -d</div></div></div>
+          <h3>Self-hosted web app with FTP</h3>
+          <p>The same interface in Docker on your network, with an owner account. Harvest finished files over FTP, read-only by default.</p>
+          <a class="more" href="#">Hosting guide<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </article><article class="tile span4" style="--i: 0">
+          <div class="ill" aria-hidden="true"><div class="con"><div style="--i: 0">Material qBittorrent appliance</div><div style="--i: 1">  Web UI:  http://192.168.1.20:8080/</div><div style="--i: 2">  FTP:     ftp://192.168.1.20:2121/</div><div style="--i: 3; color: #2FD38F">  Health:  healthy</div></div></div>
+          <h3>Appliance image</h3>
+          <p>A bootable image for a spare PC or a VM. It starts the web app, FTP and NordVPN by itself and shows its addresses on the console.</p>
+          <a class="more" href="SiteDownloads.dc.html#appliance">Appliance details<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </article><article class="tile span4" style="--i: 0">
+          <div class="ill" aria-hidden="true"><div style="position: absolute; inset: 14px" class="dsteps"><span class="dstep" style="--i: 0"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></i>Source checked</span><span class="dstep" style="--i: 1"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></i>Started on home-server over SSH</span><span class="dstep" style="--i: 2"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></i>Health check passed</span><span class="dstep" style="--i: 3"><i style="background: var(--accent); color: {{onAccent}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg></i>Links ready</span></div></div>
+          <h3>One-click deployer</h3>
+          <p>Deploy the web app to this PC or a Docker host over SSH. It carries the source of its release, checks it, and gives back the working links.</p>
+          <a class="more" href="SiteDownloads.dc.html#deployer">Get the deployer<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </article>
+      </div>
+    </section>
+
+    <section id="story" class="wrap sec" aria-labelledby="story-h">
+      <div class="sechead" style="position: relative"><span class="eyebrow">How it works</span><h2 id="story-h" class="h2 {{jumpCls}}" onContextMenu="{{openMenu}}">How download machines <span class="accentword">work</span></h2><p class="lead">Four steps, all automatic. Missing tools are installed for you, and your system shows its own permission prompt when it needs one.</p><sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="cmenu" role="menu" aria-label="Context menu: How download machines work" style="left: 420px; top: 70px">
+      <div class="field" style="min-height: 40px; margin-bottom: 6px; border-radius: 12px"><label class="sr" for="mq">Filter menu items</label><input id="mq" placeholder="Filter" style="height: 38px; font-size: 14px"></div>
+      <button class="mi" role="menuitem" aria-keyshortcuts="C" onClick="{{menuCopy}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg><span>{{menuCopyLabel}}</span><kbd>C</kbd></button>
+      <button class="mi" role="menuitem" aria-keyshortcuts="T"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"></path></svg><span>Open in new tab</span><kbd>T</kbd></button>
+      <button class="mi" role="menuitem" aria-keyshortcuts="R"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"></path></svg><span>Read aloud from here</span><kbd>R</kbd></button>
+      <hr>
+      <button class="mi" role="menuitem" aria-keyshortcuts="K"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"></path></svg><span>Lock this control</span><kbd>K</kbd></button>
+      <button class="mi" role="menuitem" aria-keyshortcuts="Control+P"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M6 18H4v-7h16v7h-2M7 14h10v6H7z"></path></svg><span>Print / PDF edition</span><kbd>Ctrl P</kbd></button>
+      <button class="mi" role="menuitem" aria-keyshortcuts="Control+Shift+F" onClick="{{openPalette}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><span>Search everything</span><kbd>Ctrl Shift F</kbd></button>
+    </div>
+  </sc-if></div>
+      <div class="story">
+        <div class="stage {{storyCls}}" role="img" aria-label="{{storyAria}}">
+          <span class="dn-line"></span>
+          <div class="dnode dn-mag"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v8a6 6 0 0 0 12 0V3M6 7h4M14 7h4"></path></svg></div>
+          <div class="dnode dn-vm"><span>Ubuntu<small>qbittorrent-nox</small></span></div>
+          <span class="dn-shield"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path></svg></span>
+          <span class="dn-peer" style="left: 30%; top: 12%; --px: 110px; --py: 80px; --d: 0s"></span>
+          <span class="dn-peer" style="left: 62%; top: 10%; --px: -40px; --py: 90px; --d: .4s"></span>
+          <span class="dn-peer" style="left: 70%; top: 78%; --px: -80px; --py: -70px; --d: .8s"></span>
+          <span class="dn-peer" style="left: 28%; top: 80%; --px: 100px; --py: -80px; --d: 1.2s"></span>
+          <span class="dn-file" style="--fx: 210"></span>
+          <span class="dn-file" style="--fx: 230; margin-top: 30px"></span>
+          <div class="dnode dn-dir">Your folder</div>
+          <div class="dcap"><b>{{stepN}}</b><span>{{stepCap}}</span><span style="flex: 1"></span><button class="small" onClick="{{play}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>{{playLabel}}</button></div>
+        </div>
+        <ol class="steps" style="list-style: none; margin: 0; padding: 0"><sc-for list="{{steps}}" as="st" hint-placeholder-count="4"><li><button class="step {{st.cls}}" onClick="{{st.pick}}" aria-pressed="{{st.on}}"><span class="n">{{st.n}}</span><span class="t">{{st.title}}</span><span class="x">{{st.text}}</span></button></li></sc-for></ol>
+      </div>
+    </section>
+
+    <section id="demo" class="wrap sec" aria-labelledby="demo-h">
+      <div class="demo">
+        <div style="display: flex; flex-direction: column; gap: 20px; position: relative">
+          <span class="eyebrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>No install</span>
+          <h2 id="demo-h" class="h2">Try it in your <span class="accentword">browser</span></h2>
+          <p class="lead">The real interface with sample torrents. Take the tour, open the setup, reset whenever you like. Nothing is downloaded.</p>
+          <a class="pill xl" href="SiteDemoFrame.dc.html" style="align-self: flex-start"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>Try the demo</a>
+          <span style="font-size: 14px; color: var(--muted)">Opens /demo/app/ in this tab</span>
+        </div>
+        <div class="frame" aria-hidden="true">
+          <div class="fbar"><i></i><i></i><i></i><span>material-qbittorrent / demo / app</span></div>
+          <div class="dban"><span class="dot" style="background: var(--accent)"></span>Demo, runs in your browser<span style="flex: 1"></span><span class="chip" style="height: 24px">Take the tour</span><span class="chip" style="height: 24px">Reset demo</span></div>
+          <div class="atb"><span class="lg"></span><span class="atab on">Transfers</span><span class="atab">Download machines</span><span class="atab">Settings</span></div>
+          <sc-for list="{{demoRows}}" as="r" hint-placeholder-count="3"><div class="arow"><span class="ic" style="background: {{r.tint}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.icon}}"></path></svg></span><span class="nm">{{r.name}}</span><span class="sp">{{r.speed}}</span><span class="bar2"><span class="{{r.live}}" style="--p: {{r.p}}; --t: {{r.t}}; background: {{r.tint}}"></span></span></div></sc-for>
+        </div>
+      </div>
+    </section>
+
+    <section id="gallery" class="wrap sec" aria-labelledby="gal-h">
+      <div class="sechead"><span class="eyebrow">Screens</span><h2 id="gal-h" class="h2">See it up close</h2></div>
+      <div class="gal" role="list">
+        <sc-for list="{{gallery}}" as="g" hint-placeholder-count="3"><div role="listitem"><button class="shotbtn" style="width: 100%" aria-label="Open screenshot: {{g.title}}"><span class="shotimg" aria-hidden="true"><span class="sk" style="left: 14px; top: 14px; right: 14px; height: 26px; background: var(--high)"></span><span class="sk" style="left: 14px; top: 54px; width: 42%; height: 60px; background: {{g.tint}}; opacity: .85"></span><span class="sk" style="left: 48%; top: 54px; right: 14px; height: 18px"></span><span class="sk" style="left: 48%; top: 80px; right: 30%; height: 12px"></span><span class="sk" style="left: 14px; top: 128px; right: 14px; height: 14px"></span><span class="sk" style="left: 14px; top: 150px; right: 24%; height: 14px"></span><span class="sk" style="left: 14px; top: 172px; right: 40%; height: 14px"></span></span><b>{{g.title}}</b><span class="c">{{g.cap}}</span></button></div></sc-for>
+      </div>
+    </section>
+
+    <section id="download" class="wrap sec" aria-labelledby="dl-h">
+      <div class="sechead"><span class="eyebrow">Download</span><h2 id="dl-h" class="h2">Get version {{version}} <span class="accentword">"{{codename}}"</span></h2><p class="lead">Every release is named after a dim sum dish. Pick the one that fits.</p></div>
+      <div class="dlgrid">
+        <div class="dlmain">
+          <span class="detected"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Detected: {{platform}}</span>
+          <div style="display: flex; align-items: center; gap: 16px"><span class="pi2" style="width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: {{accent}}; color: {{onAccent}}"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z"></path></svg></span><span><span class="hd" style="display: block; font-size: 30px; font-weight: 700; letter-spacing: -.02em">{{mainTitle}}</span><span style="display: block; font-size: 15px; color: var(--muted)">{{mainSub}}</span></span></div>
+          <a class="pill" href="#" style="align-self: stretch"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"></path></svg>{{mainFile}}</a>
+          <div><div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 6px">SHA-256 from the release notes<button class="info" aria-label="About checksums" title="Compare this with the value your computer computes before you run the file."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01"></path></svg></button></div><div class="sha"><span>{{mainSha}}</span><button class="small" onClick="{{copySha}}" aria-label="Copy SHA-256"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg>{{shaBtn}}</button></div></div>
+        </div>
+        <div class="plist" role="list" aria-label="Other downloads"><sc-for list="{{others}}" as="o" hint-placeholder-count="5"><a role="listitem" class="prow" href="{{o.href}}"><span class="pi2" style="background: {{o.tint}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{o.icon}}"></path></svg></span><span style="min-width: 0"><span class="hd" style="display: block; font-weight: 700; font-size: 17px">{{o.title}}</span><span style="display: block; font-size: 13px; color: var(--muted)">{{o.sub}}</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></sc-for>
+          <a class="small" href="SiteDownloads.dc.html" style="align-self: flex-start; min-height: 44px">All downloads and checksums<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </div>
+      </div>
+      <p class="relline" role="status"><span class="dot" style="background: var(--ok)"></span>Latest release: version {{version}} "{{codename}}" (run {{run}}). Showing downloads for {{platform}}.</p>
+    </section>
+
+    <section id="compare" class="wrap sec" aria-labelledby="cmp-h">
+      <div class="sechead"><span class="eyebrow">Compared</span><h2 id="cmp-h" class="h2">Plain qBittorrent, <span class="accentword">plus</span></h2><p class="lead">Material qBittorrent is based on qBittorrent and keeps what makes it good. This is what it adds.</p></div>
+      <div class="cmp"><table>
+        <caption class="sr">Material qBittorrent compared with plain qBittorrent</caption>
+        <thead><tr><th scope="col">Feature</th><th scope="col" class="us">Material qBittorrent</th><th scope="col">qBittorrent</th></tr></thead>
+        <tbody><sc-for list="{{compare}}" as="c" hint-placeholder-count="7"><tr><th scope="row" style="font-weight: 600">{{c.f}}</th><td class="us"><span class="yes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>{{c.us}}</span></td><td class="{{c.themCls}}">{{c.them}}</td></tr></sc-for></tbody>
+      </table></div>
+      <p style="font-size: 13px; color: var(--muted); margin: 12px 4px 0">An independent project, not affiliated with the qBittorrent team.</p>
+    </section>
+
+    <section id="status" class="wrap sec" aria-labelledby="st-h">
+      <div class="sechead"><span class="eyebrow">Status</span><h2 id="st-h" class="h2">What is <span class="accentword">verified</span></h2><p class="lead">Honest status, so you know what to trust.</p></div>
+      <div class="status"><sc-for list="{{status}}" as="st" hint-placeholder-count="3"><article class="stcard" style="box-shadow: inset 0 0 0 1px var(--outline), inset 0 4px 0 {{st.tint}}"><span class="chip" style="align-self: flex-start; background: color-mix(in srgb, {{st.tint}} 20%, transparent)"><span class="dot" style="background: {{st.tint}}"></span>{{st.tag}}</span><h3 class="hd" style="margin: 0; font-size: 20px">{{st.title}}</h3><ul><sc-for list="{{st.items}}" as="i" hint-placeholder-count="4"><li>{{i.t}}</li></sc-for></ul></article></sc-for></div>
+    </section>
+
+    <section id="faq" class="wrap sec" aria-labelledby="faq-h" style="padding-bottom: 120px">
+      <div class="sechead"><span class="eyebrow">FAQ</span><h2 id="faq-h" class="h2">Questions</h2></div>
+      <div class="faqbar"><div class="field" style="flex: 1 1 320px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg><label class="sr" for="fq">Filter questions</label><input id="fq" value="{{fq}}" onChange="{{onFq}}" onKeyUp="{{onFq}}" placeholder="Filter questions (plain words or a regular expression)"><button class="info" aria-label="Build a regular expression" aria-keyshortcuts="Alt+R" title="Regex builder (Alt+R)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M4 12h6M4 17h8M17 4v8M13.5 6l7 4M13.5 10l7-4"></path></svg></button></div><span role="status" style="font-size: 14px; color: var(--muted)">{{faqCount}}</span></div>
+      <div class="faqs"><sc-for list="{{faq}}" as="f" hint-placeholder-count="7"><div class="faq {{f.cls}}"><h3><button class="q" aria-expanded="{{f.expanded}}" onClick="{{f.toggle}}"><span style="flex: 1">{{f.q}}</span><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: {{f.chev}}" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button></h3><sc-if value="{{f.open}}" hint-placeholder-val="{{ false }}"><div class="a">{{f.a}}</div></sc-if></div></sc-for></div>
+      <sc-if value="{{faqNone}}" hint-placeholder-val="{{ false }}"><div class="empty card" role="status"><b>No question matches "{{fq}}"</b><span>Try another word, or search everything with Ctrl+Shift+F.</span></div></sc-if>
+    </section>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <div class="fcols">
+        <div style="display: flex; flex-direction: column; gap: 14px">
+          <a class="brand" href="SiteHome2.dc.html"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Material qBittorrent</span></a>
+          <p style="margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted); max-width: 340px">Free and open source (GPL-2.0-or-later), based on qBittorrent. No account needed. An independent project, not affiliated with the qBittorrent team.</p>
+        </div>
+        <nav aria-label="Product"><h3>Product</h3><ul><li><a href="SiteFeature.dc.html">Download machines</a></li><li><a href="SiteHome2.dc.html#features">Features</a></li><li><a href="SiteDemoFrame.dc.html">Try the demo</a></li><li><a href="SiteDownloads.dc.html">Download</a></li><li><a href="SiteTools.dc.html">Tools in your browser</a></li></ul></nav>
+        <nav aria-label="Docs"><h3>Docs</h3><ul><li><a href="#">Documentation</a></li><li><a href="SiteChangelog.dc.html">Changelog</a></li><li><a href="SiteFeature2.dc.html">Share links</a></li><li><a href="#">Print / PDF edition</a></li><li><a href="#">Keyboard shortcuts</a></li></ul></nav>
+        <nav aria-label="Project"><h3>Project</h3><ul><li><a href="#">Source on GitHub</a></li><li><a href="#">Releases</a></li><li><a href="#">Roadmap</a></li><li><a href="#">Feature completeness</a></li><li><a href="#">Code of Conduct</a></li></ul></nav>
+      </div>
+      <div class="honest" role="note" style="margin-bottom: 24px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01"></path></svg><span><b>Not code-signed.</b> None of the installers are signed, so Windows SmartScreen may warn before you run one. Every release lists the SHA-256 of each file: compare it before you install.</span></div>
+      <div class="fbase"><span class="stamp"><span class="dot" style="background: var(--ok)"></span>Updated {{updated}} · version {{version}} "{{codename}}"</span><span>Documents version {{version}}</span><span style="flex: 1"></span><a href="#" style="text-decoration: underline; text-underline-offset: 4px">Print / PDF edition</a><a href="#" style="text-decoration: underline; text-underline-offset: 4px">License</a></div>
+    </div>
+  </footer>
+  <sc-if value="{{paletteOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="scrim" onClick="{{closeOv}}"></div>
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div style="padding: 14px 14px 8px"><div class="field" style="min-height: 56px; border-radius: 20px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><label class="sr" for="pq">Search pages, sections, settings and articles</label><input id="pq" value="{{q}}" onChange="{{onQ}}" onKeyUp="{{onQ}}" placeholder="Search pages, sections, settings and articles" style="font-size: 17px" role="combobox" aria-expanded="true" aria-controls="pres" aria-autocomplete="list"><button class="info" onClick="{{toggleRx}}" aria-label="Build a regular expression" aria-keyshortcuts="Alt+R" aria-expanded="{{rxOpen}}" title="Regex builder (Alt+R)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M4 12h6M4 17h8M17 4v8M13.5 6l7 4M13.5 10l7-4"></path></svg></button><kbd>Esc</kbd></div></div>
+      <sc-if value="{{rxOpen}}" hint-placeholder-val="{{ false }}"><div class="rxpop" role="group" aria-label="Regex builder">
+  <div style="display: flex; align-items: center; gap: 8px"><span class="hd" style="font-weight: 700; flex: 1">Regex builder</span><button class="info" onClick="{{toggleRx}}" aria-label="Close the regex builder"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+  <div class="rxkinds" role="radiogroup" aria-label="Pattern kind"><sc-for list="{{rxKinds}}" as="k" hint-placeholder-count="7"><button class="small {{k.cls}}" role="radio" aria-checked="{{k.on}}" onClick="{{k.pick}}">{{k.label}}</button></sc-for></div>
+  <label class="field"><span class="sr">Words</span><input value="{{rxWords}}" onChange="{{onRxWords}}" placeholder="Words, separated by spaces"></label>
+  <div class="rxout" aria-live="polite">{{rxExpr}}</div>
+  <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted)"><span style="flex: 1" role="status">{{rxCount}}</span><button class="small on" onClick="{{applyRx}}">Use this expression</button></div>
+</div></sc-if>
+      <div class="pres" id="pres" role="listbox" aria-label="Results">
+        <sc-if value="{{qBad}}" hint-placeholder-val="{{ false }}"><div class="empty" role="status"><b>That regular expression is not valid.</b><span>Fix the pattern, or open the regex builder to make one.</span></div></sc-if>
+        <sc-if value="{{qNone}}" hint-placeholder-val="{{ false }}"><div class="empty" role="status"><b>Nothing matches "{{q}}"</b><span>Try fewer words, or search the docs instead. Every page, section, setting and article is indexed.</span></div></sc-if>
+        <sc-for list="{{pgroups}}" as="g" hint-placeholder-count="3"><div role="group" aria-label="{{g.label}}"><div class="pgroup" aria-hidden="true">{{g.label}}</div>
+          <sc-for list="{{g.items}}" as="r" hint-placeholder-count="3"><div class="pitem {{r.cls}}" role="option" aria-selected="{{r.sel}}">
+            <span class="pi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span>
+            <a href="{{r.href}}" onClick="{{r.go}}" style="min-width: 0; display: block"><div class="pt">{{r.label}}</div><div class="ps">{{r.sub}}</div></a>
+            <span style="display: flex; align-items: center; gap: 8px">
+              <sc-if value="{{r.isSeg}}" hint-placeholder-val="{{ false }}"><span class="seg" role="radiogroup" aria-label="{{r.label}}"><sc-for list="{{r.opts}}" as="o" hint-placeholder-count="3"><button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></span></sc-if>
+              <sc-if value="{{r.isSwitch}}" hint-placeholder-val="{{ false }}"><span class="sw"><input type="checkbox" role="switch" aria-label="{{r.label}}" checked="{{r.on}}" onChange="{{r.toggle}}"><span class="track"><span class="knob"></span></span></span></sc-if>
+              <sc-if value="{{r.hasKind}}" hint-placeholder-val="{{ true }}"><span class="chip" style="color: var(--muted)">{{r.kind}}</span></sc-if>
+            </span>
+          </div></sc-for>
+        </div></sc-for>
+      </div>
+      <div class="pfoot"><span><kbd>Enter</kbd> jump and highlight</span><span><kbd>Up</kbd> <kbd>Down</kbd> move</span><span><kbd>Alt R</kbd> regex builder</span><span><kbd>Esc</kbd> close</span><span style="flex: 1"></span><span role="status">{{pcount}}</span></div>
+    </div>
+  </sc-if>
+  <sc-if value="{{a11yOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="pop" role="dialog" aria-label="Accessibility" style="right: 24px; top: 70px; width: 340px">
+      <h2>Accessibility</h2>
+      <div class="row"><label class="grow" for="a11y-size" style="font-weight: 600">Text size</label><b style="font-variant-numeric: tabular-nums">{{ts}}%</b></div>
+      <input type="range" id="a11y-size" min="85" max="200" step="5" value="{{ts}}" aria-valuetext="{{ts}} percent" onChange="{{onTs}}">
+      <div class="row"><span class="grow" id="a11y-hc-l">High contrast</span><span class="sw"><input type="checkbox" role="switch" aria-labelledby="a11y-hc-l" checked="{{hc}}" onChange="{{toggleHc}}"><span class="track"><span class="knob"></span></span></span></div>
+      <div class="row"><span class="grow" id="a11y-lt-l">Larger touch targets</span><span class="sw"><input type="checkbox" role="switch" aria-labelledby="a11y-lt-l" checked="{{lt}}" onChange="{{toggleLt}}"><span class="track"><span class="knob"></span></span></span></div>
+      <div style="font-weight: 600; margin: 8px 0 6px" id="a11y-m-l">Motion</div>
+      <div class="seg" role="group" aria-labelledby="a11y-m-l"><sc-for list="{{motionOpts}}" as="o" hint-placeholder-count="3"><button aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+      <div style="display: flex; gap: 8px; margin-top: 14px"><button class="small" onClick="{{resetA11y}}">Reset accessibility</button><span style="flex: 1"></span><button class="small" onClick="{{closeOv}}">Close</button></div>
+    </div>
+  </sc-if>
+  <sc-if value="{{langOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="pop" role="dialog" aria-label="Language" style="right: 72px; top: 70px; width: 300px">
+      <h2>Language</h2>
+      <div role="radiogroup" aria-label="Language" style="display: flex; flex-direction: column; gap: 4px"><sc-for list="{{langOpts}}" as="o" hint-placeholder-count="3"><button class="pitem {{o.cls}}" role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="grid-template-columns: minmax(0,1fr) auto"><span><span class="pt" style="display: block">{{o.label}}</span><span class="ps" style="display: block">{{o.sub}}</span></span><sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></sc-if></button></sc-for></div>
+      <p style="margin: 10px 4px 0; font-size: 12px; color: var(--muted); line-height: 1.5">The change applies at once. Commands, file names and code stay as they are.</p>
+    </div>
+  </sc-if>
+  <sc-if value="{{notifOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="pop" role="dialog" aria-label="Notifications" style="right: 24px; top: 70px; width: 380px">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px"><h2 style="margin: 0; flex: 1">Notifications</h2><button class="small" onClick="{{markRead}}">Mark all read</button><button class="small" onClick="{{clearNotif}}">Clear</button></div>
+      <div class="field" style="margin-bottom: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"></path></svg><label class="sr" for="nq">Search notifications</label><input id="nq" value="{{nq}}" onChange="{{onNq}}" onKeyUp="{{onNq}}" placeholder="Search notifications"><button class="info" onClick="{{toggleRx}}" aria-label="Build a regular expression" aria-keyshortcuts="Alt+R" aria-expanded="{{rxOpen}}" title="Regex builder (Alt+R)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M4 12h6M4 17h8M17 4v8M13.5 6l7 4M13.5 10l7-4"></path></svg></button></div>
+      <div role="log" aria-label="Notification list" style="display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow: auto"><sc-for list="{{notifs}}" as="n" hint-placeholder-count="3"><div class="notif {{n.cls}}"><span class="nicon" style="background: {{n.tint}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg></span><span><span style="display: block; font-weight: 600; font-size: 14px">{{n.title}}</span><span style="display: block; font-size: 13px; color: var(--muted); line-height: 1.45">{{n.body}}</span><span style="display: block; font-size: 12px; color: var(--muted); margin-top: 2px">{{n.when}}</span></span></div></sc-for></div>
+      <sc-if value="{{notifEmpty}}" hint-placeholder-val="{{ false }}"><div class="empty" role="status"><b>{{notifEmptyTitle}}</b><span>{{notifEmptyText}}</span></div></sc-if>
+    </div>
+  </sc-if>
+  <sc-if value="{{newTabOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="pop" role="dialog" aria-label="New tab catalogue" style="left: 50%; margin-left: -200px; top: 118px; width: 400px">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px"><h2 style="margin: 0; flex: 1">New tab catalogue</h2><button class="small" onClick="{{openAll}}">Open every tab</button></div>
+      <div role="list" aria-label="Closed pages" style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{closedTabs}}" as="c" hint-placeholder-count="2"><div role="listitem" class="pitem" style="grid-template-columns: 36px minmax(0,1fr) auto"><span class="pi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"></path></svg></span><span><span class="pt" style="display: block">{{c.label}}</span><span class="ps" style="display: block">Closed</span></span><button class="small" onClick="{{c.open}}" aria-label="Reopen {{c.label}}">Reopen</button></div></sc-for></div>
+      <sc-if value="{{noClosed}}" hint-placeholder-val="{{ false }}"><div class="empty" role="status"><b>Every tab is open</b><span>Close a tab with its X or Ctrl+W and it will wait here.</span></div></sc-if>
+    </div>
+  </sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"default","options":["default","phone-preview","palette-open","jump-highlight","context-menu","a11y-menu","notifications","new-tab-catalogue"]},"$preview":{"width":1440,"height":8000}}'>
+var SITE_PAGES = [
+  ['home', 'Home', 'SiteHome2.dc.html', '#7C5CFF'],
+  ['machines', 'Download machines', 'SiteFeature.dc.html', '#2FD38F'],
+  ['features', 'Features', 'SiteHome2.dc.html#features', '#3D7BFF'],
+  ['share', 'Share links', 'SiteFeature2.dc.html', '#00B3A4'],
+  ['vpn', 'NordVPN', '#', '#FF5470'],
+  ['speed', 'Smart speed limits', '#', '#FF8A3D'],
+  ['goals', 'Download goals', '#', '#2FD38F'],
+  ['tools', 'Tools', 'SiteTools.dc.html', '#3D7BFF'],
+  ['safety', 'Safety', '#', '#FF5470'],
+  ['startup', 'Start-up and fail safes', '#', '#A3A7B7'],
+  ['docs', 'Docs', '#', '#7C5CFF'],
+  ['changelog', 'Changelog', 'SiteChangelog.dc.html', '#FF8A3D'],
+  ['download', 'Download', 'SiteDownloads.dc.html', '#2FD38F'],
+  ['demo', 'Demo', 'SiteDemoFrame.dc.html', '#00B3A4']
+];
+var SITE_NAV = [['machines', 'Download machines'], ['features', 'Features'], ['docs', 'Docs'], ['changelog', 'Changelog'], ['tools', 'Tools'], ['demo', 'Demo']];
+var RX_KINDS = [
+  ['contains', 'Contains', function (w) { return w.map(rxEsc).join('.*'); }],
+  ['any', 'Any of the words', function (w) { return '(' + w.map(rxEsc).join('|') + ')'; }],
+  ['all', 'All of the words', function (w) { return w.map(function (x) { return '(?=.*' + rxEsc(x) + ')'; }).join('') + '.*'; }],
+  ['starts', 'Starts with', function (w) { return '^' + rxEsc(w.join(' ')); }],
+  ['ends', 'Ends with', function (w) { return rxEsc(w.join(' ')) + '$'; }],
+  ['word', 'Whole word', function (w) { return '\\b' + rxEsc(w.join(' ')) + '\\b'; }],
+  ['not', 'Does not contain', function (w) { return '^(?!.*(' + w.map(rxEsc).join('|') + ')).*'; }]
+];
+function rxEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function rxTest(q) {
+  if (!q) return { ok: true, re: null };
+  try { return { ok: true, re: new RegExp(q, 'i') }; } catch (e) { return { ok: false, re: null }; }
+}
+var CODE_NAMES = ['Har Gow', 'Siu Mai', 'Char Siu Bao', 'Cheung Fun', 'Lo Mai Gai', 'Fung Zao', 'Dan Tat', 'Ma Lai Go', 'Wu Gok', 'Chiu Chow Fun Gor', 'Lo Bak Go', 'Sin Zuk Gyun', 'Pai Gwat', 'Gai Baau Zai', 'Ngau Yuk Kau', 'Jin Deui', 'Zung Zi', 'Bo Lo Bao', 'Haam Seoi Gok', 'Daan Gaau Zai', 'Fu Pei Gyun', 'Tong Yun', 'Yau Tiu', 'Cha Siu Sou', 'Sek Mui Gaau'];
+var SITE_RUN = 26;
+var SITE_INDEX = [
+  ['Pages', 'Home', 'Download inside a throwaway machine', 'SiteHome2.dc.html', 'M3 11 12 4l9 7M5 10v10h14V10'],
+  ['Pages', 'Download machines', 'Every torrent in its own Ubuntu or Windows 11 machine', 'SiteFeature.dc.html', 'M3 4h18v12H3zM8 20h8M12 16v4'],
+  ['Pages', 'Download', 'Windows, Linux, appliance, Docker and the deployer', 'SiteDownloads.dc.html', 'M12 4v12m-5-5 5 5 5-5M5 20h14'],
+  ['Pages', 'Changelog', 'Release notes for every published build', 'SiteChangelog.dc.html', 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 8v4l3 2'],
+  ['Pages', 'Try the demo', 'Runs in your browser, nothing to install', 'SiteDemoFrame.dc.html', 'M8 5v14l11-7z'],
+  ['Pages', 'Tools', 'Base64, file converter, JSON types, colour picker', 'SiteTools.dc.html', 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z'],
+  ['Sections', 'How download machines work', 'Home · four steps', 'SiteHome2.dc.html#story', 'M5 12h14M13 6l6 6-6 6'],
+  ['Sections', 'Compared with plain qBittorrent', 'Home', 'SiteHome2.dc.html#compare', 'M5 12h14M13 6l6 6-6 6'],
+  ['Sections', 'Expiry and download limits', 'Share links', 'SiteFeature2.dc.html#limits', 'M5 12h14M13 6l6 6-6 6'],
+  ['Sections', 'Two ways to host it', 'Share links', 'SiteFeature2.dc.html#modes', 'M5 12h14M13 6l6 6-6 6'],
+  ['Sections', 'Checksums', 'Download', 'SiteDownloads.dc.html#sha', 'M5 12h14M13 6l6 6-6 6'],
+  ['Settings', 'Theme', 'Appearance', '#', 'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z', 'theme'],
+  ['Settings', 'Motion', 'Accessibility', '#', 'M4 12h4l3-7 4 14 3-7h2', 'motion'],
+  ['Settings', 'Language', 'English, Cantonese or both', '#', 'M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-9 4 9M14.5 18h5', 'lang'],
+  ['Settings', 'High contrast', 'Accessibility', '#', 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18', 'hc'],
+  ['Articles', 'Share links', 'Send a finished torrent with one link', 'SiteFeature2.dc.html', 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'],
+  ['Articles', 'NordVPN with a kill switch', 'Nothing gets out if the tunnel drops', '#', 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z'],
+  ['Articles', 'Smart speed limits', 'The lowest cap wins', '#', 'M12 20a8 8 0 1 1 8-8M12 12l4-3'],
+  ['Articles', 'Download goals', 'Stop at a percentage or a size', '#', 'M5 21V4M5 4h11l-2 4 2 4H5'],
+  ['Articles', 'Start-up and fail safes', 'Start with your computer, warn before quitting', '#', 'M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0'],
+  ['Articles', 'Safety features', 'Typed phrases, authenticator, unlock ladder', '#', 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3']
+];
+var SITE_NOTIFS = [
+  ['Latest release found', 'Version 0.1.0 "Siu Mai" (run 26). Download buttons now point at its files.', 'Just now', '#2FD38F', 'M5 12l5 5 9-10'],
+  ['Link copied', 'Link to "How download machines work" is on your clipboard.', '2 min ago', '#7C5CFF', 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1'],
+  ['Dim sum surprise', 'Har gow: shrimp dumplings in a thin, see-through wrapper.', '10 min ago', '#FF8A3D', 'M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z']
+];
+function siteState(extra) {
+  return Object.assign({ ov: undefined, q: '', rx: false, rxKind: 'any', rxWords: 'vpn speed', closed: [], ts: 100, hc: false, lt: false, mo: 'system', lang: 'en', nq: '', read: false, cleared: false, copied: false }, extra || {});
+}
+function siteColor(hex) {
+  var h = (hex || '#7C5CFF').replace('#', '');
+  var c = [0, 2, 4].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  var L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+}
+function siteChrome(self, cur, stageOv) {
+  var s = self.state;
+  var accent = self.props.accent ?? '#7C5CFF';
+  var dark = s.themeOverride ? s.themeOverride === 'Dark' : (self.props.dark ?? true);
+  var motionProp = self.props.motion ?? true;
+  var motion = motionProp && s.mo !== 'off';
+  var ov = s.ov !== undefined ? s.ov : (stageOv || null);
+  var set = function (p) { return function () { self.setState(p); }; };
+  var openOv = function (name) { return function () { self.setState({ ov: ov === name ? null : name }); }; };
+  var rx = rxTest(s.q);
+  var words = s.rxWords.trim().split(/\s+/).filter(Boolean);
+  var kind = RX_KINDS.find(function (k) { return k[0] === s.rxKind; }) || RX_KINDS[1];
+  var rxExpr = words.length ? kind[2](words) : '';
+  var rxRe = rxTest(rxExpr).re;
+  var rxHits = rxRe ? SITE_INDEX.filter(function (r) { return rxRe.test(r[1] + ' ' + r[2]); }).length : 0;
+  var setTheme = function (v) { return function () { self.setState({ themeOverride: v }); }; };
+  var hits = SITE_INDEX.filter(function (r) { return !rx.re || rx.re.test(r[1] + ' ' + r[2] + ' ' + r[0]); });
+  var groups = ['Pages', 'Sections', 'Settings', 'Articles'].map(function (g) {
+    var items = hits.filter(function (r) { return r[0] === g; });
+    return {
+      label: g,
+      items: items.map(function (r, i) {
+        var live = r[5] || '';
+        var opts = live === 'theme' ? [['Dark', dark], ['Light', !dark]] : live === 'lang' ? [['English', s.lang === 'en'], ['Cantonese', s.lang === 'yue'], ['Both', s.lang === 'both']] : [];
+        return {
+          label: r[1], sub: r[2], href: r[3], icon: r[4], kind: g === 'Sections' ? 'Jump' : g === 'Articles' ? 'Article' : g === 'Pages' ? 'Page' : '',
+          hasKind: !live, cls: (g === 'Sections' && i === 0 && !s.q) || (s.q && g === groups0(hits) && i === 0) ? 'sel' : '', sel: 'false',
+          isSeg: live === 'theme' || live === 'lang', isSwitch: live === 'motion' || live === 'hc',
+          on: live === 'motion' ? motion : live === 'hc' ? s.hc : false,
+          toggle: live === 'motion' ? set({ mo: motion ? 'off' : 'on' }) : set({ hc: !s.hc }),
+          opts: opts.map(function (o, k) { return { label: o[0], on: o[1] ? 'true' : 'false', pick: live === 'lang' ? set({ lang: ['en', 'yue', 'both'][k] }) : setTheme(o[0]) }; }),
+          go: set({ ov: null })
+        };
+      }).map(function (x) { x.sel = x.cls === 'sel' ? 'true' : 'false'; return x; })
+    };
+  }).filter(function (g) { return g.items.length; });
+  function groups0(h) { return h.length ? h[0][0] : ''; }
+  var nre = rxTest(s.nq).re;
+  var notifs = s.cleared ? [] : SITE_NOTIFS.filter(function (n) { return !nre || nre.test(n[0] + ' ' + n[1]); });
+  var closedIds = s.closed;
+  var tabs = SITE_PAGES.filter(function (p) { return closedIds.indexOf(p[0]) < 0; });
+  var langs = [['en', 'English', 'Plain English wording'], ['yue', 'Cantonese', 'Playful Hong Kong Cantonese'], ['both', 'Bilingual', 'Both, side by side']];
+  var unread = s.read || s.cleared ? 0 : 2;
+  return {
+    accent: accent,
+    onAccent: siteColor(accent),
+    motion: motion,
+    rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : '') + (s.hc ? ' hc' : '') + (s.lt ? ' lt' : ''),
+    zoom: String(s.ts / 100),
+    onKey: function (e) {
+      if (e.key === 'Escape') self.setState({ ov: null, rx: false });
+      else if (e.ctrlKey && e.shiftKey && (e.key === 'F' || e.key === 'f')) { e.preventDefault(); self.setState({ ov: 'palette' }); }
+      else if (e.altKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) { e.preventDefault(); self.setState({ ov: 'a11y' }); }
+      else if (e.altKey && !e.shiftKey && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); self.setState({ rx: !self.state.rx }); }
+    },
+    nav: SITE_NAV.map(function (n) { var p = SITE_PAGES.find(function (x) { return x[0] === n[0]; }); return { label: n[1], href: p[2], cls: cur === n[0] ? 'on' : '', cur: cur === n[0] ? 'page' : 'false' }; }),
+    tabs: tabs.map(function (p) { return { label: p[1], href: p[2], dot: p[3], cls: p[0] === cur ? 'on' : '', cur: p[0] === cur ? 'page' : 'false', close: function () { self.setState({ closed: self.state.closed.concat([p[0]]) }); } }; }),
+    closedTabs: SITE_PAGES.filter(function (p) { return closedIds.indexOf(p[0]) >= 0; }).map(function (p) { return { label: p[1], open: function () { self.setState({ closed: self.state.closed.filter(function (x) { return x !== p[0]; }) }); } }; }),
+    noClosed: closedIds.length === 0,
+    openAll: set({ closed: [] }),
+    openPalette: openOv('palette'), openA11y: openOv('a11y'), openLang: openOv('lang'), openNotif: openOv('notif'), openNewTab: openOv('newtab'),
+    closeOv: set({ ov: null, rx: false }),
+    paletteOpen: ov === 'palette', a11yOpen: ov === 'a11y', langOpen: ov === 'lang', notifOpen: ov === 'notif', newTabOpen: ov === 'newtab', menuOpen: ov === 'menu',
+    q: s.q, onQ: function (e) { self.setState({ q: e.target.value }); },
+    qBad: !rx.ok, qNone: rx.ok && hits.length === 0,
+    pgroups: rx.ok ? groups : [],
+    pcount: rx.ok ? hits.length + (hits.length === 1 ? ' result' : ' results') : 'Invalid pattern',
+    rxOpen: s.rx, toggleRx: set({ rx: !s.rx }),
+    rxKinds: RX_KINDS.map(function (k) { return { label: k[1], on: k[0] === s.rxKind ? 'true' : 'false', cls: k[0] === s.rxKind ? 'on' : '', pick: set({ rxKind: k[0] }) }; }),
+    rxWords: s.rxWords, onRxWords: function (e) { self.setState({ rxWords: e.target.value }); },
+    rxExpr: rxExpr || 'Type some words to build an expression',
+    rxCount: rxExpr ? rxHits + ' of ' + SITE_INDEX.length + ' index entries match' : 'No expression yet',
+    applyRx: function () { self.setState({ q: rxExpr, rx: false, ov: self.state.ov === 'notif' ? 'notif' : 'palette' }); },
+    ts: String(s.ts), onTs: function (e) { self.setState({ ts: +e.target.value }); },
+    hc: s.hc, toggleHc: set({ hc: !s.hc }), lt: s.lt, toggleLt: set({ lt: !s.lt }),
+    motionOpts: [['system', 'System'], ['on', 'On'], ['off', 'Off']].map(function (m) { return { label: m[1], on: s.mo === m[0] ? 'true' : 'false', pick: set({ mo: m[0] }) }; }),
+    resetA11y: set({ ts: 100, hc: false, lt: false, mo: 'system' }),
+    langLabel: 'Language: ' + langs.find(function (l) { return l[0] === s.lang; })[1],
+    langOpts: langs.map(function (l) { return { label: l[1], sub: l[2], on: s.lang === l[0], cls: s.lang === l[0] ? 'sel' : '', pick: set({ lang: l[0] }) }; }),
+    lang: s.lang,
+    unread: String(unread), hasUnread: unread > 0,
+    notifLabel: unread ? 'Notifications, ' + unread + ' new' : 'Notifications',
+    nq: s.nq, onNq: function (e) { self.setState({ nq: e.target.value }); },
+    notifs: notifs.map(function (n, i) { return { title: n[0], body: n[1], when: n[2], tint: n[3], icon: n[4], cls: i < unread ? 'unread' : '' }; }),
+    notifEmpty: notifs.length === 0,
+    notifEmptyTitle: s.cleared ? 'No notifications' : 'No notification matches your search.',
+    notifEmptyText: s.cleared ? 'Copied links, release lookups and dim sum surprises show up here.' : 'Try another word, or clear the search.',
+    markRead: set({ read: true }), clearNotif: set({ cleared: true }),
+    menuCopy: set({ copied: true, ov: null }),
+    menuCopyLabel: s.copied ? 'Link copied' : 'Copy link to section',
+    version: '0.1.0', codename: CODE_NAMES[SITE_RUN % CODE_NAMES.length], run: String(SITE_RUN),
+    updated: '28 Nov 2026'
+  };
+}
+
+var CHIPS_A = [
+  ['Magnet links everywhere', 'M6 3v8a6 6 0 0 0 12 0V3M6 7h4M14 7h4', '#7C5CFF'], ['RSS rules', 'M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14M6 18h.01', '#FF8A3D'], ['Search plugins', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4', '#3D7BFF'], ['Command palette', 'M4 6h16M4 12h10M4 18h6', '#00B3A4'], ['Regex builder on every search', 'M4 7h10M4 12h6M4 17h8M17 4v8M13.5 6l7 4M13.5 10l7-4', '#2FD38F'], ['Share limits', 'M12 20a8 8 0 1 1 8-8', '#FF5470'], ['Download queue', 'M4 6h16M4 12h16M4 18h10', '#7C5CFF'], ['Watched folder', 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', '#FF8A3D'], ['Torrent creator', 'M12 5v14M5 12h14', '#3D7BFF'], ['Tray icon', 'M4 16h16v4H4zM8 12l4-6 4 6', '#00B3A4'], ['Keep awake while downloading', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', '#2FD38F'], ['Guided tour', 'M3 11 12 4l9 7M5 10v10h14V10', '#FF5470']
+];
+var CHIPS_B = [
+  ['English, Cantonese or both', 'M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8', '#FF8A3D'], ['School mode', 'M3 9l9-5 9 5-9 5zM7 11v5c3 2 7 2 10 0v-5', '#3D7BFF'], ['Focus and Calm modes', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', '#7C5CFF'], ['Narrator', 'M4 10v4h4l5 4V6L8 10z', '#00B3A4'], ['Dim sum surprise', 'M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z', '#FF5470'], ['Text size up to 200%', 'M4 18 9 6l5 12M6 14h6M16 18l3-7 3 7', '#2FD38F'], ['High contrast', 'M12 3a9 9 0 1 0 0 18z', '#FF8A3D'], ['Authenticator', 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', '#3D7BFF'], ['Version history', 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5', '#7C5CFF'], ['Ollama, Minecraft, virtual disks', 'M4 4h16v6H4zM4 14h16v6H4z', '#00B3A4'], ['Add-ons with permissions', 'M12 5v14M5 12h14', '#FF5470'], ['No account needed', 'M5 12l5 5 9-10', '#2FD38F']
+];
+var STEPS = [
+  ['You add a torrent', 'A magnet link, a .torrent file, or a link from your browser. Nothing starts on your computer.'],
+  ['A machine is made for it', 'A fresh Ubuntu or Windows 11 machine, or your shared one. Ubuntu gets qbittorrent-nox, Windows 11 gets qBittorrent. With NordVPN on, it connects and turns on a kill switch before any torrent starts.'],
+  ['The torrent downloads inside', 'Progress, speed and peers show in Transfers like any other download. When it finishes, qBittorrent copies it into a shared outbox.'],
+  ['Only the files come out', 'The app moves them into the folder you chose. Names never overwrite yours. A disposable machine deletes itself; a kept machine waits for the next one.']
+];
+var CAPS = ['A magnet link arrives', 'An Ubuntu machine starts, NordVPN connects', 'Peers send pieces into the machine', 'Files land in your folder, the machine is deleted'];
+var FAQ = [
+  ['Is it free?', 'Yes. Material qBittorrent is free and open source under GPL-2.0-or-later, and it is based on qBittorrent.'],
+  ['Do I need an account?', 'No. The desktop app never asks you to sign up. Only the self-hosted web app has an owner account, created by whoever sets it up.'],
+  ['Why does Windows warn me before installing?', 'The installers are not code-signed, so Windows SmartScreen may warn before you run one. Every release lists the SHA-256 of each file; compare it before you install.'],
+  ['Do I need NordVPN?', 'No. It is optional in download machines and in the hosted web app. Without it, torrents use your normal connection.'],
+  ['Can I keep using the qBittorrent I already run?', 'Yes. Choose the qBittorrent Web API engine and the app drives your qBittorrent or qbittorrent-nox. That also turns on search plugins, recheck and adding trackers.'],
+  ['What has actually been tested?', 'Unit tests, the first-run screen, magnet hand-off, the hosted server, FTP and the deployer were checked in a Linux build sandbox. Windows and macOS binaries, real peer-to-peer downloads and the real NordVPN service have not been verified yet.'],
+  ['Does the demo download anything?', 'No. The demo runs in your browser with sample torrents and simulated machines. Nothing is downloaded or uploaded.']
+];
+function qrPath(seed) {
+  var n = 25, cells = [], h = 2166136261;
+  for (var i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+  var rnd = function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100) / 100; };
+  var finder = function (x, y) { for (var a = 0; a < 7; a++) for (var b = 0; b < 7; b++) { var edge = a === 0 || a === 6 || b === 0 || b === 6; var core = a >= 2 && a <= 4 && b >= 2 && b <= 4; if (edge || core) cells.push([x + a, y + b]); } };
+  var inF = function (x, y) { return (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9); };
+  finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+  for (var x = 0; x < n; x++) for (var y = 0; y < n; y++) { if (inF(x, y)) continue; if (rnd() < 0.48) cells.push([x, y]); }
+  return cells.map(function (c) { return 'M' + c[0] + ' ' + c[1] + 'h1v1h-1z'; }).join('');
+}
+var QR = qrPath('https://rapid-otter-plains-lamp.trycloudflare.com');
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = siteState({ step: 0, open: 0, fq: '', shaCopied: false, marq: false });
+  }
+  componentWillUnmount() { clearTimeout(this.t); clearTimeout(this.t2); }
+  renderVals() {
+    var stage = this.props.stage ?? 'default';
+    var stageOv = { 'palette-open': 'palette', 'a11y-menu': 'a11y', 'context-menu': 'menu', 'new-tab-catalogue': 'newtab', 'notifications': 'notif' }[stage] || null;
+    var c = siteChrome(this, 'home', stageOv);
+    if (stage === 'phone-preview') c.rootClass += ' phone';
+    var s = this.state;
+    var self = this;
+    var ua = '';
+    try { ua = navigator.userAgent || ''; } catch (e) {}
+    var platform = /Linux|X11/i.test(ua) && !/Android/i.test(ua) ? 'Linux' : 'Windows';
+    var lin = platform === 'Linux';
+    var h1 = s.lang === 'yue'
+      ? [['喺', ''], ['即棄機器', 'accentword'], ['入面下載，', ''], ['淨係留低啲檔案。', '']]
+      : [['Download', ''], ['inside', ''], ['a', ''], ['throwaway', 'accentword'], ['machine.', 'accentword'], ['Keep', ''], ['only', ''], ['the', ''], ['files.', '']];
+    var rx = rxTest(s.fq);
+    var faqs = FAQ.map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return !rx.re || rx.re.test(x.f[0] + ' ' + x.f[1]); });
+    var play = function () {
+      if (!c.motion) { self.setState({ step: (self.state.step + 1) % 4 }); return; }
+      var go = function (k) { self.setState({ step: k, playing: k < 3 }); if (k < 3) self.t = setTimeout(function () { go(k + 1); }, 2200); };
+      clearTimeout(self.t); go(0);
+    };
+    var chipList = function (arr) { return arr.concat(arr).map(function (x, i) { return { t: x[0], icon: x[1], tint: x[2], dup: i >= arr.length ? 'dup' : '', hide: i >= arr.length ? 'true' : 'false' }; }); };
+    var rows = [
+      ['ubuntu-24.04.1-desktop-amd64.iso', '12.4 MB/s', '72%', '9s', '#7C5CFF', 'M12 4v12m-5-5 5 5 5-5'],
+      ['Sintel (2010) 4K', 'In machine', '48%', '12s', '#FF8A3D', 'M3 4h18v12H3zM8 20h8M12 16v4'],
+      ['Tears of Steel (2012) 4K', 'Seeding', '100%', '0s', '#2FD38F', 'M12 20V8m-5 5 5-5 5 5'],
+      ['debian-12.8.0-amd64-netinst.iso', '3.1 MB/s', '31%', '14s', '#3D7BFF', 'M12 4v12m-5-5 5 5 5-5'],
+      ['Big Buck Bunny (2008) 1080p', 'Paused at 60%', '60%', '0s', '#A3A7B7', 'M5 21V4M5 4h11l-2 4 2 4H5']
+    ].map(function (r) { return { name: r[0], speed: r[1], p: r[2], t: r[3], tint: r[4], icon: r[5], live: r[3] === '0s' ? '' : 'live' }; });
+    return Object.assign(c, {
+      h1: h1.map(function (w) { return { t: w[0], cls: w[1] }; }),
+      h1Lang: s.lang === 'yue' ? 'zh-HK' : 'en',
+      both: s.lang === 'both',
+      lead: s.lang === 'yue' ? '每個種子都可以喺自己嘅 Ubuntu 或者 Windows 11 即棄機器入面跑。下載完，檔案就抄返去你揀嘅資料夾，部機自己刪走。' : 'Material qBittorrent can run every torrent inside its own Ubuntu or Windows 11 machine on Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. When a download finishes, its files are copied into your folder and the machine deletes itself.',
+      platform: platform,
+      rows: rows,
+      demoRows: rows.slice(0, 3),
+      mstages: [['Creating machine', '#A3A7B7'], ['Installing qBittorrent', '#3D7BFF'], ['Connecting NordVPN', '#00B3A4'], ['Downloading', '#7C5CFF'], ['Copying files out', '#2FD38F'], ['Machine deleted', '#FF8A3D']].map(function (m, i) { return { t: m[0], tint: m[1], cls: i === 4 ? 'still' : '' }; }),
+      qrPath: QR,
+      marqCls: s.marq ? 'paused' : '', marqPressed: s.marq ? 'true' : 'false', marqLabel: s.marq ? 'Play' : 'Pause', toggleMarq: function () { self.setState({ marq: !self.state.marq }); },
+      chipsA: chipList(CHIPS_A), chipsB: chipList(CHIPS_B),
+      storyCls: 's' + (s.step + 1),
+      storyAria: 'Diagram, step ' + (s.step + 1) + ' of 4: ' + CAPS[s.step],
+      stepN: String(s.step + 1), stepCap: CAPS[s.step],
+      play: play, playLabel: s.playing ? 'Playing' : 'Play the story',
+      steps: STEPS.map(function (x, i) { return { n: String(i + 1), title: x[0], text: x[1], cls: s.step === i ? 'on' : '', on: s.step === i ? 'true' : 'false', pick: function () { clearTimeout(self.t); self.setState({ step: i, playing: false }); } }; }),
+      jumpCls: stage === 'jump-highlight' || stage === 'context-menu' ? 'highlight' : '',
+      openMenu: function (e) { if (e && e.preventDefault) e.preventDefault(); self.setState({ ov: 'menu' }); },
+      gallery: [['The Machines tab', 'Every machine, its state and its downloads', '#2FD38F'], ['Magnet caught', 'A magnet link from your browser, ready to add', '#7C5CFF'], ['RSS rules', 'Must contain, must not contain, live match count', '#FF8A3D']].map(function (g) { return { title: g[0], cap: g[1], tint: g[2] }; }),
+      mainTitle: lin ? 'Linux AppImage' : 'Windows installer',
+      mainSub: lin ? 'Also a .deb for Ubuntu and Debian' : 'Windows 10 and 11 · installs with automatic updates',
+      mainFile: lin ? 'Material-qBittorrent-0.1.0.AppImage' : 'Material-qBittorrent-Setup-0.1.0.exe',
+      mainSha: '9f2c41e07b8d3a6c5e1f04b92d7a8c3e61f5b0d4a29c7e18b3f6d05a4c2e91b7',
+      shaBtn: s.shaCopied ? 'Copied' : 'Copy',
+      copySha: function () { try { navigator.clipboard && navigator.clipboard.writeText('9f2c41e07b8d3a6c5e1f04b92d7a8c3e61f5b0d4a29c7e18b3f6d05a4c2e91b7'); } catch (e) {} self.setState({ shaCopied: true }); clearTimeout(self.t2); self.t2 = setTimeout(function () { self.setState({ shaCopied: false }); }, 1800); },
+      others: [
+        lin ? ['Windows installer', 'Installs with automatic updates', 'M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z', c.accent] : ['Linux AppImage', 'Also a .deb on the releases page', 'M3 4h18v12H3zM7 9l2 2-2 2M12 13h4', '#FF8A3D'],
+        ['Windows portable', 'A single .exe, nothing to install', 'M7 3h10v18H7zM10 6h4', '#3D7BFF'],
+        ['Docker image', 'ghcr.io/ding-ding-projects/material-qbittorrent', 'M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM7 7h3v3H7zM11 7h3v3h-3z', '#00B3A4'],
+        ['Appliance image', '.qcow2 for VMs, .img.gz for disks', 'M7 3h10v6l2 2v10H5V11l2-2z', '#A3A7B7'],
+        ['Deployer', 'One-click deployment app', 'M5 12h14M13 6l6 6-6 6', '#FF8A3D']
+      ].map(function (o) { return { title: o[0], sub: o[1], icon: o[2], tint: o[3], href: 'SiteDownloads.dc.html' }; }),
+      compare: [
+        ['Each torrent in its own throwaway machine', 'Ubuntu or Windows 11, deleted after', 'No', 'no'],
+        ['Share a finished torrent as a link', 'Quick Tunnel or disposable Docker server', 'No', 'no'],
+        ['NordVPN sign-in and kill switch in the interface', 'Two kill switches, server rotation', 'Bind to a network interface by hand', 'no'],
+        ['Speed limits that react', 'Schedule, games, big torrents, Home Assistant, VPN', 'Alternative speed schedule', 'no'],
+        ['Stop at a percentage or a size', 'Download goals', 'No', 'no'],
+        ['Self-hosting', 'Web app, FTP harvest, appliance image, deployer', 'Web UI', 'no'],
+        ['RSS rules, search plugins, queueing, share limits', 'Yes', 'Yes', 'yes']
+      ].map(function (r) { return { f: r[0], us: r[1], them: r[2], themCls: r[3] === 'yes' ? 'yes' : 'no' }; }),
+      status: [
+        ['Verified', 'Checked in a Linux build sandbox', '#2FD38F', ['Unit tests', 'First-run screen and magnet hand-off', 'Hosted server: owner setup, sign-in, FTP, path traversal refused', 'Deployer against local Docker']],
+        ['Logic tested', 'Unit tests only, not driven in the real app', '#FF8A3D', ['Tools, Personal, Safety and System pages', 'Share links', 'Start-up and quit fail safes', 'Smart speed rules']],
+        ['Not verified', 'Not tried by the project yet', '#FF5470', ['Windows and macOS binaries', 'Real peer-to-peer downloads', 'The real NordVPN service and a real Quick Tunnel', 'Booting the appliance image']]
+      ].map(function (x) { return { tag: x[0], title: x[1], tint: x[2], items: x[3].map(function (t) { return { t: t }; }) }; }),
+      fq: s.fq, onFq: function (e) { self.setState({ fq: e.target.value }); },
+      faqCount: rx.ok ? faqs.length + ' of ' + FAQ.length + ' questions' : 'That regular expression is not valid.',
+      faqNone: rx.ok && faqs.length === 0,
+      faq: (rx.ok ? faqs : []).map(function (x) { var o = s.open === x.i; return { q: x.f[0], a: x.f[1], open: o, cls: o ? 'open' : '', expanded: o ? 'true' : 'false', chev: o ? 'rotate(180deg)' : 'none', toggle: function () { self.setState({ open: o ? -1 : x.i }); } }; })
+    });
+  }
+}
+
+</script>
+</body>
+</html>

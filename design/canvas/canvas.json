@@ -76,7 +76,7 @@
   },
   {
    "id": "site",
-   "name": "landing page: Material qBittorrent site"
+   "name": "landing site: Material qBittorrent site"
   },
   {
    "id": "uh-tools",
@@ -394,7 +394,7 @@
    "y": 0,
    "w": 1440,
    "h": 2600,
-   "title": "landing page home",
+   "title": "landing site home",
    "page": "site",
    "expand": "fill",
    "is_interactive": true
@@ -404,7 +404,7 @@
    "y": 0,
    "w": 1440,
    "h": 3200,
-   "title": "landing page feature article",
+   "title": "landing site feature article",
    "page": "site",
    "expand": "fill",
    "is_interactive": true
@@ -823,6 +823,76 @@
    "title": "Page tours",
    "page": "uh-startup",
    "is_interactive": true
+  },
+  "SiteHome2.dc.html": {
+   "x": 0,
+   "y": 3600,
+   "w": 1440,
+   "h": 8000,
+   "title": "landing site home v2: striking redesign",
+   "page": "site",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SiteFeature2.dc.html": {
+   "x": 1960,
+   "y": 3600,
+   "w": 1440,
+   "h": 4600,
+   "title": "landing site feature article v2: Share links",
+   "page": "site",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SiteDownloads.dc.html": {
+   "x": 3920,
+   "y": 3600,
+   "w": 1440,
+   "h": 3600,
+   "title": "landing site downloads page",
+   "page": "site",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SiteDemoFrame.dc.html": {
+   "x": 5880,
+   "y": 3600,
+   "w": 1440,
+   "h": 1100,
+   "title": "landing site demo frame around the app",
+   "page": "site",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SiteSettingsPanel.dc.html": {
+   "x": 0,
+   "y": 11720,
+   "w": 1440,
+   "h": 1300,
+   "title": "landing site settings panel",
+   "page": "site",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SiteChangelog.dc.html": {
+   "x": 1960,
+   "y": 11720,
+   "w": 1440,
+   "h": 2400,
+   "title": "landing site changelog",
+   "page": "site",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SiteTools.dc.html": {
+   "x": 3920,
+   "y": 11720,
+   "w": 1440,
+   "h": 1900,
+   "title": "landing site Tools page",
+   "page": "site",
+   "expand": "fill",
+   "is_interactive": true
   }
  },
  "order": [
@@ -903,7 +973,14 @@
   "StartupSettings.dc.html",
   "CrashRecovery.dc.html",
   "SetupWizard.dc.html",
-  "PageTours.dc.html"
+  "PageTours.dc.html",
+  "SiteHome2.dc.html",
+  "SiteFeature2.dc.html",
+  "SiteDownloads.dc.html",
+  "SiteDemoFrame.dc.html",
+  "SiteSettingsPanel.dc.html",
+  "SiteChangelog.dc.html",
+  "SiteTools.dc.html"
  ],
  "notes": {
   "t-front-door": {
@@ -1253,7 +1330,7 @@
   "t-site": {
    "x": 0,
    "y": -320,
-   "text": "landing page: Material qBittorrent site",
+   "text": "landing site: Material qBittorrent site",
    "kind": "title1",
    "maxW": 3800,
    "page": "site"
@@ -1288,7 +1365,7 @@
    "w": 360,
    "fill": "teal",
    "page": "site",
-   "text": "landing page home (PAGE, mobile-friendly). Flagship hero \"Download inside a throwaway machine. Keep only the files.\" with floating tiles and file drip, eight feature cards (machines first and wider), five download options (unsigned installer noted, Docker command with Copy), No account needed note, footer.\n\nTry: Copy the Docker command, the links to the article. Tweaks: accent, motion, dark.\n\nStands for: the public landing page for Material qBittorrent.\n\nUnbuilt / unverified: real download links, file sizes, image name, docs pages. Design only."
+   "text": "landing site home (PAGE, mobile-friendly). Flagship hero \"Download inside a throwaway machine. Keep only the files.\" with floating tiles and file drip, eight feature cards (machines first and wider), five download options (unsigned installer noted, Docker command with Copy), No account needed note, footer.\n\nTry: Copy the Docker command, the links to the article. Tweaks: accent, motion, dark.\n\nStands for: the public landing site for Material qBittorrent.\n\nUnbuilt / unverified: real download links, file sizes, image name, docs pages. Design only."
   },
   "n-site-feature": {
    "x": 3440,
@@ -1296,7 +1373,7 @@
    "w": 360,
    "fill": "orange",
    "page": "site",
-   "text": "landing page feature article (PAGE). Download machines: lede, five-step diagram that pops in, why, how it works, machine-maker table, NordVPN inside the machine, what gets copied out, FAQ accordions, calls to action. On-this-page menu stacks on phones.\n\nTry: FAQ items, table of contents. Tweaks: accent, motion, dark.\n\nStands for: the docs article on the landing page.\n\nUnbuilt / unverified: every claim about providers needs checking against the build; numbers are estimates. Design only."
+   "text": "landing site feature article (PAGE). Download machines: lede, five-step diagram that pops in, why, how it works, machine-maker table, NordVPN inside the machine, what gets copied out, FAQ accordions, calls to action. On-this-page menu stacks on phones.\n\nTry: FAQ items, table of contents. Tweaks: accent, motion, dark.\n\nStands for: the docs article on the landing site.\n\nUnbuilt / unverified: every claim about providers needs checking against the build; numbers are estimates. Design only."
   },
   "n-smartspeed": {
    "x": 3440,
@@ -1721,6 +1798,62 @@
    "text": "Guided tour on Transfers: highlight ring on the real element with the page dimmed around it, anchored coach card with Step N of M, step dots, Back / Skip this step / Next / Close. A missing target is skipped with \"Skipped, not on screen: Details.\" Resumed tours offer Start over; the end card says where to start again. The palette lists Take a tour and \"Tour: <page>\" for every page, and the offer card appears once after setup.\n\nStages: step | skipped-target | resumed | finished | commands | offer. Tweaks: accent, motion, dark, stage. Try: Next and Back through all six steps, Take a tour in the offer.\n\nOpen: ring and card positions are fixed for this layout, not measured. Design only.",
    "fill": "teal",
    "page": "uh-startup"
+  },
+  "n-site2-sitehome2": {
+   "x": 1480,
+   "y": 3600,
+   "w": 360,
+   "text": "landing site home v2 (PAGE, fluid, 1200 max container, phone-safe). Aurora mesh that drifts; huge Space Grotesk headline with gradient accent words; animated product shot built from real app pieces (Transfers rows with live bars, a download machine card cycling Creating machine > Installing qBittorrent > Connecting NordVPN > Downloading > Copying files out > Machine deleted, three files flying into the folder, a share link card popping in); two-row feature marquee; bento of 11 tiles with mini live illustrations (machines drip, QR scan, VPN server flip, speed cap drop, goal flag, palette swatches, held-button confirm, quit warning, hosted web app + FTP, appliance console, deployer steps); 4-step \"How download machines work\" story with a moving diagram and Play; demo band with framed window and big Try the demo; screenshot gallery; downloads with detected platform, version + dim sum code name, SHA-256 Copy; comparison table vs plain qBittorrent; honest Status card; FAQ accordion with regex filter; footer with not-code-signed note and Updated stamp. Site-wide title bar: Ctrl+Shift+F palette (live Theme/Motion/Language/High contrast controls, jump), Accessibility, Language (English/Cantonese/Bilingual, headline switches), Notifications, Settings, tabs of every page (close X, New tab catalogue, Open every tab).\n\nStages: default, phone-preview, palette-open, jump-highlight, context-menu, a11y-menu, notifications, new-tab-catalogue.\nTweaks: accent, motion, dark, stage.\nTry: close tabs then reopen them from +; type a regex in the palette (an invalid one shows the truthful error); story steps and Play; FAQ filter; Copy SHA.\n\nUnbuilt / unverified: SHA-256 values, run number and sizes are placeholders; QR is decorative, not scannable; demo URL /demo/app/ not built yet; example IP 192.168.1.20. Design only.",
+   "fill": "teal",
+   "page": "site"
+  },
+  "n-site2-sitefeature2": {
+   "x": 3440,
+   "y": 3600,
+   "w": 360,
+   "text": "landing site feature article template, Share links as the example (all copy from site/_layout.py). Big hero with breadcrumb, Updated stamp, Read aloud (narrator bar), Copy link, Print / PDF edition, Try it in the demo. Sticky table of contents with reading progress; section anchors with right-click context menu (Copy link to section C, Open in new tab T, Read aloud from here R, Lock this control K, Print Ctrl+P). Illustrated sections: four-step Share link dialog with the three links popping in; Quick Tunnel vs disposable Docker server flow diagrams with moving packets; interactive expiry chips + countdown ring + max downloads stepper with a live summary; privacy cards; demo callout; trouble cards; related articles; social link preview.\n\nStages: default, phone-preview, toc-jump, read-aloud, context-menu, palette-open.\nTweaks: accent, motion, dark, stage.\n\nUnbuilt / unverified: narrator voice, real link preview image, demo share flow. Design only.",
+   "fill": "orange",
+   "page": "site"
+  },
+  "n-site2-sitedownloads": {
+   "x": 5400,
+   "y": 3600,
+   "w": 360,
+   "text": "landing site downloads page. Release card that mirrors site/download.js states (looking up, found with version + dim sum code name + run, lookup failed with Try again). Six platform cards (Windows installer, Windows portable, Linux AppImage, Appliance, Docker image with docker pull Copy, Deployer); the detected platform gets the ring and the solid button. SHA-256 per card and a checksum table, with OS tabs for Get-FileHash / sha256sum / shasum. Not-code-signed note with the SmartScreen path. Appliance steps + console, Docker compose commands and ports 8080 / 2121 / 6881, deployer target picker (This PC / Docker host over SSH) with progress, build-from-source commands.\n\nStages: windows-detected, linux-detected, looking-up, lookup-failed, phone-preview.\nTweaks: accent, motion, dark, stage.\n\nUnbuilt / unverified: every SHA-256, file size and the docker image digest are placeholders; deployer file name assumed. Design only.",
+   "fill": "blue",
+   "page": "site"
+  },
+  "n-site2-sitedemoframe": {
+   "x": 7360,
+   "y": 3600,
+   "w": 360,
+   "text": "How /demo/ looks around the app. Sticky gradient banner \"Demo — runs in your browser.\" with Take the tour, Show setup, Reset demo, Back to the site. Under it the Transfers screen with sample rows (one in a download machine, one Paused at 60%, one seeding with a share link). Tour coach card with ring on the real tab, Step N of 6, Back / Skip this step / Next / close. Setup wizard step 1 of 3 (Download machines recommended, Built-in, qBittorrent Web API). Reset confirm and a Demo reset toast.\n\nStages: default, tour, setup, reset-confirm, reset-done, phone-preview.\nTweaks: accent, motion, dark, stage.\n\nUnbuilt / unverified: the demo itself, its sample data and its banner copy are proposals. Design only.",
+   "fill": "purple",
+   "page": "site"
+  },
+  "n-site2-sitesettingspanel": {
+   "x": 1480,
+   "y": 11720,
+   "w": 360,
+   "text": "Site Settings drawer over a dimmed page. Section rail plus searchable, regex-capable list with collapsible filters and a truthful empty state. Appearance (theme, accent swatches that recolour the page live, corner radius, density, logo picker + own image, appearance editor), Fun level Off/Light/Playful/Silly + dialog emoji, School mode + PIN, Focus / Calm + focus timer, Narrator (Read this page aloud, voice, speed), Dim sum surprise, Scheduled settings, Version history with Restore, Export / Import, Locks with Clear all locks typed-phrase confirm (clear locks) and the recovery line. Info buttons beside controls.\n\nStages: appearance, fun-and-focus, narrator, history, locks-recovery, empty-search, phone-preview.\nTweaks: accent, motion, dark, stage.\n\nUnbuilt / unverified: reuse of desktop/src/renderer/features modules in the static site. Design only.",
+   "fill": "yellow",
+   "page": "site"
+  },
+  "n-site2-sitechangelog": {
+   "x": 3440,
+   "y": 11720,
+   "w": 360,
+   "text": "Changelog rendered from each release's notes (same fields material_desktop.yaml writes: title with dim sum code name and run, tag, built-from SHA, not-code-signed line, asset bullets, workflow duration, desktop/src line count, assets and SHA-256 table). Timeline with a glowing latest dot; sticky filter bar with regex builder, asset-kind chips, Export as Markdown, live count; collapsible asset tables; truthful empty state.\n\nStages: default, filtered, no-match, phone-preview.\nTweaks: accent, motion, dark, stage.\n\nUnbuilt / unverified: runs 24-26, dates, SHAs, durations and sizes are placeholders. Design only.",
+   "fill": "green",
+   "page": "site"
+  },
+  "n-site2-sitetools": {
+   "x": 5400,
+   "y": 11720,
+   "w": 360,
+   "text": "Tools that run in the browser on the landing site. Base64 (encode/decode, URL-safe, working), Colour picker (real WCAG ratio and AA/AAA badges, HEX/RGB/HSL), JSON types (TypeScript, JSON Schema, Python from pasted JSON, with a truthful parse error), File converter (JSON to YAML/CSV/TSV preview). Find-a-tool field with regex and an empty state.\n\nStages: default, no-match, phone-preview.\nTweaks: accent, motion, dark, stage.\n\nUnbuilt / unverified: the real page should import desktop/src/renderer/features/tools/*-core.js; OKLCH and image conversion not shown here. Design only.",
+   "fill": "pink",
+   "page": "site"
   }
  },
  "designSystems": []
