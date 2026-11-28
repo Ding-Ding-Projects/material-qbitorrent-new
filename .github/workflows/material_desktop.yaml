@@ -167,8 +167,10 @@ jobs:
         run: |
           mkdir -p assets
           # Flatten the artifact folders. Two files with the same name would silently overwrite each other, so stop instead.
+          # GitHub turns spaces in asset names into dots, so use dots here too; the notes and the
+          # read-back then name the files exactly as GitHub serves them.
           find out -type f | while read -r f; do
-            b=$(basename "$f")
+            b=$(basename "$f" | tr ' ' '.')
             if [ -e "assets/$b" ]; then echo "Duplicate asset name: $b" >&2; exit 1; fi
             cp "$f" "assets/$b"
           done
