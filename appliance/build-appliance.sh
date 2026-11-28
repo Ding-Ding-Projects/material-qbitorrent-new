@@ -44,6 +44,8 @@ mkdir -p "$WORK/mqb"
 sed "s#\${MQB_IMAGE:-[^}]*}#$WEB_IMAGE#" "$REPO/compose.yaml" > "$WORK/mqb/compose.yaml"
 sed -e "s#\${MQB_IMAGE:-[^}]*}#$WEB_IMAGE#" -e "s#\${MQB_VPN_IMAGE:-[^}]*}#$VPN_IMAGE#" "$REPO/compose.vpn.yaml" > "$WORK/mqb/compose.vpn.yaml"
 
+# apt resolves dependencies of the bundled packages from its archive cache by bare file name, so point
+# that cache at the bundle; if apt still refuses, dpkg installs the complete downloaded set in one go.
 echo "==> Customising"
 virt-customize -a "$WORK/base.qcow2" \
   --no-network \
@@ -51,7 +53,7 @@ virt-customize -a "$WORK/base.qcow2" \
   --run-command 'growpart /dev/sda 1 || true; resize2fs /dev/sda1 || true' \
   --mkdir /opt/debs \
   --copy-in "$WORK/debs:/opt" \
-  --run-command 'DEBIAN_FRONTEND=noninteractive apt-get install -y --no-download /opt/debs/*.deb && rm -rf /opt/debs' \
+  --run-command 'cd /opt/debs && export DEBIAN_FRONTEND=noninteractive && { apt-get install -y --no-download -o Dir::Cache::archives=/opt/debs/ /opt/debs/*.deb || dpkg -i /opt/debs/*.deb; } && docker --version && rm -rf /opt/debs' \
   --mkdir /opt/material-qbittorrent/downloads \
   --copy-in "$WORK/mqb/compose.yaml:/opt/material-qbittorrent" \
   --copy-in "$WORK/mqb/compose.vpn.yaml:/opt/material-qbittorrent" \
