@@ -7,8 +7,19 @@
 <meta name="description" content="Run every torrent inside its own disposable Ubuntu or Windows machine and keep only the files.">
 <meta property="og:title" content="Material qBittorrent: download inside a throwaway machine">
 <meta property="og:description" content="Run every torrent inside its own disposable Ubuntu or Windows machine and keep only the files.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Material qBittorrent">
+<meta property="og:url" content="https://ding-ding-projects.github.io/material-qbitorrent-new/">
 <meta property="og:image" content="https://ding-ding-projects.github.io/material-qbitorrent-new/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Material qBittorrent: download inside a throwaway machine and keep only the files">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Material qBittorrent: download inside a throwaway machine">
+<meta name="twitter:description" content="Run every torrent inside its own disposable Ubuntu or Windows machine and keep only the files.">
+<meta name="twitter:image" content="https://ding-ding-projects.github.io/material-qbitorrent-new/og.png">
+<meta name="theme-color" content="#0E0F14">
+<link rel="canonical" href="https://ding-ding-projects.github.io/material-qbitorrent-new/">
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="app.css">
@@ -17,28 +28,31 @@
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
-<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a><a href="index.html" aria-current="page">Home</a><a href="machines.html">Download machines</a><a href="features.html">Features</a><a href="docs.html">Docs</a><a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases">Download</a></nav>
+<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a><a href="index.html" aria-current="page">Home</a><a href="machines.html">Download machines</a><a href="features.html">Features</a><a href="docs.html">Docs</a><a href="index.html#download">Download</a></nav>
 <main>
 <section class="hero">
 <div><span class="state seeding">New · Download machines</span>
 <h1>Download inside a throwaway machine. Keep only the files.</h1>
 <p>Material qBittorrent can run every torrent inside its own Ubuntu or Windows 11 machine on Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. When a download finishes, its files are copied into your folder and the machine deletes itself. Machines are set up for you, NordVPN included if you want it.</p>
-<div class="acts"><a class="btn primary" href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases/latest">Download for Windows</a><a class="btn" href="machines.html">How download machines work</a></div></div>
+<div class="acts"><a class="btn primary" href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases" data-asset="auto">Download the app</a><a class="btn" href="machines.html">How download machines work</a></div></div>
 <div class="stage" aria-hidden="true"><span class="vm a">Ubuntu</span><span class="vm b">Windows 11</span><span class="vm c">Ubuntu</span><span class="drop"></span><span class="folder">Your folder</span></div>
 </section>
 <section><h2>Everything you expect, redesigned</h2><p style="color:var(--muted)">A Material Expressive interface with motion that respects reduced motion, and no account needed.</p>
-<div class="features"><a class="feature" href="machines.html"><span class="state downloading">Download</span><h3>Download machines</h3><p>Every torrent runs inside its own throwaway Ubuntu or Windows 11 machine. Only finished files reach your computer.</p></a><a class="feature" href="features.html#magnets"><span class="state downloading">Magnet</span><h3>Magnet links everywhere</h3><p>Click a magnet link in your browser and it opens here with a live preview. Paste hashes, links to .torrent files, or drop files.</p></a><a class="feature" href="features.html#rss"><span class="state downloading">RSS</span><h3>RSS and search</h3><p>Follow feeds, let rules download new items, and search with qBittorrent plugins.</p></a><a class="feature" href="features.html#automation"><span class="state downloading">Automation</span><h3>Automation</h3><p>Share limits, a download queue, slower speeds on a schedule, and a watched folder.</p></a><a class="feature" href="features.html#hosted"><span class="state downloading">Self-hosted</span><h3>Self-hosted web app</h3><p>Run it in Docker on your network with an owner account, and harvest finished files over FTP.</p></a><a class="feature" href="features.html#vpn"><span class="state downloading">NordVPN</span><h3>NordVPN with a kill switch</h3><p>Torrent traffic goes through NordVPN. If the tunnel drops, the kill switch holds and torrents pause.</p></a><a class="feature" href="features.html#appliance"><span class="state downloading">Appliance</span><h3>Appliance image</h3><p>A bootable image for a spare PC or a VM that starts everything by itself.</p></a><a class="feature" href="features.html#deployer"><span class="state downloading">One-click</span><h3>One-click deployer</h3><p>Deploys to this PC or a Docker host over SSH, with the source of its release bundled inside.</p></a></div></section>
+<div class="features"><a class="feature" href="machines.html"><span class="state downloading">Download</span><h3>Download machines</h3><p>Every torrent runs inside its own throwaway Ubuntu or Windows 11 machine. Only finished files reach your computer.</p></a><a class="feature" href="share-links.html"><span class="state downloading">Share</span><h3>Share links</h3><p>Send a finished torrent to a friend with a link that works from anywhere, through a free Cloudflare Quick Tunnel or a disposable Docker server.</p></a><a class="feature" href="smart-speed-limits.html"><span class="state downloading">Smart</span><h3>Smart speed limits</h3><p>Slow down on a schedule, while a game is open, while a big torrent runs, or from Home Assistant. The lowest cap wins.</p></a><a class="feature" href="download-goals.html"><span class="state downloading">Download</span><h3>Download goals</h3><p>Stop a torrent at a percentage or a size and keep what you have.</p></a><a class="feature" href="tools.html"><span class="state downloading">Tools</span><h3>Tools</h3><p>Base64, file converter, type generator, colour picker, editor hand-off and more, all on your computer.</p></a><a class="feature" href="safety.html"><span class="state downloading">Safety</span><h3>Safety features</h3><p>Typed-phrase confirmations, an authenticator, an unlock ladder, version history and a recovery desk.</p></a><a class="feature" href="startup-fail-safes.html"><span class="state downloading">Start-up</span><h3>Start-up and fail safes</h3><p>Start with your computer, start minimized, and get a warning before quitting while work is running.</p></a><a class="feature" href="features.html#magnets"><span class="state downloading">Magnet</span><h3>Magnet links everywhere</h3><p>Click a magnet link in your browser and it opens here with a live preview. Paste hashes, links to .torrent files, or drop files.</p></a><a class="feature" href="features.html#rss"><span class="state downloading">RSS</span><h3>RSS and search</h3><p>Follow feeds, let rules download new items, and search with qBittorrent plugins.</p></a><a class="feature" href="features.html#automation"><span class="state downloading">Automation</span><h3>Automation</h3><p>Share limits, a download queue, slower speeds on a schedule, and a watched folder.</p></a><a class="feature" href="features.html#hosted"><span class="state downloading">Self-hosted</span><h3>Self-hosted web app</h3><p>Run it in Docker on your network with an owner account, and harvest finished files over FTP.</p></a><a class="feature" href="nordvpn.html"><span class="state downloading">NordVPN</span><h3>NordVPN with a kill switch</h3><p>Torrent traffic goes through NordVPN. If the tunnel drops, the kill switch holds and torrents pause.</p></a><a class="feature" href="features.html#appliance"><span class="state downloading">Appliance</span><h3>Appliance image</h3><p>A bootable image for a spare PC or a VM that starts everything by itself.</p></a><a class="feature" href="features.html#deployer"><span class="state downloading">One-click</span><h3>One-click deployer</h3><p>Deploys to this PC or a Docker host over SSH, with the source of its release bundled inside.</p></a></div></section>
 <section id="download"><h2>Download</h2>
 <div class="downloads">
-<a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases/latest">Windows installer<small>Installs with automatic updates</small></a>
-<a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases/latest">Windows portable<small>A single .exe, nothing to install</small></a>
-<a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases/latest">Linux<small>AppImage and .deb</small></a>
+<a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases" data-asset="windows-installer">Windows installer<small>Installs with automatic updates</small></a>
+<a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases" data-asset="windows-portable">Windows portable<small>A single .exe, nothing to install</small></a>
+<a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases" data-asset="linux">Linux AppImage<small>Also a .deb on the releases page</small></a>
 <a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/pkgs/container/material-qbittorrent">Docker image<small>ghcr.io/ding-ding-projects/material-qbittorrent</small></a>
-<a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases/latest">Appliance image<small>.qcow2 for VMs, .img.gz for disks</small></a>
-<a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases/latest">Deployer<small>One-click deployment app</small></a>
-</div></section>
+<a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases" data-asset="appliance">Appliance image<small>.qcow2 for VMs, .img.gz for disks</small></a>
+<a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases" data-asset="deployer">Deployer<small>One-click deployment app</small></a>
+</div>
+<p class="release-line" data-release-line role="status">Every button opens the releases page until the latest release has been looked up.</p>
+<p class="release-line">The installers are not code-signed, so Windows SmartScreen may warn before you run one. Each release lists the SHA-256 of every file.</p></section>
 <section><h2>No account needed</h2><p style="color:var(--muted);max-width:760px">The desktop app never asks you to sign up. Only the self-hosted web app has an owner account, created by whoever sets it up.</p></section>
 </main>
-<footer class="site">Material qBittorrent is free and open source (GPL-2.0-or-later), based on qBittorrent. No account needed. · <a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new" style="color:inherit">Source</a></footer>
+<footer class="site">Material qBittorrent is free and open source (GPL-2.0-or-later), based on qBittorrent. No account needed. · <a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new" style="color:inherit">Source</a> · <span class="docver">Documents version 0.1.0</span></footer>
+<script src="download.js" defer></script>
 </body>
 </html>

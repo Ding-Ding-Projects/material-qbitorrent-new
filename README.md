@@ -1,8 +1,39 @@
 # Material qBittorrent
 
-A modern take on qBittorrent with a Material Expressive interface.
+A modern take on qBittorrent with a Material Expressive interface. Free and open source (GPL-2.0-or-later), no account needed.
 
-**Flagship: download machines.** Every torrent can run inside its own throwaway Ubuntu or Windows 11 machine, or share one machine you keep. Machines can run on Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. Your computer only ever receives the finished files, which are copied into the download folder you chose. Machines are created fully automatically: the tools they need are installed for you, and NordVPN with its kill switch is optional. Open the **Machines** tab in the desktop app.
+Website and documentation: <https://ding-ding-projects.github.io/material-qbitorrent-new/> · [Releases](https://github.com/Ding-Ding-Projects/material-qbitorrent-new/releases) · [Roadmap](ROADMAP.md) · [Feature completeness](COMPLETENESS.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
+
+**Flagship: download machines.** Every torrent can run inside its own throwaway Ubuntu or Windows 11 machine, or share one machine you keep. Machines can run on Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. Your computer only ever receives the finished files, which are copied into the download folder you chose. Machines are created automatically: the tools they need are installed for you, and NordVPN with its kill switch is optional.
+
+## Build and run from source
+
+One command on a fresh machine. If Node.js 22 or newer is missing, a pinned portable copy is downloaded into `.tools` and checked against the checksums published by nodejs.org. Nothing is installed system-wide.
+
+| System | Command |
+| --- | --- |
+| Windows | `.\build.bat --run` |
+| Linux | `./scripts/build.sh --run` |
+| macOS | `./scripts/build.sh --run` |
+
+Add `/s`, `--silent` or `SILENT=1` for quiet output with no prompts. `build-installer.bat` builds the Windows installer and portable `.exe` and prints the SHA-256 of each file. `./scripts/build.sh --installer` builds the AppImage and .deb on Linux or the .dmg on macOS and prints their SHA-256 values.
+
+Installers are not code-signed. Windows SmartScreen may warn before you run one. Every release lists the SHA-256 of each file.
+
+## Features
+
+- **Download machines.** One throwaway Ubuntu or Windows 11 machine per torrent, or one shared machine. Only finished files come out.
+- **Share links.** Share a finished torrent with a link. The app serves it through a free Cloudflare Quick Tunnel, or through a disposable Docker server made of two labelled containers that are removed when the share ends. Links can expire after 1 hour to 7 days, or after a set number of downloads.
+- **NordVPN with a kill switch.** In the hosted web app and inside download machines. One kill switch blocks traffic outside the tunnel, and one pauses every torrent while the VPN is down. The server can change on a schedule.
+- **Smart speed limits.** Rules cap speed on a schedule, while a big torrent runs, while a game or app is open, from Home Assistant, or depending on NordVPN. The lowest active cap wins.
+- **Download goals.** Stop a torrent at a percentage or a size, keep what you have, and finish later.
+- **Tools.** Base64, a file converter (JSON, YAML, CSV, TSV, images), a type generator, a colour picker with contrast checks, VS Code hand-off, local AI models with Ollama, Minecraft servers, virtual disks on Windows, add-ons and scheduled settings.
+- **Personal.** English, playful Cantonese or both, friendlier wording, school mode, focus and calm modes, a narrator, and a dim sum surprise.
+- **Safety.** Typed-phrase and held-button confirmation for destructive actions, a built-in authenticator with QR pairing, an unlock ladder, element locks (a convenience, not security), version history of settings, and a local recovery desk.
+- **Start-up modes.** Start with your computer, normal or minimized to the tray.
+- **Quit fail safes.** A warning that lists what a quit would interrupt, a limit on automatic window reloads after crashes, and a prompt when the window stops responding. Downloads keep running through window problems.
+- **Everything you expect from a torrent client.** Magnet links everywhere, RSS feeds with rules, search plugins, queueing, share limits, a watched folder, and a command palette on Ctrl+Shift+F.
+- **Self-hosting.** The same interface in Docker with an owner account, an FTP server to collect finished files, an appliance image, and a one-click deployer.
 
 It comes in four forms:
 
@@ -13,15 +44,27 @@ It comes in four forms:
 | **Behind NordVPN** | The Docker web app with an official NordVPN client, kill switch and full VPN settings in the web UI | `host.bat --vpn`, or `docker compose -f compose.vpn.yaml up -d` |
 | **Appliance image** | A bootable image (VM or spare PC) that starts the web app, FTP and NordVPN by itself | release asset, or `appliance/build-appliance.sh` |
 
-A **deployer app** (`deployer/`) deploys the web app in one click to this PC or a remote Docker host. It carries the exact source of the commit it was built from.
+A **deployer app** (`deployer/`) deploys the web app in one click to this PC or a remote Docker host. It carries the exact source of the commit it was built from. Nothing needs an env file: sign-in, FTP and VPN are set up in the interface, and the first account created on a hosted server becomes its owner.
 
-Magnet links work everywhere. The desktop app registers as your browser's `magnet:` handler. You can also paste a magnet link or info hash into any form, and the preview shows it as you type. You can drop `.torrent` files on the window.
+More detail: [desktop/README.md](desktop/README.md) · design canvas: [design/](design/)
 
-Nothing needs an env file. Sign-in, FTP and VPN are all set up in the interface. The first account created on a hosted server becomes its owner.
+## What is verified
 
-More detail: [desktop/README.md](desktop/README.md) · design canvas: [design/](design/) · plan: [ROADMAP.md](ROADMAP.md)
+Honest status, so you know what to trust:
 
----
+- **Verified in a Linux build sandbox:** the unit tests (`cd desktop && npm test`), the first-run screen and magnet hand-off in the desktop app under a virtual display, the hosted server (owner setup, sign-in, adding a magnet, FTP login and download, path traversal refused), the deployer against local Docker, and the VPN settings against a stand-in for the NordVPN command line.
+- **Logic tested, but not driven through the real app:** the Tools, Personal, Safety and System pages, share links, start-up and quit fail safes, and smart speed rules. They have unit tests for their logic only.
+- **Not verified:** Windows and macOS binaries and the build scripts on a clean machine, real peer-to-peer downloads, the real NordVPN service, a real Cloudflare Quick Tunnel and Docker share, booting the appliance image, and the new release workflow on GitHub.
+- **Not code-signed:** none of the installers are signed.
+
+See [COMPLETENESS.md](COMPLETENESS.md) for the row-by-row list and [HANDOFF.md](HANDOFF.md) for details.
+
+## License
+
+Material qBittorrent is based on qBittorrent and, like it, is licensed under the GNU General Public License, version 2 or (at your option) any later version. The license texts are in [COPYING](COPYING), [COPYING.GPLv2](COPYING.GPLv2) and [COPYING.GPLv3](COPYING.GPLv3). Some qBittorrent components carry their own exceptions, described in COPYING.
+
+<details>
+<summary>Upstream qBittorrent README</summary>
 
 # qBittorrent - A BitTorrent client in Qt
 
@@ -82,3 +125,5 @@ Official IRC channel:
 -----------------------------------------------------
 
 sledgehammer999 \<<sledgehammer999@qbittorrent.org>\>
+
+</details>

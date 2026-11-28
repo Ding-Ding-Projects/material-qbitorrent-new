@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart speed limits · Material qBittorrent</title>
+<meta name="description" content="Cap download and upload speed automatically, based on the time, what you are doing, or your smart home.">
+<meta property="og:title" content="Smart speed limits · Material qBittorrent">
+<meta property="og:description" content="Cap download and upload speed automatically, based on the time, what you are doing, or your smart home.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Material qBittorrent">
+<meta property="og:url" content="https://ding-ding-projects.github.io/material-qbitorrent-new/smart-speed-limits.html">
+<meta property="og:image" content="https://ding-ding-projects.github.io/material-qbitorrent-new/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Material qBittorrent: download inside a throwaway machine and keep only the files">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Smart speed limits · Material qBittorrent">
+<meta name="twitter:description" content="Cap download and upload speed automatically, based on the time, what you are doing, or your smart home.">
+<meta name="twitter:image" content="https://ding-ding-projects.github.io/material-qbitorrent-new/og.png">
+<meta name="theme-color" content="#0E0F14">
+<link rel="canonical" href="https://ding-ding-projects.github.io/material-qbitorrent-new/smart-speed-limits.html">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="site.css">
+<script>document.documentElement.classList.toggle('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches)</script>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a><a href="index.html">Home</a><a href="machines.html">Download machines</a><a href="features.html">Features</a><a href="docs.html">Docs</a><a href="index.html#download">Download</a></nav>
+<main>
+<article class="doc"><span class="state seeding">Feature</span><h1>Smart speed limits</h1><p class="lede">Smart speed limits are rules in Settings. Each rule has a download cap and an upload cap, and a condition that decides when it applies.</p><h2 id="rules">Kinds of rule</h2><ul><li><b>On a schedule</b>: between two times on the days you choose.</li><li><b>While a big torrent downloads</b>: when a download of a size you set or more is running.</li><li><b>While a game or app is open</b>: any Steam game, or apps you list by name.</li><li><b>From Home Assistant</b>: when an entity, such as a person or a helper, is or is not a value you choose.</li><li><b>When NordVPN is on or off.</b></li></ul><h2 id="lowest">Several rules at once</h2><p>Every active rule caps speed and the lowest cap wins. The rule list marks the rules that are active right now, and a line above it names them. A cap of 0 means no cap for that direction. The plain alternative speed limits and weekly scheduler still work next to these rules.</p><h2 id="ha">Connecting Home Assistant</h2><p>Enter your Home Assistant address and a long-lived access token from your Home Assistant profile. The token is stored encrypted. Without a connection, the other rule types keep working.</p><h2 id="trouble">If a rule does not apply</h2><ul><li>Check the days and times of a schedule rule. Times use your computer's clock.</li><li>For app rules, the name must match the running program.</li><li>If Home Assistant is unreachable the rule is treated as not active, so your speed is not capped by a stale reading.</li></ul><h2>Suggested articles</h2><ul class="related"><li><a href="download-goals.html">Download goals</a></li><li><a href="nordvpn.html">NordVPN with a kill switch</a></li><li><a href="startup-fail-safes.html">Start-up and fail safes</a></li></ul></article>
+</main>
+<footer class="site">Material qBittorrent is free and open source (GPL-2.0-or-later), based on qBittorrent. No account needed. · <a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new" style="color:inherit">Source</a> · <span class="docver">Documents version 0.1.0</span></footer>
+
+</body>
+</html>

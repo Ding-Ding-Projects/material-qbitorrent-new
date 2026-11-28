@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NordVPN with a kill switch · Material qBittorrent</title>
+<meta name="description" content="Route torrent traffic through NordVPN, and make sure nothing leaks if the tunnel drops.">
+<meta property="og:title" content="NordVPN with a kill switch · Material qBittorrent">
+<meta property="og:description" content="Route torrent traffic through NordVPN, and make sure nothing leaks if the tunnel drops.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Material qBittorrent">
+<meta property="og:url" content="https://ding-ding-projects.github.io/material-qbitorrent-new/nordvpn.html">
+<meta property="og:image" content="https://ding-ding-projects.github.io/material-qbitorrent-new/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Material qBittorrent: download inside a throwaway machine and keep only the files">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NordVPN with a kill switch · Material qBittorrent">
+<meta name="twitter:description" content="Route torrent traffic through NordVPN, and make sure nothing leaks if the tunnel drops.">
+<meta name="twitter:image" content="https://ding-ding-projects.github.io/material-qbitorrent-new/og.png">
+<meta name="theme-color" content="#0E0F14">
+<link rel="canonical" href="https://ding-ding-projects.github.io/material-qbitorrent-new/nordvpn.html">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="site.css">
+<script>document.documentElement.classList.toggle('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches)</script>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<nav class="nav" aria-label="Site"><a class="brand" href="index.html"><img src="icon.png" alt="">Material qBittorrent</a><a href="index.html">Home</a><a href="machines.html">Download machines</a><a href="features.html">Features</a><a href="docs.html">Docs</a><a href="index.html#download">Download</a></nav>
+<main>
+<article class="doc"><span class="state seeding">Feature</span><h1>NordVPN with a kill switch</h1><p class="lede">Material qBittorrent can send torrent traffic through NordVPN in two places: the hosted web app, and your download machines.</p><h2 id="hosted">Hosted web app</h2><p>Run the web app with <code>docker compose -f compose.vpn.yaml up -d</code> (or <code>host.bat --vpn</code> on Windows). The torrent engine then runs behind an official NordVPN client. Sign in from the web interface, pick a country and a server group, and choose your kill switches.</p><h2 id="killswitch">Two kill switches</h2><ul><li><b>NordVPN's own kill switch</b> blocks traffic outside the tunnel.</li><li><b>The app kill switch</b> pauses every torrent while the VPN is down and shows a banner, so nothing is trying to reconnect over your normal connection.</li></ul><h2 id="rotation">Change server on a schedule</h2><p>You can switch to a new server every N gigabytes or every N minutes. The same controls appear on the hosted VPN card and on the download machines NordVPN card.</p><h2 id="machines">In download machines</h2><p>Ubuntu machines install the NordVPN app, sign in with your access token and turn on its kill switch. Windows machines use OpenVPN with your NordVPN service credentials and a firewall kill switch that only allows the tunnel and your local network. The credentials are stored encrypted on your computer and sent only into your own machines.</p><h2 id="verified">What has and has not been checked</h2><p>The VPN settings pages and the control agent were exercised against a stand-in for the NordVPN command line. The real NordVPN service has not been tested by the project yet. Treat the kill switch as a safety net, and check your address on a test torrent before relying on it.</p><h2>Suggested articles</h2><ul class="related"><li><a href="machines.html">Download machines</a></li><li><a href="smart-speed-limits.html">Smart speed limits</a></li><li><a href="startup-fail-safes.html">Start-up and fail safes</a></li></ul></article>
+</main>
+<footer class="site">Material qBittorrent is free and open source (GPL-2.0-or-later), based on qBittorrent. No account needed. · <a href="https://github.com/Ding-Ding-Projects/material-qbitorrent-new" style="color:inherit">Source</a> · <span class="docver">Documents version 0.1.0</span></footer>
+
+</body>
+</html>

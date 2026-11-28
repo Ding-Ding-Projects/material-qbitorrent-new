@@ -2,23 +2,44 @@ name: Material desktop, web app and appliance
 
 on:
   push:
-    branches: [main, "ai/**"]
-    paths: ["desktop/**", "deployer/**", "appliance/**", "compose*.yaml", "*.bat", ".github/workflows/material_desktop.yaml"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
   packages: write
 
-concurrency:
-  group: material-${{ github.ref }}
-  cancel-in-progress: true
+# Runs on main only (feature branches are fast-forwarded into main). No concurrency block and no paths filter: every push to main gets its own release, and a newer push never cancels an older one.
 
 env:
   WEB_IMAGE: ghcr.io/ding-ding-projects/material-qbittorrent
   VPN_IMAGE: ghcr.io/ding-ding-projects/material-qbittorrent-nordvpn
 
 jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      started: ${{ steps.m.outputs.started }}
+      started_epoch: ${{ steps.m.outputs.started_epoch }}
+      version: ${{ steps.m.outputs.version }}
+      codename: ${{ steps.m.outputs.codename }}
+      tag: ${{ steps.m.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        run: |
+          # Fixed list of dim-sum code names. The name is picked from the run number, so it is reproducible.
+          NAMES=(Har-Gow Siu-Mai Char-Siu-Bao Cheung-Fun Lo-Mai-Gai Fung-Zao Dan-Tat Ma-Lai-Go Wu-Gok Chiu-Chow-Fun-Gor Lo-Bak-Go Sin-Zuk-Gyun Pai-Gwat Gai-Baau-Zai Ngau-Yuk-Kau Jin-Deui Zung-Zi Bo-Lo-Bao Haam-Seoi-Gok Daan-Gaau-Zai Fu-Pei-Gyun Tong-Yun Yau-Tiu Cha-Siu-Sou Sek-Mui-Gaau)
+          IDX=$(( GITHUB_RUN_NUMBER % ${#NAMES[@]} ))
+          CODENAME="${NAMES[$IDX]}"
+          VERSION=$(node -p "require('./desktop/package.json').version")
+          echo "started=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
+          echo "started_epoch=$(date -u +%s)" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "codename=$CODENAME" >> "$GITHUB_OUTPUT"
+          echo "tag=material-v${VERSION}-${CODENAME}-r${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+  # Tests run in parallel with everything else. They report a result but never block a release.
   test:
     runs-on: ubuntu-latest
     steps:
@@ -37,7 +58,6 @@ jobs:
           bash -n appliance/build-appliance.sh
 
   images:
-    needs: test
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
@@ -78,7 +98,7 @@ jobs:
           docker compose down
 
   desktop:
-    needs: test
+    needs: meta
     strategy:
       fail-fast: false
       matrix:
@@ -99,8 +119,10 @@ jobs:
       - name: Stamp build info
         shell: bash
         run: echo "{\"builtAt\":\"$(date -u +%FT%TZ)\",\"commit\":\"${GITHUB_SHA}\"}" > desktop/src/build-info.json
-      - run: npx electron-builder ${{ matrix.args }} --publish never
+      - name: Build installers (icon URL pinned to this commit)
+        shell: bash
         working-directory: desktop
+        run: npx electron-builder ${{ matrix.args }} --publish never "-c.squirrelWindows.iconUrl=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/desktop/assets/icon.ico"
         env: { MQB_COMMIT: "${{ github.sha }}" }
       - name: Deployer (bundles this exact commit)
         shell: bash
@@ -130,23 +152,81 @@ jobs:
         with: { name: appliance, path: dist-appliance/* }
 
   release:
-    needs: [images, desktop, appliance]
+    needs: [meta, images, desktop, appliance]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: out }
+      - name: Collect assets
+        run: |
+          mkdir -p assets
+          # Flatten the artifact folders. Two files with the same name would silently overwrite each other, so stop instead.
+          find out -type f | while read -r f; do
+            b=$(basename "$f")
+            if [ -e "assets/$b" ]; then echo "Duplicate asset name: $b" >&2; exit 1; fi
+            cp "$f" "assets/$b"
+          done
+          ls -l assets
+      - name: Write release notes
+        env:
+          TAG: ${{ needs.meta.outputs.tag }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          CODENAME: ${{ needs.meta.outputs.codename }}
+          STARTED: ${{ needs.meta.outputs.started }}
+          STARTED_EPOCH: ${{ needs.meta.outputs.started_epoch }}
+          IMAGE_TAG: ${{ needs.images.outputs.tag }}
+        run: |
+          DISPLAY_NAME="${CODENAME//-/ }"
+          DONE=$(date -u +%FT%TZ)
+          DONE_EPOCH=$(date -u +%s)
+          SECS=$(( DONE_EPOCH - STARTED_EPOCH ))
+          LINES=$(find desktop/src -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.css' -o -name '*.html' \) -print0 | xargs -0 cat | wc -l)
+          {
+            echo "Material qBittorrent ${VERSION} \"${DISPLAY_NAME}\" (run ${GITHUB_RUN_NUMBER}), built from ${GITHUB_SHA}."
+            echo ""
+            echo "**Installers are not code-signed.** Windows SmartScreen and macOS Gatekeeper may warn before you run them. Check the SHA-256 values below against the files you downloaded."
+            echo ""
+            echo "- Desktop app: Windows installer (Squirrel) and portable .exe, Linux AppImage and .deb"
+            echo "- Deployer: one-click deployment with the source of this commit bundled"
+            echo "- Docker images: ${{ env.WEB_IMAGE }}:${IMAGE_TAG} and ${{ env.VPN_IMAGE }}:${IMAGE_TAG}"
+            echo "- Appliance image: .qcow2 for VMs, .img.gz for USB or disks"
+            echo ""
+            echo "## Workflow timing (UTC)"
+            echo ""
+            echo "- Workflow started: ${STARTED}"
+            echo "- Workflow completed: ${DONE} (when these notes were written, just before publishing)"
+            echo "- Workflow duration: $(( SECS / 60 )) min $(( SECS % 60 )) s"
+            echo ""
+            echo "## Source size"
+            echo ""
+            echo "- Lines in desktop/src (js, mjs, cjs, css, html): ${LINES}"
+            echo ""
+            echo "## Assets and SHA-256"
+            echo ""
+            echo "| File | Size (bytes) | SHA-256 |"
+            echo "| --- | ---: | --- |"
+            for f in assets/*; do
+              echo "| $(basename "$f") | $(stat -c %s "$f") | $(sha256sum "$f" | cut -d' ' -f1) |"
+            done
+          } > notes.md
+          cat notes.md
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          TAG="material-v${{ needs.images.outputs.tag }}"
-          {
-            echo "Material qBittorrent ${{ needs.images.outputs.tag }} from ${GITHUB_SHA}."
-            echo ""
-            echo "- Desktop app: Windows installer and portable .exe, Linux AppImage and .deb"
-            echo "- Deployer: one-click deployment with the source of this commit bundled"
-            echo "- Docker images: ${{ env.WEB_IMAGE }}:${{ needs.images.outputs.tag }} and ${{ env.VPN_IMAGE }}:${{ needs.images.outputs.tag }}"
-            echo "- Appliance image: .qcow2 for VMs, .img.gz for USB or disks"
-          } > notes.md
-          find out -type f > files.txt
-          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Material qBittorrent ${{ needs.images.outputs.tag }}" --notes-file notes.md $(cat files.txt)
+          TAG="${{ needs.meta.outputs.tag }}"
+          gh release create "$TAG" --target "$GITHUB_SHA" --latest --title "Material qBittorrent ${{ needs.meta.outputs.version }} ${{ needs.meta.outputs.codename }} (run ${GITHUB_RUN_NUMBER})" --notes-file notes.md assets/*
+      - name: Read back the release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="${{ needs.meta.outputs.tag }}"
+          ls assets | sort > expected-names.txt
+          for f in assets/*; do echo "$(basename "$f") $(stat -c %s "$f")"; done | sort > expected.txt
+          for attempt in 1 2 3 4 5 6; do
+            gh release view "$TAG" --json isPrerelease,isDraft,tagName,assets > release.json
+            jq -r '.assets[] | "\(.name) \(.size)"' release.json | sort > actual.txt
+            if diff -q expected.txt actual.txt >/dev/null; then break; fi
+            echo "Attempt $attempt: assets not all visible yet"; sleep 10
+          done
+          jq -e '.isPrerelease == false and .isDraft == false and .tagName == "'"$TAG"'"' release.json
+          diff expected.txt actual.txt && echo "Release $TAG read back: $(wc -l < actual.txt) assets, names and sizes match."

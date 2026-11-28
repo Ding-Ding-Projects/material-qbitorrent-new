@@ -40,3 +40,15 @@ article.doc pre { background: var(--surface-high); padding: 16px; border-radius:
 article.doc img { max-width: 100%; border-radius: 18px; border: 1px solid var(--outline); }
 footer.site { text-align: center; color: var(--muted); padding: 40px 16px; border-top: 1px solid var(--outline); position: relative; z-index: 1; }
 @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } .stage { height: 300px; } }
+.lede { font-size: 1.1em; color: var(--muted); }
+.release-line { color: var(--muted); font-size: 14px; margin-top: 14px; }
+.docver { white-space: nowrap; }
+ul.related { padding-left: 1.2em; }
+article.doc pre, article.doc table { max-width: 100%; overflow-x: auto; display: block; }
+article.doc, article.doc p, article.doc li, footer.site, .feature p { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .nav { gap: 10px 14px; padding: 10px 16px; }
+  .nav a { padding: 6px 0; min-height: 32px; }
+  .hero h1 { font-size: clamp(30px, 10vw, 40px); }
+  .hero .btn { height: 48px; padding: 0 18px; }
+}
