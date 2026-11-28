@@ -198,6 +198,14 @@ jobs:
             sleep 10
           done
           echo "Web app healthy after $(( $(date +%s) - start )) s: $(cat health.json)"
+          # The sign-in page loads, then the first visitor creates the owner account (a throwaway one
+          # for this test VM), which is what starts the FTP harvest server.
+          curl -fsS -o /dev/null -w "Sign-in page: HTTP %{http_code}\n" http://127.0.0.1:8080/login.html
+          PW=$(openssl rand -hex 16)
+          curl -fsS -H 'Content-Type: application/json' -d "{\"username\":\"boottest\",\"password\":\"$PW\"}" http://127.0.0.1:8080/api/auth/setup
+          echo
+          for i in $(seq 1 30); do curl -fsS -m 5 http://127.0.0.1:8080/healthz | grep -q '"ftp":true' && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8080/healthz; echo
           exec 3<>/dev/tcp/127.0.0.1/2121 && timeout 10 head -n1 <&3 | tee ftp.txt && grep -q '^220' ftp.txt
           echo "FTP answered."
       - name: Console log
