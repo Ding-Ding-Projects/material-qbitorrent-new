@@ -52,6 +52,7 @@ export function setupMachines({ api, notify, $ }) {
           <span class="state ${m.state === 'ready' ? 'seeding' : m.state === 'failed' ? 'error' : m.state === 'stopped' ? 'paused' : 'metadata'}">${esc(m.state)}</span></header>
         ${m.state === 'working' ? '<div class="bar active"><i style="width:60%"></i></div>' : ''}
         <p class="msg">${esc(m.message)}</p>
+        ${(m.steps || []).length ? `<details class="steps-detail" ${m.state === 'working' || m.state === 'failed' ? 'open' : ''}><summary>Setup steps (${m.steps.length})</summary><ol>${m.steps.map((st) => `<li class="${st.failed ? 'failed' : st.end ? 'done' : 'active'}"><span>${esc(st.label)}</span><small>${st.end ? `${Math.max(1, Math.round((st.end - st.start) / 1000))}s` : 'now'}</small></li>`).join('')}</ol></details>` : ''}
         <small style="color:var(--muted)">${m.copied || 0} item(s) copied out · ${m.cpus} CPU · ${m.memoryGb} GB${m.nordvpn ? ` · NordVPN ${esc((m.vpnState || 'starting').replace(/-/g, ' '))}` : ''}</small>
         ${m.nordvpn && ['needs-sign-in', 'waiting-for-browser'].includes(m.vpnState) ? `<div class="vpn-sign">
           <b>Sign in to NordVPN to start downloading</b>
@@ -119,8 +120,18 @@ export function setupMachines({ api, notify, $ }) {
       <div class="setting"><span class="lbl">Download images automatically</span><p class="help">Fetches the image for your chosen system and provider in the background, before your first download needs it.</p><div class="ctl">${sw('mc-prefetch', o.prefetch !== false, 'Download images automatically')}</div></div>
       ${relevant.map((i) => {
         const j = i.job;
-        const st = j && j.state !== 'done' ? (j.state === 'failed' ? `<span style="color:var(--err)">${esc(j.error || 'Failed')}</span>` : `${j.state === 'verifying' ? 'Checking' : 'Downloading'} ${j.pct ?? 0}%${j.total ? ` of ${bytes(j.total)}` : ''}`) : i.cached ? `Cached${i.size ? ` · ${bytes(i.size)}` : ''}${i.at ? ` · ${new Date(i.at).toLocaleDateString()}` : ''}` : (i.kind === 'box' && !i.available ? 'Needs Vagrant (installed automatically with the provider)' : 'Not downloaded yet');
-        return `<div class="item" style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><span style="flex:1;min-width:0"><b>${esc(i.name)}</b><br><small style="color:var(--muted)">${st}</small>${j && ['downloading', 'verifying'].includes(j.state) ? `<div class="bar active" style="margin-top:6px"><i style="width:${j.pct || 0}%"></i></div>` : ''}</span>
+        const dur = (sec) => (sec == null ? '…' : sec < 60 ? `${sec}s` : sec < 3600 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${Math.floor(sec / 3600)}h ${Math.floor((sec % 3600) / 60)}m`);
+        const busy = j && ['downloading', 'verifying'].includes(j.state);
+        const st = j && j.state !== 'done' ? (j.state === 'failed' ? `<span style="color:var(--err)">${esc(j.error || 'Failed')}</span>` : `${j.state === 'verifying' ? 'Checking' : 'Downloading'} ${j.pct ?? 0}%`) : i.cached ? `Cached${i.size ? ` · ${bytes(i.size)}` : ''}${i.at ? ` · ${new Date(i.at).toLocaleDateString()}` : ''}${j?.detail ? ` · ${esc(j.detail)}` : ''}` : (i.kind === 'box' && !i.available ? 'Needs Vagrant (installed automatically with the provider)' : 'Not downloaded yet');
+        const details = busy ? `<dl class="kv dl-details">
+          ${j.total ? `<dt>Downloaded</dt><dd>${bytes(j.bytes)} of ${bytes(j.total)}</dd><dt>Remaining</dt><dd>${bytes(Math.max(0, j.total - j.bytes))}</dd>` : ''}
+          ${j.speed != null ? `<dt>Speed</dt><dd>${bytes(j.speed)}/s now · ${bytes(j.avgSpeed || 0)}/s average</dd>` : j.rateText ? `<dt>Speed</dt><dd>${esc(j.rateText)}</dd>` : ''}
+          ${j.eta != null ? `<dt>Time left</dt><dd>${dur(j.eta)}</dd>` : j.etaText ? `<dt>Time left</dt><dd>${esc(j.etaText)}</dd>` : ''}
+          ${j.elapsed != null ? `<dt>Elapsed</dt><dd>${dur(j.elapsed)}</dd>` : ''}
+          ${j.resumedFrom ? `<dt>Resumed</dt><dd>from ${bytes(j.resumedFrom)}</dd>` : ''}
+          ${j.source ? `<dt>From</dt><dd>${esc(j.source)}</dd>` : ''}
+          ${j.detail ? `<dt>Step</dt><dd>${esc(j.detail)}</dd>` : ''}</dl>` : '';
+        return `<div class="item" style="display:flex;gap:12px;align-items:center;margin-bottom:6px"><span style="flex:1;min-width:0"><b>${esc(i.name)}</b><br><small style="color:var(--muted)">${st}</small>${busy ? `<div class="bar active" style="margin-top:6px" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${j.pct || 0}"><i style="width:${j.pct || 0}%"></i></div>${details}` : ''}</span>
           ${i.cached ? `<button class="btn" data-imgdel="${esc(i.id)}">Delete</button>` : `<button class="btn" data-imgget="${esc(i.id)}" ${j && ['downloading', 'verifying'].includes(j.state) ? 'disabled' : ''}>Download now</button>`}</div>`;
       }).join('')}`;
     $('#mc-prefetch').onclick = async () => { const b = $('#mc-prefetch'); const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); await api.images.prefetch(v); };

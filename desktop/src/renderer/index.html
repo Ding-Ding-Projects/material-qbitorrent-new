@@ -108,6 +108,11 @@
       <input type="file" id="add-file-input" accept=".torrent" multiple hidden>
     </div>
     <div class="row2"><label class="check"><input type="checkbox" id="add-paused">Add paused</label></div>
+    <fieldset class="goal-row"><legend>Download goal</legend>
+      <div class="seg" id="add-goal" role="group" aria-label="Download goal"><button type="button" data-g="none" aria-pressed="true">Everything</button><button type="button" data-g="percent" aria-pressed="false">Up to a percentage</button><button type="button" data-g="bytes" aria-pressed="false">Up to a size</button></div>
+      <label class="sr-only" for="add-goal-v">Goal amount</label><input class="field" id="add-goal-v" type="number" min="1" step="1" style="min-width:110px;width:120px" hidden><span id="add-goal-unit" hidden></span>
+      <p class="help" id="add-goal-help">Download the whole torrent.</p>
+    </fieldset>
     <footer><button type="button" class="btn ghost" id="add-cancel">Cancel</button><button type="submit" class="btn primary" id="add-submit" disabled>Add torrent</button></footer>
   </form>
 </div>

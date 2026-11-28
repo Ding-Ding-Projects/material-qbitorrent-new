@@ -55,3 +55,20 @@ Your LAN (private ranges) is allow-listed, so the web UI and FTP stay reachable 
 ## Tests
 
 `cd desktop && npm test` runs the magnet parser tests. The CI workflow (`.github/workflows/material_desktop.yaml`) also builds the images, runs a Compose smoke test (pull, start, health and an FTP download), builds the desktop app, deployer and appliance, and publishes a pre-release.
+
+## Download machines (flagship)
+
+The **Download machines** tab runs each torrent inside its own Ubuntu or Windows 11 machine, or inside one shared machine you keep. Machines can run on Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. Only finished files are copied into your download folder.
+
+- **Automatic:** missing tools are installed with winget (Windows) or Homebrew (Mac).
+- **System images:** images are downloaded once, checked and cached.
+  - The Ubuntu cloud image is verified against `SHA256SUMS` and can resume an interrupted download.
+  - Vagrant boxes are added ahead of time.
+  - Progress shows bytes, speed, time left, elapsed time and the current step.
+- **NordVPN inside a machine:** torrents wait until the VPN is connected.
+  - Ubuntu machines sign in with your access token, or through your browser: press *Sign in with NordVPN*, and the `nordvpn://login` Continue link comes back to the app by itself, or you can paste it.
+  - Windows machines get their OpenVPN service credentials from the access token automatically.
+
+## Download part now, finish later
+
+Every torrent can have a **download goal**: a percentage (for example 50%) or a size (for example 10 GB). When the torrent reaches it, it pauses and keeps everything it has downloaded. Press **Resume** to finish the rest. You can set the goal in the Add dialog or in the details panel. Settings › Automation has a default goal for new torrents.

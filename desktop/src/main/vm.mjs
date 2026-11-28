@@ -283,13 +283,22 @@ export class ImageCache {
       const total = (+res.headers.get('content-length') || 0) + (res.status === 206 ? have : 0);
       const out = fssync.createWriteStream(part, { flags: res.status === 206 ? 'a' : 'w' });
       let got = res.status === 206 ? have : 0; let last = 0;
+      const started = Date.now(); const startBytes = got; const window = [];
+      this.#progress(id, { state: 'downloading', bytes: got, total, resumedFrom: res.status === 206 ? have : 0, startedAt: new Date(started).toISOString(), source: new URL(UBUNTU_IMG.base).host });
       for await (const chunk of res.body) {
         got += chunk.length;
         if (!out.write(chunk)) await new Promise((r) => out.once('drain', r));
-        if (Date.now() - last > 500) { last = Date.now(); this.#progress(id, { state: 'downloading', bytes: got, total, pct: total ? Math.floor((got / total) * 100) : 0 }); }
+        if (Date.now() - last > 500) {
+          last = Date.now();
+          window.push([last, got]); while (window.length > 10) window.shift();
+          const [t0, b0] = window[0];
+          const speed = last > t0 ? ((got - b0) / (last - t0)) * 1000 : 0;
+          const avg = last > started ? ((got - startBytes) / (last - started)) * 1000 : 0;
+          this.#progress(id, { state: 'downloading', bytes: got, total, pct: total ? Math.floor((got / total) * 100) : 0, speed, avgSpeed: avg, eta: speed > 0 && total ? Math.round((total - got) / speed) : null, elapsed: Math.round((last - started) / 1000) });
+        }
       }
       await new Promise((r) => out.end(r));
-      this.#progress(id, { state: 'verifying', pct: 100 });
+      this.#progress(id, { state: 'verifying', pct: 100, bytes: got, total: got, speed: 0, eta: null, detail: 'Checking SHA-256 against Canonical SHA256SUMS' });
       const hash = crypto.createHash('sha256');
       await new Promise((resolve, reject) => fssync.createReadStream(part).on('data', (d) => hash.update(d)).on('end', resolve).on('error', reject));
       const got256 = hash.digest('hex');
@@ -297,7 +306,7 @@ export class ImageCache {
       await fs.rename(part, target);
       this.meta[id] = { sha256: want, verified: true, at: new Date().toISOString() };
       await this.#saveMeta();
-      this.#progress(id, { state: 'done', pct: 100 });
+      this.#progress(id, { state: 'done', pct: 100, sha256: want, detail: `Verified SHA-256 ${want.slice(0, 16)}…` });
       return { ok: true };
     } catch (e) {
       this.#progress(id, { state: 'failed', error: e.message });
@@ -316,8 +325,11 @@ export class ImageCache {
       let out = '';
       const feed = (d) => {
         out += d;
-        const m = /Progress: (\d+)%/.exec(String(d));
-        if (m) this.#progress(id, { state: 'downloading', pct: +m[1] });
+        const t = String(d);
+        const m = /Progress: (\d+)%(?: \(Rate: ([^,]+), Estimated time remaining: ([^)]+)\))?/.exec(t);
+        if (m) this.#progress(id, { state: 'downloading', pct: +m[1], rateText: m[2]?.trim(), etaText: m[3]?.trim(), source: 'Vagrant Cloud' });
+        else if (/Successfully added box/i.test(t)) this.#progress(id, { state: 'verifying', detail: 'Box added and checked by Vagrant' });
+        else if (/Adding box|Downloading:/i.test(t)) this.#progress(id, { detail: t.trim().split('\n').pop().replace(/^==> [^:]+: /, '').slice(0, 160) });
       };
       p.stdout.on('data', feed); p.stderr.on('data', feed);
       p.on('error', (e) => { this.#progress(id, { state: 'failed', error: e.message }); resolve({ ok: false, error: e.message }); });
@@ -382,6 +394,12 @@ export class MachineManager {
   async save() { await fs.writeFile(this.file, JSON.stringify(this.machines, null, 2), { mode: 0o600 }); }
   stop() { clearInterval(this.timer); }
   step(m, message, state = 'working') {
+    const now = Date.now();
+    m.steps ||= [];
+    const prev = m.steps[m.steps.length - 1];
+    if (prev && !prev.end) prev.end = now;
+    if (!prev || prev.label !== message) m.steps.push({ label: message, start: now, end: state === 'ready' || state === 'failed' || state === 'stopped' ? now : null, failed: state === 'failed' });
+    m.steps = m.steps.slice(-20);
     m.state = state; m.message = message;
     (m.log ||= []).push(`${new Date().toISOString()} ${message}`);
     m.log = m.log.slice(-60);
@@ -444,7 +462,7 @@ export class MachineManager {
     if (provider === 'multipass' && process.platform === 'win32') await run('multipass', ['set', 'local.privileged-mounts=true']);
   }
 
-  list() { return this.machines.map(({ password, log, ...m }) => ({ ...m, log: (log || []).slice(-8) })); }
+  list() { return this.machines.map(({ password, log, ...m }) => ({ ...m, log: (log || []).slice(-8), steps: m.steps || [] })); }
   get(id) { return this.machines.find((x) => x.id === id) || null; }
 
   async create({ os: kind = 'ubuntu', provider = 'multipass', disposable = true, nordvpn = false, cpus = 2, memoryGb = kind === 'windows' ? 4 : 2, diskGb = 40, purpose = 'shared', name = '' } = {}) {

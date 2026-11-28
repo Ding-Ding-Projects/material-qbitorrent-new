@@ -17,7 +17,17 @@ export const AUTOMATION_DEFAULTS = () => ({
   schedule: { enabled: false, from: '08:00', to: '23:00', days: [1, 2, 3, 4, 5] },
   watchDir: '',
   rss: { refreshMinutes: 30, autoDownload: true, feeds: [], rules: [] },
+  goals: {}, // torrent id -> { type: 'percent' | 'bytes', value, reached?, at? }
+  defaultGoal: null, // { type, value } applied to newly added torrents, or null
 });
+
+/** Has this torrent reached its partial-download goal? */
+export function goalReached(goal, t) {
+  if (!goal || !t) return false;
+  if (goal.type === 'percent') return t.progress * 100 >= goal.value;
+  if (goal.type === 'bytes') return (t.size ? t.progress * t.size : t.downloaded || 0) >= goal.value;
+  return false;
+}
 
 const XML = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@' });
 const asArray = (x) => (Array.isArray(x) ? x : x == null ? [] : [x]);
@@ -138,6 +148,27 @@ export class Automation {
       this.altApplied = alt;
       this.note('info', alt ? `Alternative speed limits on (${Math.round(c.altLimits.dl / 1024)} / ${Math.round(c.altLimits.up / 1024)} KB/s)` : 'Normal speed limits restored');
       this.onEvent({ type: 'alt-limits', on: alt });
+    }
+
+    // Partial-download goals: pause at the goal, keep the data, finish later on Resume.
+    const goals = c.goals || {};
+    for (const [id, g] of Object.entries(goals)) {
+      const t = list.find((x) => x.id === id);
+      if (!t) continue;
+      if (t.progress >= 1) { delete goals[id]; await this.saveSettings(); continue; }
+      if (g.reached) {
+        // The user pressed Resume after the goal: drop the goal so the rest finishes.
+        if (t.state !== 'paused' && t.state !== 'error') { delete goals[id]; await this.saveSettings(); this.note('info', `${t.name}: resumed after its goal, finishing the rest`); }
+        continue;
+      }
+      if (goalReached(g, t)) {
+        await engine.pause([id]);
+        g.reached = true; g.at = new Date().toISOString();
+        await this.saveSettings();
+        const what = g.type === 'percent' ? `${g.value}%` : `${(g.value / 1073741824).toFixed(g.value % 1073741824 ? 1 : 0)} GB`;
+        this.note('info', `${t.name}: reached its goal of ${what}, paused. Resume to finish the rest.`);
+        this.onEvent({ type: 'goal-reached', id, name: t.name, goal: what });
+      }
     }
 
     // Share limits.
@@ -284,6 +315,25 @@ export class Automation {
         return out;
       },
       'log:get': () => this.log.slice(-500),
+      'goals:get': () => ({ goals: this.cfg.goals || {}, defaultGoal: this.cfg.defaultGoal || null }),
+      'goals:set': async ({ ids: list, type, value } = {}) => {
+        const g = this.cfg.goals ||= {};
+        const clean = ids(list);
+        if (type === 'none' || !type) { for (const id of clean) delete g[id]; await this.saveSettings(); return { ok: true }; }
+        const v = +value;
+        if (type === 'percent' && !(v > 0 && v < 100)) return { ok: false, error: 'Use a percentage between 1 and 99.' };
+        if (type === 'bytes' && !(v > 0)) return { ok: false, error: 'Use a size above 0.' };
+        if (!['percent', 'bytes'].includes(type)) return { ok: false, error: 'Unknown goal.' };
+        for (const id of clean) g[id] = { type, value: v };
+        await this.saveSettings();
+        await this.tick();
+        return { ok: true };
+      },
+      'goals:set-default': async (goal = null) => {
+        this.cfg.defaultGoal = goal && ['percent', 'bytes'].includes(goal.type) && +goal.value > 0 ? { type: goal.type, value: +goal.value } : null;
+        await this.saveSettings();
+        return { ok: true, defaultGoal: this.cfg.defaultGoal };
+      },
       'rss:get': () => ({ config: this.cfg.rss, state: this.rssState.feeds }),
       'rss:add-feed': async ({ url, name } = {}) => {
         if (!/^https?:\/\//i.test(url || '')) return { ok: false, error: 'Use an http(s) feed address.' };

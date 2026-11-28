@@ -44,3 +44,25 @@ test('schedule windows, including across midnight', () => {
   assert.equal(scheduleActive(night, at(0, 12, 0)), false);
   assert.equal(scheduleActive({ ...s, enabled: false }, at(1, 9, 0)), false);
 });
+
+test('download goals pause at a percentage or size and clear on resume', async () => {
+  const { Automation, goalReached } = await import('../src/core/automation.mjs');
+  assert.equal(goalReached({ type: 'percent', value: 50 }, { progress: 0.49, size: 100 }), false);
+  assert.equal(goalReached({ type: 'percent', value: 50 }, { progress: 0.5, size: 100 }), true);
+  assert.equal(goalReached({ type: 'bytes', value: 10 * 2 ** 30 }, { progress: 0.2, size: 50 * 2 ** 30 }), true);
+  let t = { id: 'a'.repeat(40), name: 'Sintel', progress: 0.6, size: 1000, state: 'downloading', ratio: 0, addedOn: 1 };
+  const paused = [];
+  const engine = { kind: 'qbittorrent', list: () => [t], pause: async (ids) => { paused.push(...ids); t = { ...t, state: 'paused' }; }, resume: async () => {}, setLimits: async () => {}, remove: async () => {} };
+  const settings = { limits: { dl: -1, up: -1 } };
+  const events = [];
+  const a = new Automation({ getEngine: () => engine, getSettings: () => settings, saveSettings: async () => {}, dataDir: '/tmp', onEvent: (e) => events.push(e) });
+  const h = a.handlers();
+  assert.equal((await h['goals:set']({ ids: [t.id], type: 'percent', value: 150 })).ok, false);
+  await h['goals:set']({ ids: [t.id], type: 'percent', value: 50 });
+  assert.deepEqual(paused, [t.id]);
+  assert.ok(events.some((e) => e.type === 'goal-reached'));
+  assert.equal(settings.automation.goals[t.id].reached, true);
+  t = { ...t, state: 'downloading' }; // the user pressed Resume
+  await a.tick();
+  assert.equal(settings.automation.goals[t.id], undefined, 'goal cleared so the rest finishes');
+});

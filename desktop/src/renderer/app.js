@@ -179,7 +179,7 @@ function renderList(animate) {
       return `<button class="row ${animate || !lastIds.has(t.id) ? 'enter' : ''}" role="option" data-id="${t.id}" aria-selected="${S.selected.has(t.id)}">
         <span class="ico">${icon(stateIcon(t))}</span>
         <span style="min-width:0"><span class="name">${esc(t.name)}</span>
-          <span class="sub"><span class="state ${t.state}">${esc(t.state)}</span><span>${pct(t.progress)}</span><span>${t.peers} peers</span>${t.category ? `<span>${esc(t.category)}</span>` : ''}</span>
+          <span class="sub"><span class="state ${t.state}">${esc(t.state)}</span><span>${pct(t.progress)}</span><span>${t.peers} peers</span>${t.category ? `<span>${esc(t.category)}</span>` : ''}${GOALS[t.id] ? `<span class="state ${GOALS[t.id].reached ? 'seeding' : 'metadata'}">${GOALS[t.id].reached ? `Paused at ${goalText(GOALS[t.id])}` : `Goal ${goalText(GOALS[t.id])}`}</span>` : ''}</span>
           <span class="bar ${cls} ${active}"><i style="width:${(t.progress * 100).toFixed(2)}%"></i></span></span>
         <span class="num"><span class="dl" style="display:block;color:var(--text)">↓ ${speed(t.dlspeed)}</span><span style="color:var(--up)">↑ ${speed(t.upspeed)}</span></span>
         <span class="num">${bytes(t.size)}</span><span class="num col-eta">${t.progress >= 1 ? '-' : eta(t.eta)}</span><span class="num col-ratio">${(t.ratio || 0).toFixed(2)}</span></button>`;
@@ -243,6 +243,9 @@ async function renderDetails(reload) {
   if (S.detailsTab === 'overview') {
     body = `<div class="actions">${t.state === 'paused' ? `<button class="btn primary" data-act="resume">${icon(I.play)}Resume</button>` : `<button class="btn" data-act="pause">${icon(I.pause)}Pause</button>`}
       <button class="btn" data-act="copyMagnet">${icon(I.magnet)}Copy magnet</button><button class="btn" data-act="openFolder">${icon(I.folder)}Folder</button><button class="btn danger" data-act="remove">${icon(I.trash)}Remove</button></div>
+      <div class="setting" style="padding:8px 0;border:0"><span class="lbl">Download goal</span><p class="help">${GOALS[t.id]?.reached ? `Paused at its goal of ${goalText(GOALS[t.id])}. Press Resume to finish the rest.` : GOALS[t.id] ? `Pauses at ${goalText(GOALS[t.id])}, keeping everything downloaded.` : t.progress >= 1 ? 'Finished.' : 'Download everything, or stop part-way and finish later.'}</p>
+        <div class="ctl" style="flex-wrap:wrap"><div class="seg" id="d-goal" role="group" aria-label="Download goal">${[['none', 'All'], ['percent', '%'], ['bytes', 'GB']].map(([g, l]) => `<button data-dg="${g}" aria-pressed="${(GOALS[t.id]?.type || 'none') === g}">${l}</button>`).join('')}</div><label class="sr-only" for="d-goal-v">Goal amount</label><input class="field" id="d-goal-v" type="number" min="0.5" step="0.5" style="min-width:90px;width:100px" value="${GOALS[t.id] ? (GOALS[t.id].type === 'percent' ? GOALS[t.id].value : +(GOALS[t.id].value / 1073741824).toFixed(2)) : ''}" ${GOALS[t.id] ? '' : 'hidden'}><button class="btn" id="d-goal-set" ${GOALS[t.id] ? '' : 'hidden'}>Set</button></div></div>
+      <dl class="kv"><dt>Progress</dt><dd>${pct(t.progress)} · ${bytes(t.size * t.progress)} of ${bytes(t.size)}</dd><dt>Left</dt><dd>${bytes(Math.max(0, t.size * (1 - t.progress)))}</dd><dt>Speed</dt><dd>↓ ${speed(t.dlspeed)} · ↑ ${speed(t.upspeed)}</dd><dt>Time left</dt><dd>${t.progress >= 1 ? 'done' : eta(t.eta)}</dd><dt>Peers</dt><dd>${t.peers}</dd><dt>State</dt><dd>${esc(t.state)}</dd></dl>
       <div class="setting" style="padding:8px 0;border:0"><label for="d-cat">Category</label><p class="help">Group torrents in the side rail.</p><div class="ctl"><input class="field" id="d-cat" list="cat-list" style="min-width:150px" value="${esc(t.category)}"><datalist id="cat-list">${[...new Set(S.torrents.map((x) => x.category).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div></div>
       <div><span style="font-weight:600">Tags</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${t.tags.map((g) => `<span class="tagchip">${esc(g)}<button data-rmtag="${esc(g)}" aria-label="Remove tag ${esc(g)}">×</button></span>`).join('')}<input class="field" id="d-tag" placeholder="Add tag" style="min-width:110px;height:30px"></div></div>
       <div class="setting" style="padding:8px 0"><span class="lbl">Sequential download</span><p class="help">Download in order, useful for previewing media.</p><div class="ctl"><button class="switch" role="switch" id="d-seq" aria-checked="${!!t.sequential}" aria-label="Sequential download"></button></div></div>
@@ -272,6 +275,19 @@ $('#details').addEventListener('click', (e) => {
   if (pr) return api.call('torrents:file-priority', { id: S.focus, index: +pr.dataset.file, priority: +pr.dataset.prio }).then((r) => { if (r?.ok === false) notify('bad', 'Could not change the priority', r.error); renderDetails(true); });
   const rm = e.target.closest('[data-rmtag]');
   if (rm) { const t = S.torrents.find((x) => x.id === S.focus); return api.call('torrents:set-tags', { ids: [S.focus], tags: t.tags.filter((g) => g !== rm.dataset.rmtag) }).then(refresh); }
+  const dg = e.target.closest('[data-dg]');
+  if (dg) {
+    $('#d-goal').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === dg));
+    if (dg.dataset.dg === 'none') return api.call('goals:set', { ids: [S.focus], type: 'none' }).then(() => { notify('ok', 'Goal removed', 'The whole torrent will download.'); loadGoals().then(() => renderDetails(true)); });
+    $('#d-goal-v').hidden = $('#d-goal-set').hidden = false;
+    $('#d-goal-v').value = dg.dataset.dg === 'percent' ? 50 : 10;
+    return $('#d-goal-v').focus();
+  }
+  if (e.target.id === 'd-goal-set') {
+    const type = $('#d-goal [aria-pressed="true"]').dataset.dg;
+    const v = +$('#d-goal-v').value;
+    return api.call('goals:set', { ids: selectedIds(), type, value: type === 'percent' ? v : Math.round(v * 1073741824) }).then((r) => { notify(r?.ok === false ? 'bad' : 'ok', r?.ok === false ? 'Goal not set' : 'Download goal set', r?.error || (type === 'percent' ? `Pauses at ${v}%` : `Pauses after ${v} GB`)); loadGoals().then(() => renderDetails(true)); });
+  }
   if (e.target.id === 'd-seq') { const v = e.target.getAttribute('aria-checked') !== 'true'; e.target.setAttribute('aria-checked', v); api.call('torrents:sequential', { ids: [S.focus], on: v }); }
 });
 $('#details').addEventListener('change', (e) => {
@@ -367,7 +383,25 @@ function renderParse() {
   $('#add-submit').disabled = dup;
   return m;
 }
+// ---------- download goals (download part now, finish later) ----------
+let addGoal = { type: 'none', value: null };
+const GOAL_HELP = { none: 'Download the whole torrent.', percent: 'Pauses when this share of the torrent is downloaded. Press Resume later to finish the rest.', bytes: 'Pauses after this many gigabytes. Press Resume later to finish the rest.' };
+function drawAddGoal() {
+  $('#add-goal').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.g === addGoal.type));
+  const v = $('#add-goal-v'); const u = $('#add-goal-unit');
+  v.hidden = u.hidden = addGoal.type === 'none';
+  if (addGoal.type === 'percent') { u.textContent = '%'; v.max = 99; v.step = 1; v.value = addGoal.value ?? 50; }
+  if (addGoal.type === 'bytes') { u.textContent = 'GB'; v.removeAttribute('max'); v.step = 0.5; v.value = addGoal.value != null ? addGoal.value / 1073741824 : 10; }
+  $('#add-goal-help').textContent = GOAL_HELP[addGoal.type];
+}
+$('#add-goal').onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; addGoal = { type: b.dataset.g, value: null }; drawAddGoal(); };
+const goalFromAdd = () => (addGoal.type === 'none' ? null : { type: addGoal.type, value: addGoal.type === 'percent' ? +$('#add-goal-v').value : Math.round(+$('#add-goal-v').value * 1073741824) });
+const goalText = (g) => (g.type === 'percent' ? `${g.value}%` : `${+(g.value / 1073741824).toFixed(2)} GB`);
+let GOALS = {};
+async function loadGoals() { try { const r = await api.call('goals:get'); GOALS = r.goals || {}; if (!$('#add-scrim').hidden) return; addGoal = r.defaultGoal ? { ...r.defaultGoal } : { type: 'none', value: null }; } catch { GOALS = {}; } }
+
 function openAdd(text) {
+  loadGoals().then(drawAddGoal);
   $('#add-magnet').value = text || '';
   $('#add-path').value = S.settings?.savePath || '';
   $('#add-paused').checked = !!S.settings?.addPaused;
@@ -394,7 +428,18 @@ $('#add-form').addEventListener('submit', async (e) => {
   const r = m.url
     ? await api.call('torrents:add-url', { url: m.url, savePath: $('#add-path').value, paused: $('#add-paused').checked })
     : await api.torrents.addMagnet({ uri: m.uri, savePath: $('#add-path').value, paused: $('#add-paused').checked });
-  if (r.ok) { closeAdd(); notify('ok', 'Torrent added', m.name || m.infoHash || m.url); refresh(); }
+  if (r.ok) {
+    const goal = goalFromAdd();
+    const id = m.infoHash || r.id;
+    if (goal && id) {
+      const g = await api.call('goals:set', { ids: [id], ...goal });
+      if (g?.ok === false) notify('bad', 'Goal not set', g.error);
+      await loadGoals();
+    }
+    closeAdd();
+    notify('ok', 'Torrent added', `${m.name || m.infoHash || m.url}${goal ? ` · stops at ${goalText(goal)}` : ''}`);
+    refresh();
+  }
   else { notify('bad', 'Could not add the torrent', r.error); $('#add-submit').disabled = false; }
 });
 async function addTorrentPath(p) {
@@ -741,6 +786,7 @@ function onboarding() {
 
 // ---------- engine events ----------
 api.onEngineEvent((e) => {
+  if (e.type === 'goal-reached') { notify('ok', 'Download goal reached', `${e.name}: paused at ${e.goal}. Resume any time to finish the rest.`, { burst: true }); loadGoals().then(() => renderAll(false)); }
   if (e.type && e.type.startsWith('machine') && $('#view-machines').classList.contains('active')) MC.render();
   if (e.type === 'image' && $('#view-machines').classList.contains('active')) MC.imageEvent();
   if (e.type === 'machine-vpn-signin') { notify('info', 'NordVPN sign-in needed', 'Open Download machines and press "Sign in with NordVPN". Your download starts once the VPN is on.'); }
@@ -775,6 +821,7 @@ async function refresh() {
   } catch (err) {
     S.engine = { ok: false, name: 'Engine', error: err.message };
   }
+  if (!S._goalTick || Date.now() - S._goalTick > 4000) { S._goalTick = Date.now(); loadGoals(); }
   S.history.push({ dl: S.stats.dl, up: S.stats.up });
   if (S.history.length > 300) S.history.shift();
   renderAll(firstPaint);

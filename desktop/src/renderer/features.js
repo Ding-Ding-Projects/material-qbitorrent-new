@@ -28,6 +28,7 @@ export function setupFeatures(ctx) {
       ${row('Schedule', `Turn alternative limits on automatically.${a.scheduleActive ? ' <b style="color:var(--up)">In the scheduled window now.</b>' : ''}`, `${sw('au-sched', a.schedule.enabled, 'Use the schedule')}<input class="field" style="min-width:110px" id="au-from" type="time" value="${esc(a.schedule.from)}" aria-label="From"><input class="field" style="min-width:110px" id="au-to" type="time" value="${esc(a.schedule.to)}" aria-label="To">`)}
       ${row('Days', 'Days the schedule applies.', `<div class="chips" id="au-days">${DAYS.map((d, i) => `<button class="chip" data-d="${i}" aria-pressed="${a.schedule.days.includes(i)}">${d}</button>`).join('')}</div>`)}
       ${row('Watched folder', 'Any .torrent file saved here is added automatically, then renamed to .added.', `<input class="field" id="au-watch" value="${esc(a.watchDir)}" placeholder="${api.hosted ? '/downloads/watch' : 'Choose a folder'}">${api.hosted ? '' : '<button class="btn" id="au-watch-browse">Browse</button>'}`)}
+      ${row('Default download goal', 'New torrents stop part-way and pause; press Resume to finish the rest. Each torrent can change it.', `<div class="seg" id="au-goal">${[['none', 'Everything'], ['percent', 'Percent'], ['bytes', 'Gigabytes']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${(a.defaultGoal?.type || 'none') === v}">${l}</button>`).join('')}</div><input class="field" style="min-width:90px;width:100px" id="au-goal-v" type="number" min="0.5" step="0.5" aria-label="Default goal amount" value="${a.defaultGoal ? (a.defaultGoal.type === 'percent' ? a.defaultGoal.value : a.defaultGoal.value / 1073741824) : ''}">`, 'For example 50 percent, or 10 gigabytes. Downloaded data is always kept.')}
       <footer style="justify-content:flex-start"><button class="btn primary" id="au-save">Save automation</button></footer>
     </div>
     ${api.hosted ? '' : `<div class="card"><h2>This computer</h2><p>How the app behaves on your desktop.</p>
@@ -47,6 +48,7 @@ export function setupFeatures(ctx) {
     toggle('dk-login', (v) => api.settings.set({ startWithSystem: v }));
     toggle('dk-tray', (v) => api.settings.set({ minimizeToTray: v }));
     $('#au-action').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) $('#au-action').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
+    $('#au-goal').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) $('#au-goal').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
     $('#au-days').onclick = (e) => { const b = e.target.closest('[data-d]'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };
     $('#au-watch-browse') && ($('#au-watch-browse').onclick = async () => { const p = await api.torrents.pickFolder(); if (p) $('#au-watch').value = p; });
     $('#au-save').onclick = async () => {
@@ -58,6 +60,9 @@ export function setupFeatures(ctx) {
         schedule: { enabled: $('#au-sched').getAttribute('aria-checked') === 'true', from: $('#au-from').value, to: $('#au-to').value, days: [...document.querySelectorAll('#au-days [aria-pressed="true"]')].map((b) => +b.dataset.d) },
         watchDir: $('#au-watch').value.trim(),
       });
+      const gt = $('#au-goal [aria-pressed="true"]').dataset.v;
+      const gv = +$('#au-goal-v').value;
+      await call('goals:set-default', gt === 'none' || !(gv > 0) ? null : { type: gt, value: gt === 'percent' ? Math.min(99, gv) : Math.round(gv * 1073741824) });
       notify('ok', 'Automation saved', '');
     };
     $('#au-sched').onclick = () => { const b = $('#au-sched'); b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); };
