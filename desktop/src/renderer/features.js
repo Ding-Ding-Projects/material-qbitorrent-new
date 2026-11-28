@@ -38,6 +38,7 @@ export function setupFeatures(ctx) {
       ${row('How it starts', 'Minimized starts quietly in the tray (or on the taskbar) so downloads resume in the background.', `<div class="seg" id="dk-mode">${[['normal', 'Normal window'], ['minimized', 'Minimized']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${(s.startMode || 'normal') === v}">${l}</button>`).join('')}</div>`)}
       ${row('Close to the tray', 'Closing the window keeps downloads running in the tray. Quit from the tray menu.', sw('dk-tray', s.minimizeToTray, 'Close to the tray'))}
       ${row('Ask before quitting', 'If downloads, sharing or download machines are still running, the app asks before it quits, and offers to keep running in the tray instead.', sw('dk-confirm', s.confirmQuit !== false, 'Ask before quitting'))}
+      ${row('Setup', 'Go through the first-run setup again: engine, download folder, magnet links and start-up.', '<button class="btn" id="set-rerun-setup">Run setup again</button>')}
       ${row('Recover from crashes', 'If the window crashes or freezes, it reloads by itself. Downloads keep running either way. Problems are written to crash.log.', sw('dk-crash', s.crashRecovery !== false, 'Recover from crashes'))}
     </div>`}
     <div class="card"><h2>Backup</h2><p>Move your settings to another computer or keep a copy. Passwords are never included.</p>
@@ -54,6 +55,7 @@ export function setupFeatures(ctx) {
     toggle('dk-tray', (v) => api.settings.set({ minimizeToTray: v }));
     toggle('dk-confirm', (v) => api.settings.set({ confirmQuit: v }));
     toggle('dk-crash', (v) => api.settings.set({ crashRecovery: v }));
+    const rerun = $('#set-rerun-setup'); if (rerun) rerun.onclick = () => (window.__mqbStartOnboarding ? window.__mqbStartOnboarding() : notify('info', 'Setup is not available yet', ''));
     const mode = $('#dk-mode');
     if (mode) mode.onclick = async (e) => { const b = e.target.closest('[data-v]'); if (!b) return; mode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); await api.settings.set({ startMode: b.dataset.v }); notify('ok', b.dataset.v === 'minimized' ? 'Starts minimized' : 'Starts in a normal window', s.startWithSystem ? '' : 'Turn on "Start with the system" for this to take effect at sign-in.'); };
     $('#au-action').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) $('#au-action').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
@@ -313,7 +315,7 @@ export function setupFeatures(ctx) {
         <li>Share ratio and seeding time limits, download queue, alternative speeds with a schedule, watched folder.</li>
         <li>Torrent creator, execution log, tray icon, keep-awake while downloading, settings and list export.</li>
         <li>Self-hosted web app with FTP harvest, NordVPN with kill switch, appliance image and one-click deployer.</li></ul></div>`;
-    $('#help-tour').onclick = () => startTour();
+    $('#help-tour').onclick = () => (window.__mqbStartTour ? window.__mqbStartTour() : startTour());
   }
 
   // ---------- Guided tour ----------

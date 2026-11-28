@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - sign in to NordVPN for a machine</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px;white-space:nowrap}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.mc{position:relative;background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 2px #FF8A3D;padding:28px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.mc.ok{box-shadow:inset 0 0 0 2px #2FD38F}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.pill{min-height:56px;padding:0 28px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:10px;align-self:flex-start}
+.pill:hover{filter:brightness(1.08)}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:disabled{opacity:.5;cursor:not-allowed}
+.box{display:flex;align-items:center;gap:8px;height:52px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);padding:0 4px 0 14px}
+.box:focus-within{border-color:var(--accent)}
+.box.bad{border-color:var(--err)}
+.box input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:500 13px 'JetBrains Mono',monospace;outline:none;height:100%}
+.lane{position:relative;height:96px;border-radius:20px;background:var(--bg);overflow:hidden}
+.traveler{position:absolute;left:92px;top:40px;width:16px;height:16px;border-radius:999px;background:var(--accent);opacity:0}
+.trow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 16px 12px 10px;border-radius:20px;background:var(--surface)}
+.bar{height:8px;border-radius:999px;background:var(--high);overflow:hidden}
+.bar span{display:block;height:100%;border-radius:999px;position:relative;overflow:hidden}
+.bar.active span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-100%)}
+.step{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;align-items:start;font-size:14px;line-height:1.5}
+.step .n{width:32px;height:32px;border-radius:12px;background:var(--high);display:grid;place-items:center;font:700 14px 'Space Grotesk',sans-serif}
+.step.done .n{background:#2FD38F;color:#0E0F14}
+.step.cur .n{background:var(--accent);color:var(--on)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes travel{0%{transform:translateX(0);opacity:0}10%{opacity:1}45%{transform:translateX(var(--w));opacity:1}55%{transform:translateX(var(--w));opacity:1}90%{opacity:1}100%{transform:translateX(0);opacity:0}}
+@keyframes shield{0%{transform:scale(.4) rotate(-20deg)}60%{transform:scale(1.15) rotate(4deg)}100%{transform:none}}
+@keyframes ring{0%{opacity:.8;transform:scale(.9)}100%{opacity:0;transform:scale(1.8)}}
+@keyframes waitPulse{0%{box-shadow:inset 0 0 0 2px #FF8A3D,0 0 0 0 color-mix(in srgb,#FF8A3D 40%,transparent)}100%{box-shadow:inset 0 0 0 2px #FF8A3D,0 0 0 14px transparent}}
+@keyframes flow{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.motion-on .pane{animation:rise .4s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .waiting .traveler{animation:travel 2.6s cubic-bezier(.45,0,.3,1) infinite}
+.motion-on .mc.need{animation:waitPulse 1.6s ease-out 3}
+.motion-on .mc.ok .sh{animation:shield .8s cubic-bezier(.34,1.56,.64,1) both}
+.motion-on .mc.ok .shr{animation:ring 1.3s .5s ease-out 2 both}
+.motion-on .bar.active span::after{animation:flow 1.4s linear infinite}
+.motion-on .spin{animation:spin 1s linear infinite}
+.motion-on button,.motion-on a,.motion-on .box{transition:background .2s,box-shadow .25s,border-color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled),.motion-on a:active{transform:scale(.97)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; width: 1440px; height: 900px; overflow: hidden; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="8"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="Reopen closed tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+  <div style="flex: 1; min-height: 0; padding: 24px 32px; display: flex; flex-direction: column; gap: 18px">
+    <div class="pagehead view"><span class="ptile"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"></path></svg></span><div style="display: flex; flex-direction: column; min-width: 0"><div class="ptitle">Download machines</div><div class="psub">This machine needs its own NordVPN sign-in before its download can start.</div></div></div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start">
+      <article class="mc {{mcCls}}" aria-labelledby="mc-h">
+        <div style="display: flex; align-items: center; gap: 14px">
+          <span style="width: 56px; height: 56px; border-radius: 18px; background: #FF8A3D; display: grid; place-items: center; flex: none"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Ubuntu 24.04"><path d="M3 4h18v12H3zM7 9l2 2-2 2M12 13h4M8 20h8"></path></svg></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span id="mc-h" class="mono" style="font-size: 17px">dl-ubuntu-24-04-iso</span><span style="font-size: 13px; color: var(--muted)">Ubuntu 24.04 · Multipass · disposable · one download</span></span>
+          <span class="chip" style="background: {{chipBg}}"><span class="dot" style="background: {{chipDot}}"></span>{{chipText}}</span>
+        </div>
+
+        <sc-if value="{{isNeed}}" hint-placeholder-val="{{ true }}">
+          <div class="pane" style="display: flex; flex-direction: column; gap: 14px">
+            <div class="hd" style="font-size: 30px; font-weight: 700">Sign in to NordVPN to start downloading</div>
+            <div style="font-size: 15px; line-height: 1.55; color: var(--muted)">NordVPN is on for this machine, but it has never signed in. Sign in once on NordVPN's own page; the machine keeps the sign-in until it is deleted.</div>
+            <a class="pill" href="https://my.nordaccount.com/" target="_blank" rel="noopener" onClick="{{open}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>Sign in with NordVPN</a>
+          </div>
+        </sc-if>
+        <sc-if value="{{isWaiting}}" hint-placeholder-val="{{ false }}">
+          <div class="pane waiting" style="display: flex; flex-direction: column; gap: 14px">
+            <div class="hd" style="font-size: 30px; font-weight: 700">Finish signing in in your browser</div>
+            <div class="lane" aria-hidden="true" style="--w: 470px">
+              <span style="position: absolute; left: 24px; top: 20px; width: 56px; height: 56px; border-radius: 18px; background: #FF8A3D"></span>
+              <span class="traveler"></span>
+              <span style="position: absolute; right: 24px; top: 26px; height: 44px; padding: 0 16px; border-radius: 999px; background: var(--high); display: flex; align-items: center; gap: 8px; font: 500 13px 'JetBrains Mono', monospace"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>my.nordaccount.com</span>
+            </div>
+            <div role="status" style="display: flex; align-items: center; gap: 10px; font-size: 15px"><svg class="spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg>The sign-in comes back here by itself when you press Continue on NordVPN's page.</div>
+            <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--outline)">
+              <label for="cb" style="font-size: 13px; font-weight: 600; padding-top: 10px">Didn't come back? Paste the Continue link</label>
+              <div class="box {{boxCls}}"><input id="cb" spellcheck="false" placeholder="nordvpn://login?action=login&amp;exchange_token=…" value="{{link}}" aria-describedby="cb-m" onChange="{{onLink}}"><button class="small" disabled="{{cantUse}}" onClick="{{useLink}}">Use link</button></div>
+              <span id="cb-m" role="status" style="font-size: 13px; color: {{linkColor}}">{{linkMsg}}</span>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{isOk}}" hint-placeholder-val="{{ false }}">
+          <div class="pane" style="display: flex; align-items: center; gap: 18px">
+            <span style="position: relative; width: 80px; height: 80px; flex: none"><span class="shr" aria-hidden="true" style="position: absolute; inset: 0; border-radius: 28px; box-shadow: inset 0 0 0 3px #2FD38F; opacity: 0"></span><span class="sh" style="width: 80px; height: 80px; border-radius: 28px; background: #2FD38F; display: grid; place-items: center"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path><path d="m9 12 2 2 4-4"></path></svg></span></span>
+            <div role="status" style="display: flex; flex-direction: column; gap: 4px"><span class="hd" style="font-size: 30px; font-weight: 700">NordVPN connected</span><span style="font-size: 15px; color: var(--muted)">ca1234.nordvpn.com · Canada · kill switch on. The download has started inside the machine.</span></div>
+          </div>
+        </sc-if>
+      </article>
+
+      <section style="display: flex; flex-direction: column; gap: 14px" aria-labelledby="tr-h">
+        <div id="tr-h" class="hd" style="font-size: 20px; font-weight: 700">In Transfers</div>
+        <div class="trow">
+          <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" style="stroke: var(--high)" stroke-width="4"></circle><circle cx="22" cy="22" r="18" fill="none" stroke="{{rowColor}}" stroke-width="4" stroke-linecap="round" stroke-dasharray="{{rowDash}}" transform="rotate(-90 22 22)"></circle></svg>
+          <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">ubuntu-24.04.1-desktop-amd64.iso</span><span class="bar {{barCls}}"><span style="width: {{rowPct}}; background: {{rowColor}}"></span></span><span style="font-size: 13px; color: var(--muted)">{{rowState}}</span></span>
+          <span class="mono" style="font-size: 13px">{{rowSpeed}}</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 20px; background: var(--surface)">
+          <sc-for list="{{steps}}" as="s" hint-placeholder-count="3"><div class="step {{s.cls}}"><span class="n">{{s.n}}</span><span style="padding-top: 5px">{{s.t}}</span></div></sc-for>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"needs-sign-in","options":["needs-sign-in","waiting-for-browser","connected"]},"$preview":{"width":1440,"height":900}}'>
+var TABS = [['Transfers', 'Transfers.dc.html'], ['Download machines', 'Machines.dc.html'], ['Activity', 'Toasts.dc.html'], ['RSS', 'Rss.dc.html'], ['Search', 'Search.dc.html'], ['Log', 'Log.dc.html'], ['Help', 'Help.dc.html'], ['Settings', 'Settings.dc.html']];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: null, link: '' };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const s = this.state;
+    const stage = s.stage ?? (this.props.stage ?? 'needs-sign-in');
+    const ok = stage === 'connected';
+    const t = s.link.trim();
+    let msg = 'Right-click Continue on NordVPN\'s page, copy the link, and paste it here.', good = false;
+    if (t) {
+      if (!/^nordvpn:\/\/login\?/i.test(t)) msg = 'The link must start with nordvpn://login? (found "' + t.slice(0, 14) + (t.length > 14 ? '…' : '') + '").';
+      else if (!/exchange_token=[A-Za-z0-9_-]{16,}/.test(t)) msg = 'No complete exchange_token in the link. Copy it again.';
+      else { msg = 'Looks right. Press Use link.'; good = true; }
+    }
+    const idx = ok ? 3 : (stage === 'waiting-for-browser' ? 1 : 0);
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      tabs: TABS.map(([label, href]) => ({ label, href, cls: label === 'Download machines' ? 'on' : '', cur: label === 'Download machines' ? 'page' : 'false' })),
+      isNeed: stage === 'needs-sign-in', isWaiting: stage === 'waiting-for-browser', isOk: ok,
+      mcCls: ok ? 'ok' : (stage === 'needs-sign-in' ? 'need' : ''),
+      chipText: ok ? 'Working' : 'Needs NordVPN sign-in', chipDot: ok ? accent : '#FF8A3D',
+      chipBg: ok ? 'var(--high)' : 'color-mix(in srgb, #FF8A3D 22%, var(--surface))',
+      open: () => { this.setState({ stage: 'waiting-for-browser' }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ stage: 'connected' }), 4500); },
+      link: s.link, onLink: (e) => this.setState({ link: e.target.value }),
+      boxCls: t && !good ? 'bad' : '', cantUse: !good,
+      linkMsg: msg, linkColor: t && !good ? '#FF5470' : 'var(--muted)',
+      useLink: () => { clearTimeout(this.t); this.setState({ stage: 'connected' }); },
+      rowColor: ok ? accent : '#FF8A3D', rowDash: ok ? '6.8 113.1' : '0 113.1', rowPct: ok ? '6%' : '0%', barCls: ok ? 'active' : '',
+      rowState: ok ? 'Downloading in dl-ubuntu-24-04-iso through NordVPN' : 'Waiting for NordVPN sign-in',
+      rowSpeed: ok ? '↓ 16.2 MB/s' : '0 B/s',
+      steps: ['Machine made and qBittorrent installed', 'Sign in to NordVPN in your browser', 'Machine connects, kill switch on, download starts'].map((x, i) => ({ t: x, n: String(i + 1), cls: i < idx || (i === 0) ? 'done' : (i === idx ? 'cur' : '') }))
+    };
+  }
+}
+</script>
+</body>
+</html>

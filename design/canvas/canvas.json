@@ -4,7 +4,7 @@
     "v": 1,
     "at": "2026-11-28T04:15:00Z"
   },
-  "title": "Material qBittorrent desktop app",
+  "title": "Material qBittorrent Electron app",
   "launch": {
     "view": "canvas",
     "page": "machines"
@@ -16,7 +16,7 @@
     },
     {
       "id": "front-door",
-      "name": "Front door: desktop app launch"
+      "name": "Front door: Electron app launch"
     },
     {
       "id": "transfers",
@@ -36,15 +36,15 @@
     },
     {
       "id": "hosted",
-      "name": "Docker web app and appliance image"
+      "name": "hosted web app and appliance OS"
     },
     {
       "id": "deployer",
-      "name": "Deployment desktop app"
+      "name": "Deployment Electron app"
     },
     {
       "id": "vpn",
-      "name": "NordVPN, kill switch and GUI sign-in (Docker web app and appliance image)"
+      "name": "NordVPN, kill switch and GUI sign-in (hosted web app and appliance OS)"
     },
     {
       "id": "rss",
@@ -72,11 +72,11 @@
     },
     {
       "id": "vocab",
-      "name": "Personal wording applied file drop"
+      "name": "Your wording file drop"
     },
     {
       "id": "site",
-      "name": "docs site: Material qBittorrent site"
+      "name": "landing page: Material qBittorrent site"
     }
   ],
   "boards": {
@@ -85,7 +85,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "title": "desktop app splash and first run",
+      "title": "Electron app splash and first run",
       "page": "front-door",
       "is_interactive": true
     },
@@ -102,7 +102,7 @@
       "x": 0,
       "y": 0,
       "w": 1440,
-      "h": 960,
+      "h": 1040,
       "title": "Transfers app window (busy)",
       "page": "transfers",
       "expand": "fill",
@@ -112,7 +112,7 @@
       "x": 1960,
       "y": 0,
       "w": 1440,
-      "h": 960,
+      "h": 1040,
       "title": "Transfers empty, loading and offline stages",
       "page": "transfers",
       "expand": "fill",
@@ -149,7 +149,7 @@
       "x": 0,
       "y": 0,
       "w": 1440,
-      "h": 3600,
+      "h": 3680,
       "title": "Settings app screen",
       "page": "settings",
       "expand": "fill",
@@ -169,7 +169,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "title": "Docker web app owner sign-in and first-account setup",
+      "title": "hosted web app owner sign-in and first-account setup",
       "page": "hosted",
       "is_interactive": true
     },
@@ -177,7 +177,7 @@
       "x": 1960,
       "y": 0,
       "w": 1440,
-      "h": 1400,
+      "h": 1480,
       "title": "FTP harvest panel",
       "page": "hosted",
       "expand": "fill",
@@ -188,7 +188,7 @@
       "y": 1520,
       "w": 1440,
       "h": 900,
-      "title": "appliance image appliance first boot",
+      "title": "appliance OS appliance first boot",
       "page": "hosted",
       "is_interactive": true
     },
@@ -223,7 +223,7 @@
       "x": 1960,
       "y": 0,
       "w": 1440,
-      "h": 1900,
+      "h": 1980,
       "title": "NordVPN full configuration",
       "page": "vpn",
       "expand": "fill",
@@ -242,7 +242,7 @@
       "x": 0,
       "y": 0,
       "w": 1440,
-      "h": 1300,
+      "h": 1380,
       "title": "RSS app tab",
       "page": "rss",
       "expand": "fill",
@@ -252,7 +252,7 @@
       "x": 0,
       "y": 0,
       "w": 1440,
-      "h": 1100,
+      "h": 1180,
       "title": "Search app tab",
       "page": "search",
       "expand": "fill",
@@ -280,7 +280,7 @@
       "x": 0,
       "y": 880,
       "w": 1440,
-      "h": 1000,
+      "h": 1080,
       "title": "Execution log",
       "page": "tools",
       "expand": "fill",
@@ -290,7 +290,7 @@
       "x": 0,
       "y": 0,
       "w": 1440,
-      "h": 2400,
+      "h": 2480,
       "title": "Automation app screen",
       "page": "automation",
       "expand": "fill",
@@ -309,7 +309,7 @@
       "x": 0,
       "y": 0,
       "w": 1440,
-      "h": 1800,
+      "h": 1880,
       "title": "Help app tab",
       "page": "help",
       "expand": "fill",
@@ -329,7 +329,7 @@
       "y": 0,
       "w": 1440,
       "h": 900,
-      "title": "Personal wording applied file drop celebration",
+      "title": "Your wording file drop celebration",
       "page": "vocab",
       "is_interactive": true
     },
@@ -366,7 +366,7 @@
       "y": 0,
       "w": 1440,
       "h": 2600,
-      "title": "docs site home",
+      "title": "landing page home",
       "page": "site",
       "expand": "fill",
       "is_interactive": true
@@ -376,9 +376,64 @@
       "y": 0,
       "w": 1440,
       "h": 3200,
-      "title": "docs site feature article",
+      "title": "landing page feature article",
       "page": "site",
       "expand": "fill",
+      "is_interactive": true
+    },
+    "SmartSpeed.dc.html": {
+      "x": 1960,
+      "y": 0,
+      "w": 1440,
+      "h": 1700,
+      "title": "Smart speed limits",
+      "page": "automation",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SeedingToggle.dc.html": {
+      "x": 0,
+      "y": 1160,
+      "w": 1440,
+      "h": 900,
+      "title": "Seeding off by default + quick toggle",
+      "page": "transfers",
+      "is_interactive": true
+    },
+    "DownloadGoal.dc.html": {
+      "x": 1960,
+      "y": 1160,
+      "w": 1440,
+      "h": 900,
+      "title": "Download half now, finish later",
+      "page": "transfers",
+      "is_interactive": true
+    },
+    "VpnRotation.dc.html": {
+      "x": 1960,
+      "y": 2100,
+      "w": 1440,
+      "h": 900,
+      "title": "NordVPN server rotation",
+      "page": "vpn",
+      "is_interactive": true
+    },
+    "MachineImages.dc.html": {
+      "x": 1960,
+      "y": 1960,
+      "w": 1440,
+      "h": 900,
+      "title": "System images cache and detailed progress",
+      "page": "machines",
+      "is_interactive": true
+    },
+    "MachineVpnSignIn.dc.html": {
+      "x": 1960,
+      "y": 2980,
+      "w": 1440,
+      "h": 900,
+      "title": "Sign in to NordVPN for a machine",
+      "page": "machines",
       "is_interactive": true
     }
   },
@@ -414,13 +469,19 @@
     "MachinePerDownload.dc.html",
     "MachineOnboarding.dc.html",
     "SiteHome.dc.html",
-    "SiteFeature.dc.html"
+    "SiteFeature.dc.html",
+    "SmartSpeed.dc.html",
+    "SeedingToggle.dc.html",
+    "DownloadGoal.dc.html",
+    "VpnRotation.dc.html",
+    "MachineImages.dc.html",
+    "MachineVpnSignIn.dc.html"
   ],
   "notes": {
     "t-front-door": {
       "x": 0,
       "y": -320,
-      "text": "Front door: desktop app launch",
+      "text": "Front door: Electron app launch",
       "kind": "title1",
       "maxW": 3800,
       "page": "front-door"
@@ -431,7 +492,7 @@
       "w": 360,
       "fill": "orange",
       "page": "front-door",
-      "text": "Splash and first run (1440x900). Shows the logo reveal, then the engine pick (built-in WebTorrent vs Connect to qBittorrent) and the \"Make default app for magnet links\" switch.\n\nTry: click either engine card, flip the switch, press Replay intro. Tweaks: accent, motion (off = no animation at all), dark.\n\nStands for: the desktop app first launch window before the main window opens.\n\nUnbuilt / unverified: the real OS protocol registration, engine start-up and saving the choice. Design only."
+      "text": "Splash and first run (1440x900). Shows the logo reveal, then the engine pick (built-in WebTorrent vs Connect to qBittorrent) and the \"Make default app for magnet links\" switch.\n\nTry: click either engine card, flip the switch, press Replay intro. Tweaks: accent, motion (off = no animation at all), dark.\n\nStands for: the Electron app first launch window before the main window opens.\n\nUnbuilt / unverified: the real OS protocol registration, engine start-up and saving the choice. Design only."
     },
     "n-onboarding": {
       "x": 3440,
@@ -439,7 +500,7 @@
       "w": 360,
       "fill": "teal",
       "page": "front-door",
-      "text": "First-run onboarding (1440x900). Three guided steps: download folder, magnet handler, speed limits.\n\nTry: Next / Back, the step dots, the switches, the limit presets. Tweaks: accent, motion, dark, stage (folder | magnet | speed) to open on a step.\n\nStands for: the desktop app setup wizard shown once after the splash.\n\nUnbuilt / unverified: real folder picker, free-space reading, handler registration, persisting limits. Design only."
+      "text": "First-run onboarding (1440x900). Three guided steps: download folder, magnet handler, speed limits.\n\nTry: Next / Back, the step dots, the switches, the limit presets. Tweaks: accent, motion, dark, stage (folder | magnet | speed) to open on a step.\n\nStands for: the Electron app setup wizard shown once after the splash.\n\nUnbuilt / unverified: real folder picker, free-space reading, handler registration, persisting limits. Design only."
     },
     "t-transfers": {
       "x": 0,
@@ -455,7 +516,7 @@
       "w": 360,
       "fill": "orange",
       "page": "transfers",
-      "text": "Transfers app window, busy (PAGE, 1440 wide). Title bar with every tab open (Transfers, RSS, Search, Log, Automation, Settings, Help; close button on active and hover), left rail with counts, toolbar (Add pill, search with regex toggle, filter chips, density toggle), torrent rows with flowing progress shimmer, details panel (Overview, Files, Peers, Trackers, Speed), status strip with sparkline.\n\nTry: click rows (details follow), rail filters, chips, type in search (toggle .* for regex), detail tabs. Tweaks: accent, motion, dark, items.\n\nStands for: the main desktop app window.\n\nUnbuilt / unverified: live engine data, real speeds, sorting, context menus, keyboard navigation. Design only."
+      "text": "Transfers app window, busy (PAGE, 1440 wide). Title bar with every tab open (Transfers, RSS, Search, Log, Automation, Settings, Help; close button on active and hover), left rail with counts, toolbar (Add pill, search with regex toggle, filter chips, density toggle), torrent rows with flowing progress shimmer, details panel (Overview, Files, Peers, Trackers, Speed), status strip with sparkline.\n\nTry: click rows (details follow), rail filters, chips, type in search (toggle .* for regex), detail tabs. Tweaks: accent, motion, dark, items.\n\nStands for: the main Electron app window.\n\nUnbuilt / unverified: live engine data, real speeds, sorting, context menus, keyboard navigation. Design only."
     },
     "n-transfers-empty": {
       "x": 3440,
@@ -463,7 +524,7 @@
       "w": 360,
       "fill": "teal",
       "page": "transfers",
-      "text": "Transfers stages (PAGE). Empty (Add torrent file / Paste magnet link), loading (skeleton at row geometry), offline (qBittorrent Web API not reachable) and engine-error (built-in engine could not start).\n\nTry: Tweak stage (empty | loading | offline | engine-error); press Retry in offline to see it try again. Tweaks: accent, motion, dark, stage.\n\nStands for: what the desktop app main window shows before data or when the engine fails.\n\nUnbuilt / unverified: real reconnect logic, real error texts from the engine. Design only."
+      "text": "Transfers stages (PAGE). Empty (Add torrent file / Paste magnet link), loading (skeleton at row geometry), offline (qBittorrent Web API not reachable) and engine-error (built-in engine could not start).\n\nTry: Tweak stage (empty | loading | offline | engine-error); press Retry in offline to see it try again. Tweaks: accent, motion, dark, stage.\n\nStands for: what the Electron app main window shows before data or when the engine fails.\n\nUnbuilt / unverified: real reconnect logic, real error texts from the engine. Design only."
     },
     "t-adding": {
       "x": 0,
@@ -479,7 +540,7 @@
       "w": 360,
       "fill": "orange",
       "page": "adding",
-      "text": "Add magnet dialog (960x720). Typing or pasting a magnet live-parses name, info hash, tracker count, web seeds and size (if given). Invalid input shows the exact reason and disables Add.\n\nTry: edit the link, delete part of the hash, remove \"magnet:?\", press the sample buttons. Tweaks: accent, motion, dark, stage (valid | invalid | empty).\n\nStands for: the desktop app Add > Magnet link dialog.\n\nUnbuilt / unverified: metadata fetch, duplicate detection, the real parser. Design only."
+      "text": "Add magnet dialog (960x720). Typing or pasting a magnet live-parses name, info hash, tracker count, web seeds and size (if given). Invalid input shows the exact reason and disables Add.\n\nTry: edit the link, delete part of the hash, remove \"magnet:?\", press the sample buttons. Tweaks: accent, motion, dark, stage (valid | invalid | empty).\n\nStands for: the Electron app Add > Magnet link dialog.\n\nUnbuilt / unverified: metadata fetch, duplicate detection, the real parser. Design only."
     },
     "n-magnet-caught": {
       "x": 2960,
@@ -487,7 +548,7 @@
       "w": 360,
       "fill": "teal",
       "page": "adding",
-      "text": "Magnet caught (1440x900). The dramatic arrival when a magnet link is clicked in the browser: the link flies in, the magnet pulls it, ripples, then the add sheet slides up prefilled.\n\nTry: Replay arrival; Add and start / Add paused. Tweaks: accent, motion (off = final frame, no animation), dark, stage (arrival | sheet).\n\nStands for: desktop app opened by the OS magnet: handler.\n\nUnbuilt / unverified: OS hand-off, single-instance forwarding, metadata fetch. Design only."
+      "text": "Magnet caught (1440x900). The dramatic arrival when a magnet link is clicked in the browser: the link flies in, the magnet pulls it, ripples, then the add sheet slides up prefilled.\n\nTry: Replay arrival; Add and start / Add paused. Tweaks: accent, motion (off = final frame, no animation), dark, stage (arrival | sheet).\n\nStands for: Electron app opened by the OS magnet: handler.\n\nUnbuilt / unverified: OS hand-off, single-instance forwarding, metadata fetch. Design only."
     },
     "n-drop": {
       "x": 1480,
@@ -495,7 +556,7 @@
       "w": 360,
       "fill": "orange",
       "page": "adding",
-      "text": "Drop a .torrent file (1440x900). Drag-over glow over the window, then a preview of the dropped files with checkboxes, or a precise rejection for a non-.torrent file.\n\nTry: Tweak stage (dragging | dropped | rejected) and items (1-4 files); untick files in the dropped stage. Tweaks: accent, motion, dark, stage, items.\n\nStands for: drag and drop onto the desktop app window.\n\nUnbuilt / unverified: real file parsing, OS drag events, folder drops. Design only."
+      "text": "Drop a .torrent file (1440x900). Drag-over glow over the window, then a preview of the dropped files with checkboxes, or a precise rejection for a non-.torrent file.\n\nTry: Tweak stage (dragging | dropped | rejected) and items (1-4 files); untick files in the dropped stage. Tweaks: accent, motion, dark, stage, items.\n\nStands for: drag and drop onto the Electron app window.\n\nUnbuilt / unverified: real file parsing, OS drag events, folder drops. Design only."
     },
     "t-settings": {
       "x": 0,
@@ -511,7 +572,7 @@
       "w": 360,
       "fill": "teal",
       "page": "settings",
-      "text": "Settings app screen (PAGE). Sections: Downloads, Connection, Speed, BitTorrent, Engine (built-in vs qBittorrent Web API with host, port, username, password and Test connection), Magnet handler, Appearance. Every setting has an info button and a one-line explanation.\n\nTry: info buttons, switches, the engine toggle, Test connection (empty password fails, filled passes), accent swatches in Appearance. Tweaks: accent, motion, dark, stage (idle | testing | connected | failed) for the Test connection result.\n\nStands for: the desktop app Settings tab.\n\nUnbuilt / unverified: saving, validation, the real Web API login. Design only."
+      "text": "Settings app screen (PAGE). Sections: Downloads, Connection, Speed, BitTorrent, Engine (built-in vs qBittorrent Web API with host, port, username, password and Test connection), Magnet handler, Appearance. Every setting has an info button and a one-line explanation.\n\nTry: info buttons, switches, the engine toggle, Test connection (empty password fails, filled passes), accent swatches in Appearance. Tweaks: accent, motion, dark, stage (idle | testing | connected | failed) for the Test connection result.\n\nStands for: the Electron app Settings tab.\n\nUnbuilt / unverified: saving, validation, the real Web API login. Design only."
     },
     "t-moments": {
       "x": 0,
@@ -527,12 +588,12 @@
       "w": 360,
       "fill": "orange",
       "page": "moments",
-      "text": "Notifications (1440x900). Toast stack (download finished with a celebratory burst, a error tracker error with an alarm shake, magnet handler registered) plus the notification centre panel.\n\nTry: dismiss toasts, Replay, Mark all read, open a group. Tweaks: accent, motion, dark, items (toasts shown).\n\nStands for: desktop app in-app toasts and the notification centre.\n\nUnbuilt / unverified: OS-level notifications, sounds, real event wiring. Design only."
+      "text": "Notifications (1440x900). Toast stack (download finished with a celebratory burst, a error tracker error with an alarm shake, magnet handler registered) plus the notification centre panel.\n\nTry: dismiss toasts, Replay, Mark all read, open a group. Tweaks: accent, motion, dark, items (toasts shown).\n\nStands for: Electron app in-app toasts and the notification centre.\n\nUnbuilt / unverified: OS-level notifications, sounds, real event wiring. Design only."
     },
     "t-hosted": {
       "x": 0,
       "y": -320,
-      "text": "Docker web app and appliance image",
+      "text": "hosted web app and appliance OS",
       "kind": "title1",
       "maxW": 3800,
       "page": "hosted"
@@ -540,7 +601,7 @@
     "t-deployer": {
       "x": 0,
       "y": -320,
-      "text": "Deployment desktop app",
+      "text": "Deployment Electron app",
       "kind": "title1",
       "maxW": 3480,
       "page": "deployer"
@@ -559,7 +620,7 @@
       "w": 360,
       "fill": "orange",
       "page": "hosted",
-      "text": "Docker web app sign-in (1440x900). First visit: Create the owner account (first account becomes owner) with strength meter and confirm match. Later: Sign in with Show password and keep-signed-in. Wrong password: error banner with tries left and a shake.\n\nTry: Tweak stage (first-run | sign-in | wrong-password); type passwords; press the button (in sign-in, the prefilled wrong password fails again). Tweaks: accent, motion, dark, stage.\n\nStands for: the browser login of the Docker web app web app.\n\nUnbuilt / unverified: real auth, lockout, sessions, invite flow. Design only."
+      "text": "hosted web app sign-in (1440x900). First visit: Create the owner account (first account becomes owner) with strength meter and confirm match. Later: Sign in with Show password and keep-signed-in. Wrong password: error banner with tries left and a shake.\n\nTry: Tweak stage (first-run | sign-in | wrong-password); type passwords; press the button (in sign-in, the prefilled wrong password fails again). Tweaks: accent, motion, dark, stage.\n\nStands for: the browser login of the hosted web app web app.\n\nUnbuilt / unverified: real auth, lockout, sessions, invite flow. Design only."
     },
     "n-ftp": {
       "x": 3440,
@@ -567,7 +628,7 @@
       "w": 360,
       "fill": "teal",
       "page": "hosted",
-      "text": "FTP harvest panel (PAGE). Server switch, read-only, port 2121, passive 30000-30009, ftp://192.168.1.50:2121/ with Copy, username, Show password, live client rates, shared-folder tree, FileZilla / Windows Explorer how-to.\n\nTry: Copy, Show password, folders, the how-to toggle, the switch. Tweaks: accent, motion, dark, stage (running | stopped | port-in-use), items (0-3 clients; 0 = empty state).\n\nStands for: the FTP harvest settings in the Docker web app web app.\n\nUnbuilt / unverified: the FTP server itself, real LAN IP detection, live rates. Design only."
+      "text": "FTP harvest panel (PAGE). Server switch, read-only, port 2121, passive 30000-30009, ftp://192.168.1.50:2121/ with Copy, username, Show password, live client rates, shared-folder tree, FileZilla / Windows Explorer how-to.\n\nTry: Copy, Show password, folders, the how-to toggle, the switch. Tweaks: accent, motion, dark, stage (running | stopped | port-in-use), items (0-3 clients; 0 = empty state).\n\nStands for: the FTP harvest settings in the hosted web app web app.\n\nUnbuilt / unverified: the FTP server itself, real LAN IP detection, live rates. Design only."
     },
     "n-appliance": {
       "x": 1480,
@@ -575,7 +636,7 @@
       "w": 360,
       "fill": "orange",
       "page": "hosted",
-      "text": "appliance image appliance first boot (1440x900). Console-style screen: boot log, big web UI LAN URL, FTP URL, six health checks ticking green.\n\nTry: Replay boot; Tweak stage (ready | degraded: disk almost full, red check with shake). Tweaks: accent, motion (off = final ticked state), dark, stage.\n\nStands for: what the appliance OS prints on its screen after boot.\n\nUnbuilt / unverified: the real OS image, health probes, console menu. Design only."
+      "text": "appliance OS appliance first boot (1440x900). Console-style screen: boot log, big web UI LAN URL, FTP URL, six health checks ticking green.\n\nTry: Replay boot; Tweak stage (ready | degraded: disk almost full, red check with shake). Tweaks: accent, motion (off = final ticked state), dark, stage.\n\nStands for: what the appliance OS prints on its screen after boot.\n\nUnbuilt / unverified: the real OS image, health probes, console menu. Design only."
     },
     "n-deployer": {
       "x": 1320,
@@ -583,7 +644,7 @@
       "w": 360,
       "fill": "teal",
       "page": "deployer",
-      "text": "One-click deployer (1280x820). Targets: This PC (Docker), Remote Docker host over SSH, Appliance image. Pipeline Check Docker > Pull image (or build from bundled source) > Start compose > Health check > LAN URL; bundled source commit and checksum chip; result card with working web and FTP links.\n\nTry: press Deploy or Build on each card; edit the SSH host and watch the URLs follow. Tweaks: accent, motion, dark.\n\nStands for: the Deployment desktop app main screen.\n\nUnbuilt / unverified: real Docker/SSH calls, image names, checksum check. Design only."
+      "text": "One-click deployer (1280x820). Targets: This PC (Docker), Remote Docker host over SSH, Appliance image. Pipeline Check Docker > Pull image (or build from bundled source) > Start compose > Health check > LAN URL; bundled source commit and checksum chip; result card with working web and FTP links.\n\nTry: press Deploy or Build on each card; edit the SSH host and watch the URLs follow. Tweaks: accent, motion, dark.\n\nStands for: the Deployment Electron app main screen.\n\nUnbuilt / unverified: real Docker/SSH calls, image names, checksum check. Design only."
     },
     "n-deployer-progress": {
       "x": 3120,
@@ -591,7 +652,7 @@
       "w": 360,
       "fill": "orange",
       "page": "deployer",
-      "text": "Deployer stages (1280x820): running (flowing progress on the active step, live log), success (celebratory burst, big link), failed-pull and failed-health (alarm shake on the exact failing step, error log, Retry and an alternative).\n\nTry: Tweak stage; press Retry (runs, then succeeds). Tweaks: accent, motion, dark, stage.\n\nStands for: the Deployment desktop app progress and failure screens.\n\nUnbuilt / unverified: real error texts and retry logic. Design only."
+      "text": "Deployer stages (1280x820): running (flowing progress on the active step, live log), success (celebratory burst, big link), failed-pull and failed-health (alarm shake on the exact failing step, error log, Retry and an alternative).\n\nTry: Tweak stage; press Retry (runs, then succeeds). Tweaks: accent, motion, dark, stage.\n\nStands for: the Deployment Electron app progress and failure screens.\n\nUnbuilt / unverified: real error texts and retry logic. Design only."
     },
     "n-vpn-signin": {
       "x": 1480,
@@ -599,7 +660,7 @@
       "w": 360,
       "fill": "teal",
       "page": "vpn",
-      "text": "NordVPN GUI-assisted sign-in (1440x900). Step 1 opens NordVPN's login in a new tab; step 2 paste the nordvpn://login?... Continue link with live validation; alternative access-token tab (masked, never shown again after saving); signed-in shows masked email and plan expiry; failed explains an expired link.\n\nTry: Tweak stage (start | waiting-for-browser | paste-link | token | signed-in | failed); Paste example; type a 64-hex token. Tweaks: accent, motion, dark, stage.\n\nStands for: the NordVPN login inside Docker web app / appliance image.\n\nUnbuilt / unverified: the real nordvpn CLI exchange, token storage, account lookup. Design only."
+      "text": "NordVPN GUI-assisted sign-in (1440x900). Step 1 opens NordVPN's login in a new tab; step 2 paste the nordvpn://login?... Continue link with live validation; alternative access-token tab (masked, never shown again after saving); signed-in shows masked email and plan expiry; failed explains an expired link.\n\nTry: Tweak stage (start | waiting-for-browser | paste-link | token | signed-in | failed); Paste example; type a 64-hex token. Tweaks: accent, motion, dark, stage.\n\nStands for: the NordVPN login inside hosted web app / appliance OS.\n\nUnbuilt / unverified: the real nordvpn CLI exchange, token storage, account lookup. Design only."
     },
     "n-vpn-config": {
       "x": 3440,
@@ -607,7 +668,7 @@
       "w": 360,
       "fill": "orange",
       "page": "vpn",
-      "text": "NordVPN configuration (PAGE). Status hero (animated shield when connected, alarm pulse when the kill switch holds), server, location, VPN IP, live uptime, transfer; Connect/Disconnect; country > city, server group (P2P default); NordLynx/OpenVPN; UDP/TCP and Obfuscate only for OpenVPN; kill switch, app kill switch, Threat Protection Lite, auto-connect, DNS, LAN whitelist, port forwarding note; every row has info + one-line help.\n\nTry: Tweak stage (connected | connecting | disconnected | kill-switch-holding); Connect/Disconnect; switch to OpenVPN. Tweaks: accent, motion, dark, stage.\n\nStands for: the VPN page of Docker web app / appliance image.\n\nUnbuilt / unverified: nordvpn CLI wiring, real server names and IPs. Design only."
+      "text": "NordVPN configuration (PAGE). Status hero (animated shield when connected, alarm pulse when the kill switch holds), server, location, VPN IP, live uptime, transfer; Connect/Disconnect; country > city, server group (P2P default); NordLynx/OpenVPN; UDP/TCP and Obfuscate only for OpenVPN; kill switch, app kill switch, Threat Protection Lite, auto-connect, DNS, LAN whitelist, port forwarding note; every row has info + one-line help.\n\nTry: Tweak stage (connected | connecting | disconnected | kill-switch-holding); Connect/Disconnect; switch to OpenVPN. Tweaks: accent, motion, dark, stage.\n\nStands for: the VPN page of hosted web app / appliance OS.\n\nUnbuilt / unverified: nordvpn CLI wiring, real server names and IPs. Design only."
     },
     "n-vpn-kill": {
       "x": 1480,
@@ -615,7 +676,7 @@
       "w": 360,
       "fill": "teal",
       "page": "vpn",
-      "text": "Kill switch engaged (1440x900). Transfers window with red banner: VPN dropped, kill switch blocking, 12 torrents paused, live reconnect countdown, Reconnect now. Reconnected: green banner, rows resume with staggered motion and flowing progress.\n\nTry: Reconnect now; Replay the drop; Tweak stage (holding | reconnected), items. Tweaks: accent, motion, dark, stage, items.\n\nStands for: what Docker web app shows when the VPN tunnel drops.\n\nUnbuilt / unverified: real drop detection, pause/resume wiring, retry timing. Design only."
+      "text": "Kill switch engaged (1440x900). Transfers window with red banner: VPN dropped, kill switch blocking, 12 torrents paused, live reconnect countdown, Reconnect now. Reconnected: green banner, rows resume with staggered motion and flowing progress.\n\nTry: Reconnect now; Replay the drop; Tweak stage (holding | reconnected), items. Tweaks: accent, motion, dark, stage, items.\n\nStands for: what hosted web app shows when the VPN tunnel drops.\n\nUnbuilt / unverified: real drop detection, pause/resume wiring, retry timing. Design only."
     },
     "t-rss": {
       "x": 0,
@@ -646,7 +707,7 @@
       "y": -320,
       "text": "Automation: share limits, queue, speed schedule, watched folder",
       "kind": "title1",
-      "maxW": 1840,
+      "maxW": 3800,
       "page": "automation"
     },
     "t-details": {
@@ -668,7 +729,7 @@
     "t-vocab": {
       "x": 0,
       "y": -320,
-      "text": "Personal wording applied file drop",
+      "text": "Your wording file drop",
       "kind": "title1",
       "maxW": 1840,
       "page": "vocab"
@@ -679,7 +740,7 @@
       "w": 360,
       "fill": "orange",
       "page": "rss",
-      "text": "RSS app tab (PAGE). Add-feed bar, auto-download switch, refresh interval, feeds with item counts and errors, items with Download, rules list and an editor with must contain / must not contain regex and a live \"Matches N of M items\" tester. A new item slides in; rule matches glow.\n\nTry: edit the regex fields (break one to see the error), pick feeds, Download, New rule, Add feed. Tweaks: accent, motion, dark, stage (populated | empty | feed-error), items.\n\nStands for: the RSS tab of the desktop app.\n\nUnbuilt / unverified: real feed fetching, rule engine, episode filters. Design only."
+      "text": "RSS app tab (PAGE). Add-feed bar, auto-download switch, refresh interval, feeds with item counts and errors, items with Download, rules list and an editor with must contain / must not contain regex and a live \"Matches N of M items\" tester. A new item slides in; rule matches glow.\n\nTry: edit the regex fields (break one to see the error), pick feeds, Download, New rule, Add feed. Tweaks: accent, motion, dark, stage (populated | empty | feed-error), items.\n\nStands for: the RSS tab of the Electron app.\n\nUnbuilt / unverified: real feed fetching, rule engine, episode filters. Design only."
     },
     "n-search": {
       "x": 1480,
@@ -687,7 +748,7 @@
       "w": 360,
       "fill": "teal",
       "page": "search",
-      "text": "Search app tab (PAGE). Search bar, category, Search/Stop, sortable results (size, seeds, peers, site) with Download, plugin list with switches and an install field. Results stream in as a cascade.\n\nTry: Search (streams, then settles), Stop, sort columns, toggle plugins, install a .py link. Tweaks: accent, motion, dark, stage (results | searching | needs-qbittorrent-engine | no-plugins), items.\n\nStands for: qBittorrent search plugins driven from the desktop app.\n\nUnbuilt / unverified: real plugin calls through the Web API, plugin trust checks. Design only."
+      "text": "Search app tab (PAGE). Search bar, category, Search/Stop, sortable results (size, seeds, peers, site) with Download, plugin list with switches and an install field. Results stream in as a cascade.\n\nTry: Search (streams, then settles), Stop, sort columns, toggle plugins, install a .py link. Tweaks: accent, motion, dark, stage (results | searching | needs-qbittorrent-engine | no-plugins), items.\n\nStands for: qBittorrent search plugins driven from the Electron app.\n\nUnbuilt / unverified: real plugin calls through the Web API, plugin trust checks. Design only."
     },
     "n-create": {
       "x": 1000,
@@ -695,7 +756,7 @@
       "w": 360,
       "fill": "orange",
       "page": "tools",
-      "text": "Torrent creator (960x760). File or folder, name, piece size, comment, trackers, private, seed after. Creating: hashing progress with a piece grid filling in; done: seeding burst and magnet with Copy; failed: exact unreadable file with a shake.\n\nTry: Create torrent (runs to done), Cancel, Copy, switch file/folder. Tweaks: accent, motion, dark, stage (form | creating | done | failed).\n\nStands for: Tools > Create torrent in the desktop app.\n\nUnbuilt / unverified: real hashing, piece-size logic, saving the .torrent. Design only."
+      "text": "Torrent creator (960x760). File or folder, name, piece size, comment, trackers, private, seed after. Creating: hashing progress with a piece grid filling in; done: seeding burst and magnet with Copy; failed: exact unreadable file with a shake.\n\nTry: Create torrent (runs to done), Cancel, Copy, switch file/folder. Tweaks: accent, motion, dark, stage (form | creating | done | failed).\n\nStands for: Tools > Create torrent in the Electron app.\n\nUnbuilt / unverified: real hashing, piece-size logic, saving the .torrent. Design only."
     },
     "n-addurl": {
       "x": 2480,
@@ -703,7 +764,7 @@
       "w": 360,
       "fill": "teal",
       "page": "tools",
-      "text": "Add from a .torrent URL (960x640). Live link validation (not http, magnet pasted, no domain, no .torrent ending warning), download progress, parsed preview, and a precise refusal when the server sends a web page instead.\n\nTry: edit the link, Download and add (the example.org link fails). Tweaks: accent, motion, dark, stage (valid-url | downloading | not-a-torrent).\n\nStands for: Add > From URL in the desktop app.\n\nUnbuilt / unverified: real download, redirects, cookies. Design only."
+      "text": "Add from a .torrent URL (960x640). Live link validation (not http, magnet pasted, no domain, no .torrent ending warning), download progress, parsed preview, and a precise refusal when the server sends a web page instead.\n\nTry: edit the link, Download and add (the example.org link fails). Tweaks: accent, motion, dark, stage (valid-url | downloading | not-a-torrent).\n\nStands for: Add > From URL in the Electron app.\n\nUnbuilt / unverified: real download, redirects, cookies. Design only."
     },
     "n-log": {
       "x": 1480,
@@ -711,7 +772,7 @@
       "w": 360,
       "fill": "orange",
       "page": "tools",
-      "text": "Execution log (PAGE). Regex filter with highlight and error, level chips with counts, Live/Pause, Clear, rows by time; new lines push in at the top while live; critical rows shake their level.\n\nTry: type a filter, toggle .*, turn levels off, Pause, Clear. Tweaks: accent, motion, dark, stage (live | empty), items.\n\nStands for: View > Execution log in the desktop app.\n\nUnbuilt / unverified: real engine log stream, export. Design only."
+      "text": "Execution log (PAGE). Regex filter with highlight and error, level chips with counts, Live/Pause, Clear, rows by time; new lines push in at the top while live; critical rows shake their level.\n\nTry: type a filter, toggle .*, turn levels off, Pause, Clear. Tweaks: accent, motion, dark, stage (live | empty), items.\n\nStands for: View > Execution log in the Electron app.\n\nUnbuilt / unverified: real engine log stream, export. Design only."
     },
     "n-auto": {
       "x": 1480,
@@ -719,7 +780,7 @@
       "w": 360,
       "fill": "teal",
       "page": "automation",
-      "text": "Automation (PAGE). Share limits (ratio, minutes, inactive, action), queue (max active), alternative limits with an \"Active now\" badge and KB/s fields, schedule with time range and day chips, watched folder.\n\nTry: day chips, alternative limits switch, info buttons, Allow one more in queue-full. Tweaks: accent, motion, dark, stage (normal | alt-active | queue-full).\n\nStands for: the Automation screen of the desktop app.\n\nUnbuilt / unverified: the scheduler, queue enforcement, folder watcher. Design only."
+      "text": "Automation (PAGE). Share limits (ratio, minutes, inactive, action), queue (max active), alternative limits with an \"Active now\" badge and KB/s fields, schedule with time range and day chips, watched folder.\n\nTry: day chips, alternative limits switch, info buttons, Allow one more in queue-full. Tweaks: accent, motion, dark, stage (normal | alt-active | queue-full).\n\nStands for: the Automation screen of the Electron app.\n\nUnbuilt / unverified: the scheduler, queue enforcement, folder watcher. Design only."
     },
     "n-details": {
       "x": 560,
@@ -727,7 +788,7 @@
       "w": 360,
       "fill": "orange",
       "page": "details",
-      "text": "Details panel, Files tab (520x900). Per-file Skip / Normal / High, size and progress, selected total, category, in-order switch, tag chips editor, Recheck / Reannounce / Add trackers / Export.\n\nTry: change priorities, add and remove tags, Recheck and Reannounce on the qBittorrent stage. Tweaks: accent, motion, dark, stage (builtin-engine: Recheck and Add trackers disabled with the reason | qbittorrent-engine), items (1-5 files).\n\nStands for: the Transfers details panel in the desktop app.\n\nUnbuilt / unverified: real priority calls, tracker editor dialog. Design only."
+      "text": "Details panel, Files tab (520x900). Per-file Skip / Normal / High, size and progress, selected total, category, in-order switch, tag chips editor, Recheck / Reannounce / Add trackers / Export.\n\nTry: change priorities, add and remove tags, Recheck and Reannounce on the qBittorrent stage. Tweaks: accent, motion, dark, stage (builtin-engine: Recheck and Add trackers disabled with the reason | qbittorrent-engine), items (1-5 files).\n\nStands for: the Transfers details panel in the Electron app.\n\nUnbuilt / unverified: real priority calls, tracker editor dialog. Design only."
     },
     "n-help": {
       "x": 1480,
@@ -735,7 +796,7 @@
       "w": 360,
       "fill": "teal",
       "page": "help",
-      "text": "Help app tab (PAGE). Take a tour card with per-screen tours, \"No account needed\" card, filterable keyboard table (Ctrl+Shift+F command palette), how-it-works accordions, what's new in v0.1.0.\n\nTry: filter shortcuts, open each accordion, Start the tour (links to the tour board). Tweaks: accent, motion, dark.\n\nStands for: the Help tab of the desktop app.\n\nUnbuilt / unverified: real per-screen tours, help search across articles, localization. Design only."
+      "text": "Help app tab (PAGE). Take a tour card with per-screen tours, \"No account needed\" card, filterable keyboard table (Ctrl+Shift+F command palette), how-it-works accordions, what's new in v0.1.0.\n\nTry: filter shortcuts, open each accordion, Start the tour (links to the tour board). Tweaks: accent, motion, dark.\n\nStands for: the Help tab of the Electron app.\n\nUnbuilt / unverified: real per-screen tours, help search across articles, localization. Design only."
     },
     "n-tour": {
       "x": 3440,
@@ -743,7 +804,7 @@
       "w": 360,
       "fill": "orange",
       "page": "help",
-      "text": "Take a tour coach card (1440x900). Dimmed window with a highlight ring that moves between real elements (Add, search, filters, a row, details, status, tabs, Help), coach card \"Step N of 8\" with Back, Skip this step, Next / Finish and Close; closing leaves a restart hint.\n\nTry: Next, Back, Skip, Close then Restart. Tweaks: accent, motion (off = ring jumps, no pulse), dark, stage (step1 | step4 | last).\n\nStands for: the guided tour in the desktop app.\n\nUnbuilt / unverified: anchoring to live layout, keyboard focus trap, screen-reader flow. Design only."
+      "text": "Take a tour coach card (1440x900). Dimmed window with a highlight ring that moves between real elements (Add, search, filters, a row, details, status, tabs, Help), coach card \"Step N of 8\" with Back, Skip this step, Next / Finish and Close; closing leaves a restart hint.\n\nTry: Next, Back, Skip, Close then Restart. Tweaks: accent, motion (off = ring jumps, no pulse), dark, stage (step1 | step4 | last).\n\nStands for: the guided tour in the Electron app.\n\nUnbuilt / unverified: anchoring to live layout, keyboard focus trap, screen-reader flow. Design only."
     },
     "n-vocab": {
       "x": 1480,
@@ -751,7 +812,7 @@
       "w": 360,
       "fill": "teal",
       "page": "vocab",
-      "text": "Personal wording applied file drop (1440x900). Celebrating: full-window moment whose only text is \"Personal wording applied\"; it animates in, holds about 3 s and animates out (motion off: shown still for 3 s, then gone). Invalid file: refusal toast with a shake. Settings fallback: Personal wording card with Upload and Clear.\n\nTry: Replay, Upload (plays the celebration), Clear, Dismiss. Tweaks: accent, motion, dark, stage (celebrating | invalid-file | settings-fallback).\n\nStands for: dropping a personal wording file on the desktop app.\n\nUnbuilt / unverified: file format and validation, where it is stored. Design only."
+      "text": "Your wording file drop (1440x900). Celebrating: full-window moment whose only text is \"Your wording\"; it animates in, holds about 3 s and animates out (motion off: shown still for 3 s, then gone). Invalid file: refusal toast with a shake. Settings fallback: Personal wording card with Upload and Clear.\n\nTry: Replay, Upload (plays the celebration), Clear, Dismiss. Tweaks: accent, motion, dark, stage (celebrating | invalid-file | settings-fallback).\n\nStands for: dropping a personal wording file on the Electron app.\n\nUnbuilt / unverified: file format and validation, where it is stored. Design only."
     },
     "t-machines": {
       "x": 0,
@@ -764,7 +825,7 @@
     "t-site": {
       "x": 0,
       "y": -320,
-      "text": "docs site: Material qBittorrent site",
+      "text": "landing page: Material qBittorrent site",
       "kind": "title1",
       "maxW": 3800,
       "page": "site"
@@ -775,7 +836,7 @@
       "w": 360,
       "fill": "orange",
       "page": "machines",
-      "text": "download machine download machines tab (PAGE, flagship). Hero with floating machine tiles dripping files into a folder; Use download machines / Turn off; Create a machine now. Settings (per download or shared, Ubuntu or Windows 11, delete or keep, NordVPN), machine makers with readiness, NordVPN token and service credentials, and Your machines cards with live status lines, copied-out counts, Stop/Start and press-twice Delete.\n\nTry: Create a machine now (pipeline runs to Ready), Stop/Start, Delete twice, switch System (Multipass and Sandbox enable/disable). Tweaks: accent, motion, dark, stage (off | on-idle | creating | running | copying-out | failed), items (0-6).\n\nStands for: the download machine feature of the desktop app.\n\nUnbuilt / unverified: every provider integration, guest setup scripts, copy-out, NordVPN inside guests. Design only."
+      "text": "download machine download machines tab (PAGE, flagship). Hero with floating machine tiles dripping files into a folder; Use download machines / Turn off; Create a machine now. Settings (per download or shared, Ubuntu or Windows 11, delete or keep, NordVPN), machine makers with readiness, NordVPN token and service credentials, and Your machines cards with live status lines, copied-out counts, Stop/Start and press-twice Delete.\n\nTry: Create a machine now (pipeline runs to Ready), Stop/Start, Delete twice, switch System (Multipass and Sandbox enable/disable). Tweaks: accent, motion, dark, stage (off | on-idle | creating | running | copying-out | failed), items (0-6).\n\nStands for: the download machine feature of the Electron app.\n\nUnbuilt / unverified: every provider integration, guest setup scripts, copy-out, NordVPN inside guests. Design only."
     },
     "n-machine-journey": {
       "x": 3440,
@@ -791,7 +852,7 @@
       "w": 360,
       "fill": "orange",
       "page": "machines",
-      "text": "First-run engine pick (1280x820) with a third, first card: Download machines, Recommended, above Built-in engine and Connect to qBittorrent. The summary line explains the chosen path.\n\nTry: pick each card. Tweaks: accent, motion, dark, stage (machines | builtin | qbittorrent).\n\nStands for: step 1 of the desktop app onboarding wizard.\n\nUnbuilt / unverified: provider detection, the later wizard steps for machines. Design only."
+      "text": "First-run engine pick (1280x820) with a third, first card: Download machines, Recommended, above Built-in engine and Connect to qBittorrent. The summary line explains the chosen path.\n\nTry: pick each card. Tweaks: accent, motion, dark, stage (machines | builtin | qbittorrent).\n\nStands for: step 1 of the Electron app onboarding wizard.\n\nUnbuilt / unverified: provider detection, the later wizard steps for machines. Design only."
     },
     "n-site-home": {
       "x": 1480,
@@ -799,7 +860,7 @@
       "w": 360,
       "fill": "teal",
       "page": "site",
-      "text": "docs site home (PAGE, mobile-friendly). Flagship hero \"Download inside a throwaway machine. Keep only the files.\" with floating tiles and file drip, eight feature cards (machines first and wider), five download options (unsigned installer noted, Docker command with Copy), No account needed note, footer.\n\nTry: Copy the Docker command, the links to the article. Tweaks: accent, motion, dark.\n\nStands for: the public docs site for Material qBittorrent.\n\nUnbuilt / unverified: real download links, file sizes, image name, docs pages. Design only."
+      "text": "landing page home (PAGE, mobile-friendly). Flagship hero \"Download inside a throwaway machine. Keep only the files.\" with floating tiles and file drip, eight feature cards (machines first and wider), five download options (unsigned installer noted, Docker command with Copy), No account needed note, footer.\n\nTry: Copy the Docker command, the links to the article. Tweaks: accent, motion, dark.\n\nStands for: the public landing page for Material qBittorrent.\n\nUnbuilt / unverified: real download links, file sizes, image name, docs pages. Design only."
     },
     "n-site-feature": {
       "x": 3440,
@@ -807,7 +868,55 @@
       "w": 360,
       "fill": "orange",
       "page": "site",
-      "text": "docs site feature article (PAGE). Download machines: lede, five-step diagram that pops in, why, how it works, machine-maker table, NordVPN inside the machine, what gets copied out, FAQ accordions, calls to action. On-this-page menu stacks on phones.\n\nTry: FAQ items, table of contents. Tweaks: accent, motion, dark.\n\nStands for: the docs article on the docs site.\n\nUnbuilt / unverified: every claim about providers needs checking against the build; numbers are estimates. Design only."
+      "text": "landing page feature article (PAGE). Download machines: lede, five-step diagram that pops in, why, how it works, machine-maker table, NordVPN inside the machine, what gets copied out, FAQ accordions, calls to action. On-this-page menu stacks on phones.\n\nTry: FAQ items, table of contents. Tweaks: accent, motion, dark.\n\nStands for: the docs article on the landing page.\n\nUnbuilt / unverified: every claim about providers needs checking against the build; numbers are estimates. Design only."
+    },
+    "n-smartspeed": {
+      "x": 3440,
+      "y": 0,
+      "w": 360,
+      "fill": "teal",
+      "page": "automation",
+      "text": "Smart speed limits (PAGE). Rules list with enable switches and an Active now highlight; rule editor whose When picker has five kinds: schedule, big torrent (GB), game or app open (any Steam game + program names), Home Assistant entity is / is not a state (Check now), NordVPN on/off; download and upload KB/s caps; lowest cap wins; Home Assistant address + long-lived token. Active rules glow and the status-strip cap drops.\n\nTry: pick rules, change When, Check now, switch rules off (cap springs back), Connect. Tweaks: accent, motion, dark, stage (idle | brother-home-active | game-active | ha-not-connected).\n\nStands for: smart limits in the Electron app.\n\nUnbuilt / unverified: Home Assistant API, game detection, rule engine. Design only."
+    },
+    "n-seeding": {
+      "x": 1480,
+      "y": 1160,
+      "w": 360,
+      "fill": "orange",
+      "page": "transfers",
+      "text": "Seeding off by default (1440x900). Toolbar pill \"Seeding off\"; switching it on turns it orange, finished rows turn Seeding and an orange sweep runs down them; status strip upload total follows.\n\nTry: press the pill. Tweaks: accent, motion, dark, stage (off | on).\n\nStands for: the default-off seeding switch in Transfers of the Electron app.\n\nUnbuilt / unverified: per-torrent overrides, share-limit interplay. Design only."
+    },
+    "n-goal": {
+      "x": 3440,
+      "y": 1160,
+      "w": 360,
+      "fill": "teal",
+      "page": "transfers",
+      "text": "Download half now, finish later (1440x900). Add dialog goal row (Everything / Up to a percentage / Up to a size, 50% or 10 GB), row chip Goal 10 GB then Paused at 10 GB, goal flag on the bar, details goal control, and the Goal reached card with Finish the download (flag flies off) or Raise goal.\n\nTry: Add (it downloads live and pauses at the goal), Finish, Raise, change the mode. Tweaks: accent, motion, dark, stage (add | downloading | paused-at-goal | finishing).\n\nStands for: partial downloads in the Electron app.\n\nUnbuilt / unverified: piece ordering, how the engine stops at a size. Design only."
+    },
+    "n-rotation": {
+      "x": 3440,
+      "y": 2100,
+      "w": 360,
+      "fill": "orange",
+      "page": "vpn",
+      "text": "NordVPN server rotation (1440x900). Change server automatically, every [2] GB and/or [0] minutes, stay in the same country, \"N GB to the next switch\" meter, Change server now. The server card flips from ca1234 to ca2087 with a new IP while torrents pause for a moment and resume.\n\nTry: Change server now, or wait (the meter fills and switches by itself), toggle same country. Tweaks: accent, motion (off = instant swap), dark, stage (waiting | switching | switched).\n\nStands for: rotation in hosted web app / appliance OS VPN.\n\nUnbuilt / unverified: nordvpn CLI reconnect timing, peer loss on switch. Design only."
+    },
+    "n-images": {
+      "x": 3440,
+      "y": 1960,
+      "w": 360,
+      "fill": "teal",
+      "page": "machines",
+      "text": "System images cache (1440x900). Ubuntu 24.04 cloud image and Vagrant boxes with Cached / Downloading; detailed progress with downloaded of total, remaining, speed now/average, time left, elapsed, resumed from, source and step (Checking SHA-256); Download images automatically switch.\n\nTry: watch it download live then verify and cache; Retry on failed; Download the Hyper-V box. Tweaks: accent, motion, dark, stage (downloading | verifying | cached | failed).\n\nStands for: the image cache behind download machines.\n\nUnbuilt / unverified: real image URLs, box versions, checksum source. Design only."
+    },
+    "n-machinevpn": {
+      "x": 3440,
+      "y": 2980,
+      "w": 360,
+      "fill": "orange",
+      "page": "machines",
+      "text": "Sign in to NordVPN for a machine (1440x900). Machine card in \"Sign in to NordVPN to start downloading\", browser hand-off with a traveler between machine and browser chip, \"the sign-in comes back here by itself\", paste fallback with validation, and the Transfers row \"Waiting for NordVPN sign-in\" that starts downloading once connected.\n\nTry: Sign in with NordVPN (comes back after a few seconds), or paste a nordvpn://login? link. Tweaks: accent, motion, dark, stage (needs-sign-in | waiting-for-browser | connected).\n\nStands for: per-machine NordVPN sign-in for a download machine.\n\nUnbuilt / unverified: the callback from the browser into the guest. Design only."
     }
   },
   "designSystems": []

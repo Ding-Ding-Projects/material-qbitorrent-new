@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - smart speed limits</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px;white-space:nowrap}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.rule{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 16px;border-radius:20px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline)}
+.rule.sel{background:var(--high)}
+.rule.active{box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.rule.warn{box-shadow:inset 0 0 0 2px #FF8A3D}
+.ricon{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;grid-row:span 2}
+.pick{text-align:left;min-height:44px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--high);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.when{display:grid;grid-template-columns:40px minmax(0,1fr);gap:2px 12px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--bg);text-align:left;width:100%;box-sizing:border-box}
+.when:hover{background:var(--high)}
+.when.on{box-shadow:inset 0 0 0 2px var(--accent);background:var(--high)}
+.wicon{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;grid-row:span 2;background:var(--high)}
+.when.on .wicon{background:var(--accent);color:var(--on)}
+.lbl{font-size:13px;font-weight:600}
+.input{height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px 'JetBrains Mono',monospace;box-sizing:border-box;width:100%}
+.input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.seg{display:flex;padding:4px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline);gap:4px;align-self:flex-start}
+.seg button{min-height:40px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.pill{min-height:52px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.pill:disabled{opacity:.7;cursor:progress}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.45}
+.capbar{position:relative;width:160px;height:8px;border-radius:999px;background:var(--high);overflow:hidden}
+.capbar span{position:absolute;left:0;top:0;bottom:0;border-radius:999px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes glow{0%{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 22px transparent}}
+@keyframes capDrop{0%{transform:translateY(-70%);opacity:0;color:var(--accent)}60%{transform:translateY(8%);opacity:1}100%{transform:none}}
+@keyframes capUp{0%{transform:translateY(70%);opacity:0;color:#2FD38F}100%{transform:none;opacity:1}}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--i) * 70ms)}
+.motion-on .rule{animation:rise .4s cubic-bezier(.2,.9,.3,1.1) backwards;animation-delay:calc(var(--j) * 50ms + .1s)}
+.motion-on .rule.active{animation:rise .4s cubic-bezier(.2,.9,.3,1.1) backwards,glow 1.3s .5s ease-out 3}
+.motion-on .rule.active .chip.now{animation:pop .5s .5s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on .capnum.capped{display:inline-block;animation:capDrop .8s .35s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on .capnum.free{display:inline-block;animation:capUp .6s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on .capbar span{transition:width 1.1s .35s cubic-bezier(.34,1.2,.64,1),background .4s}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on .fields{animation:rise .3s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on button,.motion-on a,.motion-on .input,.motion-on .rule,.motion-on .when{transition:background .2s,box-shadow .25s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="8"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="Reopen closed tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+
+  <div style="flex: 1; max-width: 1240px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+    <div class="pagehead view"><span class="ptile"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15a8 8 0 0 1 16 0M12 15l4-5M8 19h8"></path></svg></span><div style="display: flex; flex-direction: column; min-width: 0"><div class="ptitle">Smart speed limits</div><div class="psub">Slow torrents down by themselves when something else needs the connection.</div></div></div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 20px; align-items: start">
+      <section class="card" style="--i: 0" aria-labelledby="rules-h">
+        <div style="display: flex; align-items: center; gap: 12px"><div id="rules-h" class="hd" style="font-size: 24px; font-weight: 700; flex: 1">Rules</div><button class="small" onClick="{{addRule}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New rule</button></div>
+        <div role="list" style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{rules}}" as="r" hint-placeholder-count="5">
+            <div role="listitem" class="rule {{r.cls}}" style="--j: {{$index}}">
+              <span class="ricon" style="background: {{r.tint}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span>
+              <button class="pick" onClick="{{r.pick}}" aria-pressed="{{r.pressed}}" style="display: flex; align-items: center; gap: 8px; min-width: 0"><span style="font-size: 16px; font-weight: 600">{{r.name}}</span><sc-if value="{{r.isActive}}" hint-placeholder-val="{{ false }}"><span class="chip now" style="background: var(--accent); color: var(--on)"><span class="dot" style="background: var(--on)"></span>Active now</span></sc-if><sc-if value="{{r.isWarn}}" hint-placeholder-val="{{ false }}"><span class="chip" style="background: color-mix(in srgb, #FF8A3D 24%, var(--surface))">Can't check</span></sc-if></button>
+              <span class="sw" style="grid-row: span 2"><input type="checkbox" role="switch" aria-label="Use rule {{r.name}}" checked="{{r.on}}" onChange="{{r.toggle}}"><span class="track"><span class="knob"></span></span></span>
+              <span style="font-size: 13px; color: var(--muted); line-height: 1.4">{{r.summary}} · <span class="mono">{{r.caps}}</span></span>
+            </div>
+          </sc-for>
+        </div>
+        <div class="msg" style="background: var(--bg)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span>When several rules are active at once, the lowest cap wins for each direction. 0 means that direction is not limited by the rule.</span></div>
+      </section>
+
+      <section class="card" style="--i: 1" aria-labelledby="ed-h">
+        <div id="ed-h" class="hd" style="font-size: 24px; font-weight: 700">Edit "{{ed.name}}"</div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="r-name">Name</label><input id="r-name" class="input" style="font-family: Inter, sans-serif" value="{{ed.name}}" onChange="{{onName}}"></div>
+        <span class="lbl" id="when-l">When</span>
+        <div role="radiogroup" aria-labelledby="when-l" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px">
+          <sc-for list="{{whens}}" as="w" hint-placeholder-count="5">
+            <button role="radio" class="when {{w.cls}}" aria-checked="{{w.checked}}" onClick="{{w.pick}}"><span class="wicon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{w.icon}}"></path></svg></span><span style="font-size: 14px; font-weight: 600">{{w.label}}</span><span style="font-size: 12px; color: var(--muted)">{{w.sub}}</span></button>
+          </sc-for>
+        </div>
+
+        <sc-for list="{{fieldKey}}" as="fk" hint-placeholder-count="1">
+        <div class="fields" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: var(--bg)">
+          <sc-if value="{{isSchedule}}" hint-placeholder-val="{{ false }}">
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+              <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="f-from">From</label><input id="f-from" class="input" type="time" value="{{ed.from}}" onChange="{{onFrom}}"></div>
+              <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="f-to">To</label><input id="f-to" class="input" type="time" value="{{ed.to}}" onChange="{{onTo}}"></div>
+              <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="f-days">Days</label><select id="f-days" class="input" style="font-family: Inter, sans-serif"><option>Mon-Fri</option><option>Every day</option><option>Sat-Sun</option></select></div>
+            </div>
+          </sc-if>
+          <sc-if value="{{isBig}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><label class="lbl" for="f-gb">While a torrent bigger than</label><input id="f-gb" class="input" style="width: 100px" value="{{ed.gb}}" onChange="{{onGb}}"><span style="font-size: 14px; color: var(--muted)">GB is downloading</span></div>
+          </sc-if>
+          <sc-if value="{{isApp}}" hint-placeholder-val="{{ false }}">
+            <label style="display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 44px"><span style="flex: 1; font-size: 15px; font-weight: 600">Any Steam game</span><span class="sw"><input type="checkbox" role="switch" aria-label="Any Steam game" checked="{{ed.steam}}" onChange="{{onSteam}}"><span class="track"><span class="knob"></span></span></span></label>
+            <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="f-apps">Program names, comma separated</label><input id="f-apps" class="input" value="{{ed.apps}}" onChange="{{onApps}}"></div>
+            <div style="font-size: 13px; color: {{appColor}}">{{appStatus}}</div>
+          </sc-if>
+          <sc-if value="{{isHa}}" hint-placeholder-val="{{ true }}">
+            <div style="display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr); gap: 10px; align-items: end">
+              <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="f-ent">Home Assistant entity</label><input id="f-ent" class="input" value="{{ed.entity}}" onChange="{{onEntity}}"></div>
+              <div class="seg" role="group" aria-label="Comparison"><sc-for list="{{isSeg}}" as="g" hint-placeholder-count="2"><button class="{{g.cls}}" aria-pressed="{{g.pressed}}" onClick="{{g.pick}}">{{g.label}}</button></sc-for></div>
+              <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="f-val">State</label><input id="f-val" class="input" value="{{ed.value}}" onChange="{{onValue}}"></div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+              <button class="small" onClick="{{checkNow}}" disabled="{{checking}}"><sc-if value="{{checking}}" hint-placeholder-val="{{ false }}"><svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg></sc-if>Check now</button>
+              <span role="status" style="flex: 1; font-size: 14px; color: {{checkColor}}">{{checkText}}</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{isVpn}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span class="lbl">When NordVPN is</span><div class="seg" role="group" aria-label="NordVPN state"><sc-for list="{{vpnSeg}}" as="g" hint-placeholder-count="2"><button class="{{g.cls}}" aria-pressed="{{g.pressed}}" onClick="{{g.pick}}">{{g.label}}</button></sc-for></div></div>
+          </sc-if>
+        </div>
+        </sc-for>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="f-down">Download cap (KB/s)</label><input id="f-down" class="input" value="{{ed.down}}" onChange="{{onDown}}"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="f-up">Upload cap (KB/s)</label><input id="f-up" class="input" value="{{ed.up}}" onChange="{{onUp}}"></div>
+        </div>
+      </section>
+
+      <section class="card" style="--i: 2; grid-column: 1 / -1" aria-labelledby="ha-h">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><div id="ha-h" class="hd" style="font-size: 24px; font-weight: 700; flex: 1">Home Assistant</div><span class="chip" style="background: {{haChipBg}}"><span class="dot" style="background: {{haDot}}"></span>{{haChip}}</span></div>
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 12px; align-items: end">
+          <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="ha-url">Address</label><input id="ha-url" class="input" value="{{haUrl}}" onChange="{{onHaUrl}}"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="ha-tok">Long-lived access token</label><input id="ha-tok" class="input" type="password" autocomplete="off" placeholder="Paste from your Home Assistant profile" value="{{haTok}}" onChange="{{onHaTok}}"></div>
+          <button class="pill" onClick="{{connect}}" disabled="{{haBusy}}">{{haBtn}}</button>
+        </div>
+        <sc-if value="{{haErr}}" hint-placeholder-val="{{ false }}"><div class="msg" role="alert" style="background: color-mix(in srgb, #FF5470 14%, var(--surface))"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF5470" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><span>{{haErrText}}</span></div></sc-if>
+        <div style="font-size: 13px; color: var(--muted)">Create the token in Home Assistant under your profile, Security, Long-lived access tokens. It is stored encrypted and only used to read entity states.</div>
+      </section>
+    </div>
+  </div>
+
+  <footer style="height: 44px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-top: 1px solid var(--outline); font-size: 13px; color: var(--muted); white-space: nowrap; overflow-x: auto">
+    <span>Speed cap</span>
+    <span class="mono" style="color: var(--text)"><span class="capnum {{capCls}}">↓ {{capDown}}</span></span>
+    <span class="capbar" aria-hidden="true"><span style="width: {{capPct}}; background: {{capColor}}"></span></span>
+    <span class="mono" style="color: var(--text)"><span class="capnum {{capCls}}">↑ {{capUp}}</span></span>
+    <span role="status">{{capWhy}}</span>
+    <span style="flex: 1"></span>
+    <span>Built-in engine (WebTorrent) <span class="mono">v0.1.0</span></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"brother-home-active","options":["idle","brother-home-active","game-active","ha-not-connected"]},"$preview":{"width":1440,"height":1700}}'>
+var TABS = [['Transfers', 'Transfers.dc.html'], ['Download machines', 'Machines.dc.html'], ['Activity', 'Toasts.dc.html'], ['RSS', 'Rss.dc.html'], ['Search', 'Search.dc.html'], ['Log', 'Log.dc.html'], ['Help', 'Help.dc.html'], ['Settings', 'Settings.dc.html']];
+var WHEN = [
+  ['schedule', 'On a schedule', 'Days and times', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2'],
+  ['big', 'While a big torrent downloads', 'Bigger than a size in GB', 'M12 4v12m-5-5 5 5 5-5M5 20h14'],
+  ['app', 'While a game or app is open', 'Steam games or program names', 'M6 11h4M8 9v4M15 12h.01M18 10h.01M7 6h10a5 5 0 0 1 4.5 7.2L20 17a2 2 0 0 1-3.4.4L15 15H9l-1.6 2.4A2 2 0 0 1 4 17l-1.5-3.8A5 5 0 0 1 7 6z'],
+  ['ha', 'From Home Assistant', 'Someone home, a sensor, a switch', 'M3 11 12 4l9 7M5 10v10h14V10M10 20v-5h4v5'],
+  ['vpn', 'When NordVPN is on or off', 'Follow the VPN connection', 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z']
+];
+var TINT = { schedule: '#3D7BFF', big: '#FF8A3D', app: '#FF5470', ha: '#2FD38F', vpn: '#00B3A4' };
+var RULES = [
+  { id: 'work', name: 'Work hours', when: 'schedule', from: '09:00', to: '18:00', gb: '20', steam: true, apps: '', entity: 'person.brother', is: 'is', value: 'home', vpnState: 'off', down: '2048', up: '512' },
+  { id: 'big', name: 'Big download', when: 'big', from: '09:00', to: '18:00', gb: '20', steam: true, apps: '', entity: 'person.brother', is: 'is', value: 'home', vpnState: 'off', down: '0', up: '256' },
+  { id: 'game', name: 'Gaming', when: 'app', from: '09:00', to: '18:00', gb: '20', steam: true, apps: 'obs64.exe, Discord.exe', entity: 'person.brother', is: 'is', value: 'home', vpnState: 'off', down: '1024', up: '128' },
+  { id: 'brother', name: 'Brother is home', when: 'ha', from: '09:00', to: '18:00', gb: '20', steam: true, apps: '', entity: 'person.brother', is: 'is', value: 'home', vpnState: 'off', down: '1024', up: '256' },
+  { id: 'vpn', name: 'VPN is off', when: 'vpn', from: '09:00', to: '18:00', gb: '20', steam: true, apps: '', entity: 'person.brother', is: 'is', value: 'home', vpnState: 'off', down: '512', up: '64' }
+];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 'brother', edits: {}, off: { work: true }, extra: [], ha: null, haUrl: 'http://homeassistant.local:8123', haTok: null, haBusy: false, haErr: '', checking: false, checked: null };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentWillUnmount() { clearTimeout(this.t); clearTimeout(this.t2); }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const stage = this.props.stage ?? 'brother-home-active';
+    const s = this.state;
+    const haOn = s.ha ?? (stage !== 'ha-not-connected');
+    const home = stage === 'brother-home-active';
+    const all = RULES.concat(s.extra).map((r) => ({ ...r, ...(s.edits[r.id] || {}) }));
+    const isActive = (r) => {
+      if (s.off[r.id]) return false;
+      if (r.when === 'ha') { if (!haOn) return false; const st = home ? 'home' : 'not_home'; return r.is === 'is' ? st === r.value.trim() : st !== r.value.trim(); }
+      if (r.when === 'app') return stage === 'game-active' && (r.steam || /\S/.test(r.apps));
+      return false;
+    };
+    const fmt = (v) => { const n = parseInt(v, 10) || 0; return n >= 1024 ? (n / 1024).toFixed(n % 1024 ? 1 : 0) + ' MB/s' : n + ' KB/s'; };
+    const summary = (r) => r.when === 'schedule' ? 'Mon-Fri ' + r.from + '-' + r.to : r.when === 'big' ? 'Torrent over ' + r.gb + ' GB downloading' : r.when === 'app' ? [r.steam ? 'Any Steam game' : '', r.apps].filter(Boolean).join(', ') || 'No programs chosen' : r.when === 'ha' ? r.entity + ' ' + (r.is === 'is' ? 'is' : 'is not') + ' "' + r.value + '"' : 'NordVPN is ' + r.vpnState;
+    const active = all.filter(isActive);
+    const GD = 10240, GU = 2048;
+    const minCap = (key, g) => active.reduce((m, r) => { const n = parseInt(r[key], 10) || 0; return n > 0 && n < m ? n : m; }, g);
+    const cd = minCap('down', GD), cu = minCap('up', GU);
+    const ed = all.find((r) => r.id === s.sel) || all[0];
+    const edit = (k) => (e) => this.setState({ edits: { ...this.state.edits, [ed.id]: { ...(this.state.edits[ed.id] || {}), [k]: e.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e } } });
+    const setK = (k, v) => () => this.setState({ edits: { ...this.state.edits, [ed.id]: { ...(this.state.edits[ed.id] || {}), [k]: v } } });
+    const tok = s.haTok ?? (haOn ? 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.Zm9yLWRlbW8' : '');
+    const st = home ? 'home' : 'not_home';
+    const hit = ed.is === 'is' ? st === ed.value.trim() : st !== ed.value.trim();
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      tabs: TABS.map(([label, href]) => ({ label, href, cls: label === 'Settings' ? 'on' : '', cur: label === 'Settings' ? 'page' : 'false' })),
+      rules: all.map((r) => { const a = isActive(r); const warn = r.when === 'ha' && !haOn && !s.off[r.id]; return { ...r, tint: TINT[r.when], icon: WHEN.find((w) => w[0] === r.when)[3], isActive: a, isWarn: warn, cls: (a ? 'active ' : '') + (warn ? 'warn ' : '') + (s.sel === r.id ? 'sel' : ''), pressed: s.sel === r.id ? 'true' : 'false', on: !s.off[r.id], summary: summary(r), caps: '↓ ' + (r.down === '0' ? 'no cap' : fmt(r.down)) + ' ↑ ' + (r.up === '0' ? 'no cap' : fmt(r.up)), pick: () => this.setState({ sel: r.id, checked: null }), toggle: (e) => this.setState({ off: { ...this.state.off, [r.id]: !e.target.checked } }) }; }),
+      addRule: () => { const id = 'r' + (s.extra.length + 1); this.setState({ extra: s.extra.concat([{ ...RULES[0], id, name: 'New rule', down: '1024', up: '256' }]), sel: id }); },
+      ed,
+      onName: edit('name'), onFrom: edit('from'), onTo: edit('to'), onGb: edit('gb'), onSteam: edit('steam'), onApps: edit('apps'), onEntity: edit('entity'), onValue: edit('value'), onDown: edit('down'), onUp: edit('up'),
+      whens: WHEN.map(([id, label, sub, icon]) => ({ label, sub, icon, cls: ed.when === id ? 'on' : '', checked: ed.when === id ? 'true' : 'false', pick: setK('when', id) })),
+      fieldKey: [{ k: ed.id + ed.when }],
+      isSchedule: ed.when === 'schedule', isBig: ed.when === 'big', isApp: ed.when === 'app', isHa: ed.when === 'ha', isVpn: ed.when === 'vpn',
+      appStatus: stage === 'game-active' ? 'Open now: Counter-Strike 2 (Steam), Discord.exe' : 'None of these are open right now.',
+      appColor: stage === 'game-active' ? 'var(--text)' : 'var(--muted)',
+      isSeg: [['is', 'is'], ['not', 'is not']].map(([id, label]) => ({ label, cls: ed.is === id ? 'on' : '', pressed: ed.is === id ? 'true' : 'false', pick: setK('is', id) })),
+      vpnSeg: [['on', 'On'], ['off', 'Off']].map(([id, label]) => ({ label, cls: ed.vpnState === id ? 'on' : '', pressed: ed.vpnState === id ? 'true' : 'false', pick: setK('vpnState', id) })),
+      checking: s.checking,
+      checkNow: () => { this.setState({ checking: true }); clearTimeout(this.t2); this.t2 = setTimeout(() => this.setState({ checking: false, checked: Date.now() }), 900); },
+      checkText: !haOn ? 'Not connected to Home Assistant. Connect it below first.' : (s.checked ? ed.entity + ' is "' + st + '" right now, so this rule is ' + (hit ? 'active.' : 'not active.') : 'Press Check now to read ' + ed.entity + ' from Home Assistant.'),
+      checkColor: !haOn ? '#FF8A3D' : (s.checked && hit ? 'var(--text)' : 'var(--muted)'),
+      haUrl: s.haUrl, onHaUrl: (e) => this.setState({ haUrl: e.target.value }),
+      haTok: tok, onHaTok: (e) => this.setState({ haTok: e.target.value }),
+      haBusy: s.haBusy, haBtn: s.haBusy ? 'Connecting…' : (haOn ? 'Reconnect' : 'Connect'),
+      connect: () => { this.setState({ haBusy: true, haErr: '' }); clearTimeout(this.t); this.t = setTimeout(() => { if (!tok.trim()) this.setState({ haBusy: false, ha: false, haErr: 'Enter a long-lived access token first.' }); else this.setState({ haBusy: false, ha: true }); }, 1000); },
+      haErr: !!s.haErr || (!haOn && stage === 'ha-not-connected' && s.ha === null),
+      haErrText: s.haErr || 'Could not reach http://homeassistant.local:8123 (no token saved). Rules that use Home Assistant are skipped until it connects.',
+      haChip: haOn ? 'Connected · Home Assistant 2026.11' : 'Not connected', haDot: haOn ? '#2FD38F' : '#FF8A3D',
+      haChipBg: haOn ? 'var(--high)' : 'color-mix(in srgb, #FF8A3D 22%, var(--surface))',
+      capDown: fmt(cd), capUp: fmt(cu),
+      capCls: active.length ? 'capped' : 'free',
+      capPct: Math.round(cd / GD * 100) + '%',
+      capColor: active.length ? accent : '#2FD38F',
+      capWhy: active.length ? 'Lowest cap from: ' + active.map((r) => r.name).join(', ') : 'No smart limit active · normal limits'
+    };
+  }
+}
+</script>
+</body>
+</html>

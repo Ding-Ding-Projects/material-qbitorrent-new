@@ -35,7 +35,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 .pill:hover{filter:brightness(1.08)}
 .pill:disabled{opacity:.7;cursor:progress}
 .tonal{min-height:52px;padding:0 20px;border-radius:999px;background:var(--surface);font-weight:600;font-size:15px}
-.trow{display:grid;grid-template-columns:minmax(0,1fr) 118px 140px;gap:16px;align-items:center;padding:14px 18px;border-radius:16px;background:var(--surface)}
+.trow{display:grid;grid-template-columns:40px minmax(0,1fr) 118px 140px;gap:16px;align-items:center;padding:12px 18px 12px 10px;border-radius:20px;background:var(--surface)}
 .bar{position:relative;height:8px;border-radius:999px;background:var(--high);overflow:hidden}
 .fill{position:relative;height:100%;border-radius:999px;overflow:hidden}
 .fill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-100%)}
@@ -66,6 +66,43 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 .tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
 .tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
 .tabx:hover{background:var(--outline);color:var(--text)}
+/* m3x: Material 3 Expressive layer */
+.root{isolation:isolate}
+.root::before,.root::after{content:"";position:fixed;z-index:-1;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none}
+.root::before{left:-18vmax;top:-24vmax;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 20%,transparent),transparent)}
+.root::after{right:-20vmax;bottom:-28vmax;background:radial-gradient(closest-side,color-mix(in srgb,#FF8A3D 13%,transparent),transparent)}
+.motion-on::before{animation:m3xBlobA 26s ease-in-out infinite alternate}
+.motion-on::after{animation:m3xBlobB 34s ease-in-out infinite alternate}
+@keyframes m3xBlobA{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes m3xBlobB{to{transform:translate(-14vw,-10vh) scale(.9)}}
+.root > header,.root > footer[style*="height: 44px"]{position:sticky;z-index:20;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.root > header{top:0}
+.root > footer[style*="height: 44px"]{bottom:0}
+:where(.card,.section,.hero,.mc,.dl,.feat,.dialog,.coach,.toast,.urlcard,.target,.panel,.engine,.prov,.trow,.res,.machine,.banner,.face,.rule){background-image:linear-gradient(rgba(255,255,255,.04),rgba(255,255,255,.04) 1px,transparent 1px)!important}
+.pill:not(.stop):not(:disabled){background-image:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 80%,#FF8A3D))}
+:where(button,a.pill,a.tonal,a.chip,a.small){position:relative;overflow:hidden}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle,currentColor 10%,transparent 10.5%) no-repeat 50%;transform:scale(12);opacity:0;transition:transform .55s,opacity .9s}
+.motion-on :where(button,a.pill,a.tonal,a.chip,a.small):active::after{transform:scale(0);opacity:.24;transition:0s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 28%,transparent),0 0 22px 2px color-mix(in srgb,var(--accent) 38%,transparent)!important}
+.pagehead{display:flex;align-items:center;gap:16px;width:100%;flex-basis:100%}
+.ptile{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--accent) 22%,var(--surface));color:var(--accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ptitle{font-family:'Space Grotesk',Inter,system-ui,sans-serif;font-size:40px;font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.psub{font-size:15px;color:var(--muted);margin-top:2px;line-height:1.4}
+@keyframes m3xView{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes m3xRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes m3xTile{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.motion-on .view{animation:m3xView .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on .pagehead .ptile{animation:m3xTile .7s .1s cubic-bezier(.34,1.56,.64,1) backwards}
+.motion-on :where([role="list"] > *,[role="log"] > *,[role="tablist"] > *,[role="radiogroup"] > *){animation:m3xRise .45s cubic-bezier(.2,.9,.3,1.1) backwards}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(2){animation-delay:0.04s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(3){animation-delay:0.09s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(4){animation-delay:0.14s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(5){animation-delay:0.18s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(6){animation-delay:0.22s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(7){animation-delay:0.27s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(8){animation-delay:0.32s}
+.motion-on :where([role="list"],[role="log"],[role="tablist"],[role="radiogroup"]) > :nth-child(9){animation-delay:0.36s}
+@media (prefers-reduced-motion: reduce){.motion-on :where(button,a.pill,a.tonal,a.chip,a.small)::after{content:none!important}.root::before,.root::after{animation:none!important}}
 </style>
 </helmet>
 <div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; width: 1440px; height: 900px; overflow: hidden; display: flex; flex-direction: column">
@@ -73,7 +110,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
     <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
     <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
       <span class="tabw on"><a class="tab" href="Transfers.dc.html" aria-current="page">Transfers</a><button class="tabx" aria-label="Close Transfers tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span>
-      <span class="tabw"><a class="tab" href="Machines.dc.html">Machines</a><button class="tabx" aria-label="Close Machines tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span>
+      <span class="tabw"><a class="tab" href="Machines.dc.html">Download machines</a><button class="tabx" aria-label="Close Download machines tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span>
       <span class="tabw"><a class="tab" href="Toasts.dc.html">Activity</a><button class="tabx" aria-label="Close Activity tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span>
       <span class="tabw"><a class="tab" href="Rss.dc.html">RSS</a><button class="tabx" aria-label="Close RSS tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span>
       <span class="tabw"><a class="tab" href="Search.dc.html">Search</a><button class="tabx" aria-label="Close Search tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span>
@@ -91,6 +128,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
       <sc-for list="{{nav}}" as="n" hint-placeholder-count="6"><div class="nav {{n.cls}}"><span class="dot" style="background: {{n.color}}"></span>{{n.label}}<span class="count">{{n.count}}</span></div></sc-for>
     </aside>
     <main style="flex: 1; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; gap: 10px; overflow: hidden">
+      <div class="pagehead view"><span class="ptile"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"></path></svg></span><div style="display: flex; flex-direction: column; min-width: 0"><div class="ptitle">Transfers</div><div class="psub">{{headSub}}</div></div></div>
       <div class="banner {{bannerCls}}" role="{{bannerRole}}" aria-live="assertive">
         <div class="bicon" style="background: {{bannerColor}}"><span class="pulse" aria-hidden="true" style="box-shadow: 0 0 0 3px {{bannerColor}}"></span><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{bannerPath}}"></path></svg></div>
         <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
@@ -105,6 +143,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
       <div style="display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding: 6px 4px"><span>{{listNote}}</span><span class="mono">{{rateText}}</span></div>
       <sc-for list="{{rows}}" as="t" hint-placeholder-count="7">
         <div class="trow {{t.rowCls}}" style="--i: {{$index}}">
+          <svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" style="stroke: var(--high)" stroke-width="4"></circle><circle cx="22" cy="22" r="18" fill="none" stroke="{{t.color}}" stroke-width="4" stroke-linecap="round" stroke-dasharray="{{t.dash}}" transform="rotate(-90 22 22)"></circle></svg>
           <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
             <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.name}}</span>
             <span style="display: flex; align-items: center; gap: 10px"><span class="bar {{t.barCls}}" style="flex: 1"><span class="fill" style="display: block; width: {{t.pct}}; background: {{t.color}}"></span></span><span class="mono" style="font-size: 12px; width: 40px; text-align: right">{{t.pct}}</span></span>
@@ -157,13 +196,14 @@ class Component extends DCLogic {
       ['debian-12.8.0-amd64-netinst.iso', 100, '2.4 MB/s', 'seed'], ['Big Buck Bunny (2008) 1080p', 100, '640 KB/s', 'seed'], ['Elephants Dream (2006) 1080p', 3, '310 KB/s', 'down'], ['linuxmint-22-cinnamon-64bit.iso', 100, '1.1 MB/s', 'seed']
     ].slice(0, n);
     const rows = list.map(([name, pct, speed, kind]) => hold
-      ? { name, pct: pct + '%', speed: '0 B/s', state: 'Paused by kill switch', color: '#FF5470', barCls: '', rowCls: 'held' }
-      : { name, pct: pct + '%', speed: (kind === 'seed' ? '↑ ' : '↓ ') + speed, state: kind === 'seed' ? 'Seeding' : 'Downloading', color: kind === 'seed' ? '#FF8A3D' : accent, barCls: kind === 'seed' ? '' : 'active', rowCls: 'resumed' });
+      ? { name, dash: (113.1 * pct / 100).toFixed(1) + ' 113.1', pct: pct + '%', speed: '0 B/s', state: 'Paused by kill switch', color: '#FF5470', barCls: '', rowCls: 'held' }
+      : { name, dash: (113.1 * pct / 100).toFixed(1) + ' 113.1', pct: pct + '%', speed: (kind === 'seed' ? '↑ ' : '↓ ') + speed, state: kind === 'seed' ? 'Seeding' : 'Downloading', color: kind === 'seed' ? '#FF8A3D' : accent, barCls: kind === 'seed' ? '' : 'active', rowCls: 'resumed' });
     const total = 12;
     return {
       accent,
       onAccent: this.onColor(accent),
       rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      headSub: hold ? 'All transfers held while NordVPN reconnects' : 'All transfers running through NordVPN',
       nav: [['All', 'var(--text)', '14'], ['Downloading', accent, hold ? '0' : '8'], ['Seeding', '#FF8A3D', hold ? '0' : '4'], ['Paused', '#8A8FA3', hold ? '12' : '0'], ['Completed', '#2FD38F', '1'], ['Errored', '#FF5470', '1']].map(([label, color, count], i) => ({ label, color, count, cls: i === 0 ? 'on' : '' })),
       holding: hold,
       bannerCls: hold ? 'bad' : 'good', bannerRole: hold ? 'alert' : 'status',

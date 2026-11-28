@@ -19,7 +19,7 @@ Branch: `ai/feature/herng-ha-yern-geen`. Nothing is merged into `main`.
 - Desktop app under Xvfb:
   - The first-run screen renders.
   - A magnet link handed in from outside opens the "Magnet caught" arrival and then the live-parsed Add sheet.
-  - Screenshots are in `desktop/docs/huishots/`.
+  - Screenshots are in `desktop/docs/screenshots/`.
 - Hosted server, run in a container built from a stand-in local base image (Docker Hub is not reachable from the sandbox):
   - The health check reports the engine and FTP as up.
   - Owner setup works, and a second owner is refused.

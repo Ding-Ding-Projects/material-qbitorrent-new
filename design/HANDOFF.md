@@ -6,26 +6,25 @@ The design canvas for the new interface lives in `design/canvas/`. `canvas.json`
 
 | Page | Boards |
 | --- | --- |
-| Download machines (flagship, opens first) | `Machines` (off / on-idle / creating / running / copying-out / failed, 0–6 machines), `MachinePerDownload` (one torrent's journey from added to machine deleted), `MachineOnboarding` (first-run picker with Download machines recommended) |
+| Download machines (flagship, opens first) | `Machines` (off / on-idle / creating / running / copying-out / failed, 0–6 machines), `MachinePerDownload` (one torrent's journey from added to machine deleted), `MachineOnboarding` (first-run picker with Download machines recommended), `MachineImages` (downloading / verifying / cached / failed, with detailed progress), `MachineVpnSignIn` (needs sign-in / waiting for browser / connected) |
 | Front door: desktop app launch | `Main` (splash and first run), `Onboarding` (folder, magnet handler, speed) |
-| Transfers workspace | `Transfers` (busy window, interactive), `TransfersEmpty` (empty / loading / offline / engine-error) |
+| Transfers workspace | `Transfers` (busy window, interactive), `TransfersEmpty` (empty / loading / offline / engine-error), `SeedingToggle` (seeding off by default, quick toggle), `DownloadGoal` (download part now, finish later) |
 | Adding: magnet links and .torrent files | `AddMagnet` (live parse, valid / invalid / empty), `MagnetCaught` (browser arrival), `DropTorrent` (dragging / dropped / rejected) |
 | Settings and engine connection | `Settings` (idle / testing / connected / failed) |
 | Moments: success and error | `Toasts` (finished burst, error shake, notification centre) |
 | Docker web app and appliance image | `WebLogin` (first-run owner / sign-in / wrong password), `FtpHarvest` (running / stopped / port-in-use), `Appliance` (ready / degraded boot) |
 | Deployment desktop app | `Deployer`, `DeployerProgress` (running / success / failed-pull / failed-health) |
-| NordVPN | `VpnSignIn` (browser-assisted and token sign-in), `VpnConfig` (connected / connecting / disconnected / kill switch holding), `VpnKillSwitch` (holding / reconnected) |
-
+| NordVPN | `VpnSignIn` (browser-assisted and token sign-in), `VpnConfig` (connected / connecting / disconnected / kill switch holding), `VpnKillSwitch` (holding / reconnected), `VpnRotation` (waiting / switching / switched) |
 | RSS | `Rss` (populated / empty / feed-error) |
 | Search | `Search` (results / searching / needs-qbittorrent-engine / no-plugins) |
 | Tools | `CreateTorrent`, `AddUrl`, `Log` |
-| Automation | `Automation` (normal / alt-active / queue-full) |
+| Automation | `Automation` (normal / alt-active / queue-full), `SmartSpeed` (schedule, big torrent, game open, Home Assistant presence, NordVPN on/off; lowest cap wins) |
 | Torrent details | `DetailsFiles` (built-in / qBittorrent engine) |
 | Help and tour | `Help`, `Tour` (step1 / step4 / last) |
 | Personal wording drop | `VocabDrop` (celebrating / invalid-file / settings-fallback) |
 | Docs site | `SiteHome`, `SiteFeature` |
 
-32 boards on 17 pages. The canvas opens on the download machines page.
+38 boards on 17 pages. Every board has the Material 3 Expressive layer: tonal surfaces, a glass title bar and status strip, an ambient backdrop, ripple, gradient primary buttons, glowing focus, staggered entrances, large page headers and progress rings, all stilled by the motion Tweak or reduced motion. The canvas opens on the download machines page.
 
 ## Tweaks
 
