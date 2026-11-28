@@ -1,6 +1,41 @@
 name: CI - File health
 
-on: [pull_request, push]
+# The Material desktop app, its site and its tooling don't affect the upstream C++ build,
+# so changes that only touch them skip this workflow.
+on:
+  pull_request:
+    paths-ignore:
+      - "desktop/**"
+      - "design/**"
+      - "site/**"
+      - "deployer/**"
+      - "appliance/**"
+      - "scripts/**"
+      - "*.md"
+      - "compose*.yaml"
+      - "host.bat"
+      - "build.bat"
+      - "build-installer.bat"
+      - "social-preview.png"
+      - ".github/workflows/material_desktop.yaml"
+      - ".github/workflows/pages.yaml"
+  push:
+    paths-ignore:
+      - "desktop/**"
+      - "design/**"
+      - "site/**"
+      - "deployer/**"
+      - "appliance/**"
+      - "scripts/**"
+      - "*.md"
+      - "compose*.yaml"
+      - "host.bat"
+      - "build.bat"
+      - "build-installer.bat"
+      - "social-preview.png"
+      - ".github/workflows/material_desktop.yaml"
+      - ".github/workflows/pages.yaml"
+
 
 permissions: {}
 
