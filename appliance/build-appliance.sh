@@ -34,7 +34,9 @@ sed -e "s#\${MQB_IMAGE:-[^}]*}#$WEB_IMAGE#" -e "s#\${MQB_VPN_IMAGE:-[^}]*}#$VPN_
 
 echo "==> Customising"
 virt-customize -a "$WORK/base.qcow2" \
+  --network \
   --hostname material-qbittorrent \
+  --run-command 'rm -f /etc/resolv.conf && printf "nameserver 10.0.2.3\nnameserver 1.1.1.1\n" > /etc/resolv.conf' \
   --run-command 'growpart /dev/sda 1 || true; resize2fs /dev/sda1 || true' \
   --install ca-certificates,curl,gnupg \
   --run-command 'install -m 0755 -d /etc/apt/keyrings && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc && echo "deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list && apt-get update && apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin' \
@@ -49,7 +51,8 @@ virt-customize -a "$WORK/base.qcow2" \
   --run-command 'chmod +x /usr/local/bin/mqb-start /usr/local/bin/mqb-banner' \
   --run-command 'systemctl enable docker material-qbittorrent mqb-banner' \
   --run-command 'echo "Material qBittorrent appliance. Open the address shown on the console in a browser." > /etc/motd' \
-  --root-password disabled
+  --root-password disabled \
+  --run-command 'rm -f /etc/resolv.conf && ln -s ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf || true'
 
 echo "==> Exporting"
 qemu-img convert -O qcow2 -c "$WORK/base.qcow2" "$OUT/material-qbittorrent-appliance.qcow2"
