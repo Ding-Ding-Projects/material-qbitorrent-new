@@ -1,5 +1,6 @@
 // Material qBittorrent: desktop main process.
 import { app, BrowserWindow, ipcMain, dialog, shell, Notification, safeStorage, nativeTheme, Tray, Menu, nativeImage, powerSaveBlocker, powerMonitor } from 'electron';
+import { createShareHandlers } from './share/index.mjs';
 import { startHidden, busyReasons, loginItem, autostartDesktopEntry, CrashBudget, START_MODES } from './lifecycle.mjs';
 import { Automation } from '../core/automation.mjs';
 import { MachineManager, ImageCache } from './vm.mjs';
@@ -497,6 +498,13 @@ ipcMain.handle('feature', async (_e, id, action, args = []) => {
   catch (err) { return { ok: false, error: err.message }; }
 });
 
+// Share links: a public download page through a free Cloudflare Quick Tunnel, hosted here or in a disposable Docker server.
+let shareHandlers = null;
+ipcMain.handle('share', async (_e, channel, args) => {
+  const fn = shareHandlers?.[channel];
+  if (!fn) return { ok: false, message: 'Unknown share action.' };
+  try { return await fn(args ?? {}); } catch (err) { return { ok: false, code: 'START_FAILED', message: err.message }; }
+});
 // Shared automation, RSS, search and torrent tools (same channels as the hosted server).
 ipcMain.handle('core', async (_e, channel, args = []) => {
   const fn = automation?.handlers()[channel];
@@ -565,6 +573,7 @@ app.whenReady().then(async () => {
   };
   automation = new Automation({ listProcesses, getVpnOn, encrypt: encryptPassword, decrypt: dec, getRotator: (key) => (key !== 'local' && machines?.get(key)?.nordvpn ? () => machines.rotateVpn(key, { sameCountry: settings.automation?.vpnRotation?.sameCountry !== false }) : null), getEngine: () => engine, getSettings: () => settings, saveSettings, dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e) });
   await automation.start();
+  if (!SMOKE) shareHandlers = createShareHandlers({ dialog, shell, app, dataDir: app.getPath('userData'), send, getEngine: () => engine });
   createTray();
   if (launchHidden && !tray && win && !win.isVisible()) { win.showInactive(); win.minimize(); }
   setInterval(updateTrayAndSleep, 2000);

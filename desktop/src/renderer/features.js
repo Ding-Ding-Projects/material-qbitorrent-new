@@ -280,8 +280,9 @@ export function setupFeatures(ctx) {
       if (r.canceled) return;
       if (!r.ok) { $('#ct-result').innerHTML = `<p class="err-msg">${esc(r.error)}</p>`; return; }
       if (api.hosted && r.base64) await api.saveFile({ name: `${r.name}.torrent`, base64: r.base64, mime: 'application/x-bittorrent' });
-      $('#ct-result').innerHTML = `<div class="result ok" style="padding:14px;border-radius:16px"><b>${esc(r.name)} is seeding.</b><div class="mono" style="word-break:break-all;margin-top:6px">${esc(r.magnet)}</div>${r.savedTo ? `<p>Saved: ${esc(r.savedTo)}</p>` : ''}<button class="btn" id="ct-copy">Copy magnet link</button></div>`;
+      $('#ct-result').innerHTML = `<div class="result ok" style="padding:14px;border-radius:16px"><b>${esc(r.name)} is seeding.</b><div class="mono" style="word-break:break-all;margin-top:6px">${esc(r.magnet)}</div>${r.savedTo ? `<p>Saved: ${esc(r.savedTo)}</p>` : ''}<button class="btn" id="ct-copy">Copy magnet link</button>${api.hosted ? '' : '<button class="btn primary" id="ct-share">Share as a link</button>'}</div>`;
       $('#ct-copy').onclick = () => navigator.clipboard.writeText(r.magnet).then(() => notify('ok', 'Magnet link copied', ''));
+      const sh = $('#ct-share'); if (sh) sh.onclick = () => { scrim.hidden = true; ctx.share ? ctx.share(r.id, r.name) : null; };
       notify('ok', 'Torrent created', r.name, { burst: true });
       ctx.refresh();
     };

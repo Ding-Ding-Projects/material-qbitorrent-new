@@ -4,6 +4,7 @@ import { renderVpnCard, updateVpnBanner } from './vpn.js';
 import { setupFeatures } from './features.js';
 import { attachRegexBuilder } from './regex-builder.js';
 import { setupMachines } from './machines.js';
+import { openShare } from './share.js';
 import { initFeatures, renderTools, renderExtras, featureCommands } from './features/index.js';
 
 // ---------- helpers ----------
@@ -218,7 +219,7 @@ $('#list').addEventListener('contextmenu', (e) => {
   if (!S.selected.has(row.dataset.id)) { S.selected = new Set([row.dataset.id]); S.focus = row.dataset.id; renderList(false); renderDetails(true); }
   openMenu(e.clientX, e.clientY, [
     ['Resume', I.play, 'Ctrl+R', () => actions.resume()], ['Pause', I.pause, 'Ctrl+P', () => actions.pause()], null,
-    ['Copy magnet link', I.copy, 'Ctrl+M', () => actions.copyMagnet()], ['Copy info hash', I.copy, '', () => actions.copyHash()],
+    ['Copy magnet link', I.copy, 'Ctrl+M', () => actions.copyMagnet()], ['Share link…', I.magnet, '', () => actions.share()], ['Copy info hash', I.copy, '', () => actions.copyHash()],
     ['Open folder', I.folder, 'Enter', () => actions.openFolder()], ['Export .torrent', I.file, '', () => actions.exportTorrent()], ['Force recheck', I.stall, '', () => actions.recheck()], ['Reannounce', I.up, '', () => actions.reannounce()], null, ['Remove…', I.trash, 'Del', () => actions.remove()],
   ]);
 });
@@ -315,6 +316,7 @@ const actions = {
   pause: async () => { await api.torrents.pause(selectedIds()); refresh(); },
   resume: async () => { await api.torrents.resume(selectedIds()); refresh(); },
   remove: () => { const ids = selectedIds(); if (!ids.length) return; confirmRemove(ids); },
+  share: () => { if (api.hosted || !window.mqb?.share) return notify('info', 'Share links need the desktop app', ''); const t = S.torrents.find((x) => x.id === S.focus); if (!t) return notify('info', 'Select a torrent first', ''); openShare(FBASE, { id: t.id, name: t.name }); },
   copyMagnet: async () => { const t = S.torrents.find((x) => x.id === S.focus); if (t?.magnet) { await navigator.clipboard.writeText(t.magnet).catch(() => {}); notify('ok', 'Magnet link copied', t.name); } },
   copyHash: async () => { if (S.focus) { await navigator.clipboard.writeText(S.focus).catch(() => {}); notify('ok', 'Info hash copied', S.focus); } },
   openFolder: () => { const t = S.torrents.find((x) => x.id === S.focus); if (t) api.torrents.openFolder(t.savePath); },
@@ -516,7 +518,7 @@ const COMMANDS = () => [
   ...featureCommands(FBASE),
   ['Add torrent', 'Ctrl+N', actions.add], ['Paste magnet link', 'Ctrl+V', actions.paste], ['Pause selected', 'Ctrl+P', actions.pause], ['Resume selected', 'Ctrl+R', actions.resume],
   ['Remove selected', 'Del', actions.remove], ['Toggle seeding', '', () => $('#btn-seed').click()], ['Create a torrent', '', () => actions.create()], ['Toggle alternative speed limits', '', () => actions.toggleAlt()],
-  ['Force recheck', '', () => actions.recheck()], ['Reannounce', '', () => actions.reannounce()], ['Export .torrent', '', () => actions.exportTorrent()], ['Take a tour', '', () => actions.tour()],
+  ['Force recheck', '', () => actions.recheck()], ['Reannounce', '', () => actions.reannounce()], ['Export .torrent', '', () => actions.exportTorrent()], ['Share selected torrent as a link', '', () => actions.share()], ['Take a tour', '', () => actions.tour()],
   ['Go to RSS', 'Ctrl+3', () => switchView('rss')], ['Go to Search', 'Ctrl+4', () => switchView('searchv')], ['Go to Log', 'Ctrl+5', () => switchView('log')], ['Go to Help', 'Ctrl+6', () => switchView('help')], ['Select all', 'Ctrl+A', actions.selectAll], ['Go to Transfers', 'Ctrl+1', () => switchView('transfers')], ['Go to Activity', 'Ctrl+2', () => switchView('activity')],
   ['Go to Settings', 'Ctrl+7', () => switchView('settings')], ['Toggle details panel', 'Ctrl+D', toggleDetails], ['Toggle regex search', 'Alt+R', toggleRegex],
   ...FILTERS.map(([id, l]) => [`Show ${l}`, '', () => { S.filter = id; renderAll(true); switchView('transfers'); }]),
@@ -648,12 +650,12 @@ function switchViewNow(name) {
   if (name === 'log') F.renderLog();
   if (name === 'help') F.renderHelp();
 }
-F = setupFeatures({ api, notify, $, switchView, refresh: () => refresh(), openEngine: () => actions['open-engine'](), rerenderSettings: () => renderSettings(), attachRegexBuilder });
+F = setupFeatures({ api, notify, $, switchView, share: (id, name) => openShare(FBASE, { id, name }), refresh: () => refresh(), openEngine: () => actions['open-engine'](), rerenderSettings: () => renderSettings(), attachRegexBuilder });
 $('#log-filter').addEventListener('input', () => F.renderLog());
 MC = setupMachines({ api, notify, $ });
 const engineListeners = [];
 const confirmTwice = (btn, label = 'Press again to confirm') => { if (btn.dataset.armed === '1') { btn.dataset.armed = ''; return true; } btn.dataset.armed = '1'; const old = btn.textContent; btn.textContent = label; setTimeout(() => { btn.dataset.armed = ''; btn.textContent = old; }, 4000); return false; };
-const FBASE = { api, notify, esc, $, switchView, onEvent: (fn) => engineListeners.push(fn), t: (x) => (window.__mqbT ? window.__mqbT(x) : x), confirmTwice, refresh: () => refresh(), rerenderSettings: () => renderSettings() };
+const FBASE = { api, notify, esc, $, switchView, share: (ch, a) => window.mqb.share(ch, a), onEvent: (fn) => { engineListeners.push(fn); return () => { const i = engineListeners.indexOf(fn); if (i >= 0) engineListeners.splice(i, 1); }; }, t: (x) => (window.__mqbT ? window.__mqbT(x) : x), confirmTwice, refresh: () => refresh(), rerenderSettings: () => renderSettings() };
 // Tabs: every tab is open by default; closed tabs stay closed until reopened.
 let closedTabs = [];
 try { closedTabs = JSON.parse(localStorage.getItem('mqb.closedTabs') || '[]'); } catch { closedTabs = []; }

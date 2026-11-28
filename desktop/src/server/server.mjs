@@ -305,8 +305,14 @@ const server = http.createServer(async (req, res) => {
       const { username, password } = JSON.parse((await readBody(req, 4096)).toString() || '{}');
       if (!/^[A-Za-z0-9._-]{3,32}$/.test(username || '')) return send(res, 400, { error: 'Use 3 to 32 letters, digits, dots, dashes or underscores.' });
       if (typeof password !== 'string' || password.length < 10) return send(res, 400, { error: 'Use a password of at least 10 characters.' });
-      owner = { username, ...hashPassword(password), createdAt: new Date().toISOString() };
-      await fs.writeFile(ACCOUNT_FILE, JSON.stringify(owner), { mode: 0o600 });
+      // Re-check after the body arrives and create the file exclusively, so two parallel first
+      // sign-ups can never both become the owner.
+      if (owner) return send(res, 409, { error: 'An owner account already exists.' });
+      const candidate = { username, ...hashPassword(password), createdAt: new Date().toISOString() };
+      try { await fs.writeFile(ACCOUNT_FILE, JSON.stringify(candidate), { mode: 0o600, flag: 'wx' }); }
+      catch (err) { if (err.code === 'EEXIST') return send(res, 409, { error: 'An owner account already exists.' }); throw err; }
+      if (owner) return send(res, 409, { error: 'An owner account already exists.' });
+      owner = candidate;
       log('owner account created');
       await applyFtp();
       res.setHeader('Set-Cookie', cookie(newSession(), 7 * 86400));
