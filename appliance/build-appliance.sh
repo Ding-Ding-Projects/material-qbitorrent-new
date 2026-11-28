@@ -27,6 +27,18 @@ docker pull "$WEB_IMAGE"
 docker pull "$VPN_IMAGE"
 docker save "$WEB_IMAGE" "$VPN_IMAGE" | gzip > "$WORK/images.tar.gz"
 
+echo "==> Docker packages (fetched on the build host; the image needs no network while customising)"
+mkdir -p "$WORK/debs"
+docker run --rm -v "$WORK/debs:/out" debian:bookworm-slim bash -euc '
+  apt-get update -qq && apt-get install -y -qq ca-certificates curl gnupg >/dev/null
+  install -m 0755 -d /etc/apt/keyrings
+  curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+  echo "deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list
+  apt-get update -qq
+  apt-get install -y -qq --download-only -o Dir::Cache::archives=/out docker-ce docker-ce-cli containerd.io docker-compose-plugin curl iptables >/dev/null
+  rm -rf /out/partial /out/lock'
+ls "$WORK/debs" | wc -l
+
 echo "==> Compose files"
 mkdir -p "$WORK/mqb"
 sed "s#\${MQB_IMAGE:-[^}]*}#$WEB_IMAGE#" "$REPO/compose.yaml" > "$WORK/mqb/compose.yaml"
@@ -34,12 +46,12 @@ sed -e "s#\${MQB_IMAGE:-[^}]*}#$WEB_IMAGE#" -e "s#\${MQB_VPN_IMAGE:-[^}]*}#$VPN_
 
 echo "==> Customising"
 virt-customize -a "$WORK/base.qcow2" \
-  --network \
+  --no-network \
   --hostname material-qbittorrent \
-  --run-command 'rm -f /etc/resolv.conf && printf "nameserver 10.0.2.3\nnameserver 1.1.1.1\n" > /etc/resolv.conf' \
   --run-command 'growpart /dev/sda 1 || true; resize2fs /dev/sda1 || true' \
-  --install ca-certificates,curl,gnupg \
-  --run-command 'install -m 0755 -d /etc/apt/keyrings && curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc && echo "deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list && apt-get update && apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin' \
+  --mkdir /opt/debs \
+  --copy-in "$WORK/debs:/opt" \
+  --run-command 'cd /opt/debs && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-download ./*.deb && rm -rf /opt/debs' \
   --mkdir /opt/material-qbittorrent/downloads \
   --copy-in "$WORK/mqb/compose.yaml:/opt/material-qbittorrent" \
   --copy-in "$WORK/mqb/compose.vpn.yaml:/opt/material-qbittorrent" \
@@ -51,8 +63,7 @@ virt-customize -a "$WORK/base.qcow2" \
   --run-command 'chmod +x /usr/local/bin/mqb-start /usr/local/bin/mqb-banner' \
   --run-command 'systemctl enable docker material-qbittorrent mqb-banner' \
   --run-command 'echo "Material qBittorrent appliance. Open the address shown on the console in a browser." > /etc/motd' \
-  --root-password disabled \
-  --run-command 'rm -f /etc/resolv.conf && ln -s ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf || true'
+  --root-password disabled
 
 echo "==> Exporting"
 qemu-img convert -O qcow2 -c "$WORK/base.qcow2" "$OUT/material-qbittorrent-appliance.qcow2"
