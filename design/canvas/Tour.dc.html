@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - take a tour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.abs{position:absolute}
+.bar{height:10px;border-radius:999px;background:var(--high)}
+.row{position:absolute;left:256px;width:780px;height:64px;border-radius:16px;background:var(--surface);display:flex;align-items:center;gap:14px;padding:0 16px;box-sizing:border-box}
+.ring{position:absolute;border-radius:20px;box-shadow:0 0 0 4px var(--accent),0 0 0 9999px rgba(8,9,12,.66);pointer-events:none}
+.ring::after{content:"";position:absolute;inset:-4px;border-radius:24px;box-shadow:0 0 0 4px var(--accent);opacity:0}
+.coach{position:absolute;width:400px;box-sizing:border-box;background:var(--surface);border-radius:28px;box-shadow:0 24px 70px rgba(0,0,0,.5),inset 0 0 0 1px var(--outline);padding:22px 22px 18px;display:flex;flex-direction:column;gap:12px}
+.dots{display:flex;gap:6px}
+.dots span{width:8px;height:8px;border-radius:999px;background:var(--outline)}
+.dots span.on{width:24px;background:var(--accent)}
+.dots span.done{background:color-mix(in srgb,var(--accent) 55%,var(--outline))}
+.pill{min-height:48px;padding:0 22px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px}
+.pill:hover{filter:brightness(1.08)}
+.ghost{min-height:48px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px}
+.ghost:hover:not(:disabled){background:var(--high)}
+.ghost:disabled{opacity:.4;cursor:not-allowed}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted)}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+@keyframes ping{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}
+@keyframes coachIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes dim{from{box-shadow:0 0 0 4px var(--accent),0 0 0 9999px rgba(8,9,12,0)}to{box-shadow:0 0 0 4px var(--accent),0 0 0 9999px rgba(8,9,12,.66)}}
+.motion-on .ring{transition:left .55s cubic-bezier(.34,1.3,.64,1),top .55s cubic-bezier(.34,1.3,.64,1),width .55s cubic-bezier(.34,1.3,.64,1),height .55s cubic-bezier(.34,1.3,.64,1);animation:dim .5s ease both}
+.motion-on .ring::after{animation:ping 1.6s .6s ease-out infinite}
+.motion-on .coach{transition:left .5s cubic-bezier(.34,1.2,.64,1),top .5s cubic-bezier(.34,1.2,.64,1)}
+.motion-on .coach .body{animation:coachIn .4s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .dots span{transition:width .35s cubic-bezier(.34,1.56,.64,1),background .3s}
+.motion-on button{transition:background .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.96)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; width: 1440px; height: 900px; position: relative; overflow: hidden">
+  <div aria-hidden="true">
+    <div class="abs" style="left: 0; top: 0; right: 0; height: 52px; border-bottom: 1px solid var(--outline); display: flex; align-items: center; gap: 6px; padding-left: 16px">
+      <svg width="24" height="24" viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect></svg>
+      <span style="margin-left: 12px; height: 40px; padding: 0 14px; display: inline-flex; align-items: center; font-size: 14px; border-radius: 999px; background: var(--high); font-weight: 600">Transfers</span><span style="height: 40px; padding: 0 14px; display: inline-flex; align-items: center; font-size: 14px; color: var(--muted)">Machines</span><span style="height: 40px; padding: 0 14px; display: inline-flex; align-items: center; font-size: 14px; color: var(--muted)">Activity</span><span style="height: 40px; padding: 0 14px; display: inline-flex; align-items: center; font-size: 14px; color: var(--muted)">RSS</span><span style="height: 40px; padding: 0 14px; display: inline-flex; align-items: center; font-size: 14px; color: var(--muted)">Search</span><span style="height: 40px; padding: 0 14px; display: inline-flex; align-items: center; font-size: 14px; color: var(--muted)">Log</span><span style="height: 40px; padding: 0 14px; display: inline-flex; align-items: center; font-size: 14px; color: var(--muted)">Help</span><span style="height: 40px; padding: 0 14px; display: inline-flex; align-items: center; font-size: 14px; color: var(--muted)">Settings</span>
+    </div>
+    <div class="abs" style="left: 0; top: 53px; width: 232px; bottom: 44px; border-right: 1px solid var(--outline); padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+      <sc-for list="{{rail}}" as="r" hint-placeholder-count="6"><div style="height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 999px; font-size: 14px; background: {{r.bg}}"><span style="width: 8px; height: 8px; border-radius: 999px; background: {{r.c}}"></span>{{r.l}}<span class="mono" style="margin-left: auto; font-size: 12px; color: var(--muted)">{{r.n}}</span></div></sc-for>
+    </div>
+    <div class="abs" style="left: 256px; top: 72px; width: 112px; height: 52px; border-radius: 999px; background: var(--accent); color: var(--on); display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 19px 'Space Grotesk', sans-serif"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Add</div>
+    <div class="abs" style="left: 384px; top: 74px; width: 652px; height: 48px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--outline); display: flex; align-items: center; padding: 0 16px; box-sizing: border-box; font-size: 15px; color: var(--muted)">Search transfers</div>
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><div class="row" style="top: {{r.top}}"><div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 600">{{r.name}}</span><div class="bar" style="height: 6px"><div style="height: 100%; width: {{r.pct}}; border-radius: 999px; background: {{r.c}}"></div></div></div><span class="mono" style="font-size: 13px; width: 90px">{{r.speed}}</span></div></sc-for>
+    <div class="abs" style="left: 1060px; top: 53px; right: 0; bottom: 44px; border-left: 1px solid var(--outline); padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+      <div class="hd" style="font-size: 22px; font-weight: 700">ubuntu-24.04.1-desktop-amd64.iso</div>
+      <div class="hd" style="font-size: 56px; font-weight: 700">64%</div>
+      <div class="bar" style="height: 12px"><div style="height: 100%; width: 64%; border-radius: 999px; background: {{accent}}"></div></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px"><div style="height: 56px; border-radius: 16px; background: var(--bg)"></div><div style="height: 56px; border-radius: 16px; background: var(--bg)"></div><div style="height: 56px; border-radius: 16px; background: var(--bg)"></div><div style="height: 56px; border-radius: 16px; background: var(--bg)"></div></div>
+    </div>
+    <div class="abs" style="left: 0; right: 0; bottom: 0; height: 44px; border-top: 1px solid var(--outline); display: flex; align-items: center; gap: 20px; padding: 0 16px; font-size: 13px; color: var(--muted)"><span class="mono" style="color: var(--text)">↓ 50.5 MB/s ↑ 4.1 MB/s</span><span>Limits 10 MB/s / 2 MB/s</span><span>DHT 412 nodes</span><span style="flex: 1"></span><span>Built-in engine (WebTorrent) v0.1.0</span></div>
+  </div>
+
+  <sc-if value="{{open}}" hint-placeholder-val="{{ true }}"><div class="ring" aria-hidden="true" style="left: {{ringX}}; top: {{ringY}}; width: {{ringW}}; height: {{ringH}}"></div></sc-if>
+
+  <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+  <div class="coach" role="dialog" aria-modal="true" aria-labelledby="coach-title" aria-describedby="coach-body" style="left: {{cardX}}; top: {{cardY}}">
+    <div style="display: flex; align-items: center; gap: 8px"><span role="status" style="flex: 1; font-size: 13px; font-weight: 600; color: var(--muted)">Step {{stepNum}} of 8</span><button class="icon-btn" aria-label="Close the tour" onClick="{{close}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+    <sc-for list="{{bodyKey}}" as="b" hint-placeholder-count="1">
+      <div class="body" style="display: flex; flex-direction: column; gap: 8px">
+        <div id="coach-title" class="hd" style="font-size: 24px; font-weight: 700; line-height: 1.2">{{b.title}}</div>
+        <div id="coach-body" style="font-size: 15px; line-height: 1.5">{{b.text}}</div>
+      </div>
+    </sc-for>
+    <div class="dots" aria-hidden="true"><sc-for list="{{dots}}" as="d" hint-placeholder-count="8"><span class="{{d.cls}}"></span></sc-for></div>
+    <div style="display: flex; align-items: center; gap: 4px">
+      <button class="ghost" onClick="{{back}}" disabled="{{isFirst}}">Back</button>
+      <sc-if value="{{notLast}}" hint-placeholder-val="{{ true }}"><button class="ghost" onClick="{{skip}}">Skip this step</button></sc-if>
+      <div style="flex: 1"></div>
+      <button class="pill" onClick="{{next}}">{{nextLabel}}</button>
+    </div>
+  </div>
+  </sc-if>
+  <sc-if value="{{closed}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); padding: 16px 20px; border-radius: 999px; background: var(--high); box-shadow: 0 12px 40px rgba(0,0,0,.4); display: flex; align-items: center; gap: 14px; font-size: 15px">Tour closed. Restart it any time from Help, Settings or Ctrl+Shift+F.<button class="ghost" style="background: var(--surface)" onClick="{{restart}}">Restart</button></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"step1","options":["step1","step4","last"]},"$preview":{"width":1440,"height":900}}'>
+var STEPS = [
+  { r: [248, 64, 128, 68], c: [248, 148], title: 'Add something to download', text: 'Add opens a .torrent file, a magnet link or a link to a .torrent. You can also drop files anywhere on this window.' },
+  { r: [376, 66, 668, 64], c: [640, 148], title: 'Find any transfer', text: 'Type part of a name. Press the .* button to use a regular expression instead.' },
+  { r: [6, 62, 220, 286], c: [248, 140], title: 'Filter by state', text: 'Downloading, seeding, paused and more, with live counts. Categories and tags live below.' },
+  { r: [248, 142, 796, 80], c: [520, 240], title: 'Each row is a transfer', text: 'Progress, speeds and state at a glance. Click a row to see its details; press Space to pause or resume it.' },
+  { r: [1054, 58, 380, 360], c: [640, 300], title: 'Details for the selected transfer', text: 'Files with priorities, peers, trackers and a speed chart. Switch with the tabs at the top of the panel.' },
+  { r: [6, 852, 1428, 44], c: [520, 600], title: 'Live status', text: 'Total speeds, speed limits, DHT nodes, free space and which engine is running.' },
+  { r: [52, 4, 744, 46], c: [120, 72], title: 'Every tool has a tab', text: 'All tabs open on first launch. Close the ones you do not need; reopen them from the + button.' },
+  { r: [542, 4, 74, 46], c: [480, 72], title: 'You can do this again later', text: 'Help, Settings and the command palette (Ctrl+Shift+F) all have Take a tour, plus short tours for single screens.' }
+];
+var MAP = { step1: 0, step4: 3, last: 7 };
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: null, closed: false };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const s = this.state;
+    const i = s.step ?? (MAP[this.props.stage ?? 'step1'] ?? 0);
+    const st = STEPS[i];
+    const px = (v) => v + 'px';
+    const go = (k) => this.setState({ step: Math.max(0, Math.min(7, k)), closed: false });
+    const names = [['All', 'var(--text)', '14'], ['Downloading', accent, '4'], ['Seeding', '#FF8A3D', '3'], ['Paused', '#8A8FA3', '1'], ['Completed', '#2FD38F', '1'], ['Errored', '#FF5470', '1']];
+    const rows = [['ubuntu-24.04.1-desktop-amd64.iso', '64%', accent, '↓ 18.4 MB/s'], ['Tears of Steel (2012) 4K', '88%', accent, '↓ 22.1 MB/s'], ['Sintel (2010) 4K', '31%', accent, '↓ 9.7 MB/s'], ['debian-12.8.0-amd64-netinst.iso', '100%', '#FF8A3D', '↑ 2.4 MB/s'], ['Big Buck Bunny (2008) 1080p', '100%', '#FF8A3D', '↑ 640 KB/s'], ['Blender 4.3 demo files', '47%', '#8A8FA3', 'Paused']];
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      rail: names.map(([l, c, n], k) => ({ l, c, n, bg: k === 0 ? 'color-mix(in srgb, ' + accent + ' 22%, var(--surface))' : 'transparent' })),
+      rows: rows.map(([name, pct, c, speed], k) => ({ name, pct, c, speed, top: (150 + k * 72) + 'px' })),
+      ringX: px(st.r[0]), ringY: px(st.r[1]), ringW: px(st.r[2]), ringH: px(st.r[3]),
+      cardX: px(st.c[0]), cardY: px(st.c[1]),
+      open: !s.closed, closed: s.closed,
+      stepNum: String(i + 1),
+      bodyKey: [{ title: st.title, text: st.text }],
+      dots: STEPS.map((_, k) => ({ cls: k === i ? 'on' : (k < i ? 'done' : '') })),
+      isFirst: i === 0, notLast: i < 7,
+      nextLabel: i === 7 ? 'Finish' : 'Next',
+      next: () => (i === 7 ? this.setState({ closed: true }) : go(i + 1)),
+      back: () => go(i - 1),
+      skip: () => go(i + 1),
+      close: () => this.setState({ closed: true }),
+      restart: () => go(0)
+    };
+  }
+}
+</script>
+</body>
+</html>

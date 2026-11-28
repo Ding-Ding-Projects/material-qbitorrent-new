@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - automation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover,.icon-btn.on{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.section{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px 28px 10px;min-width:0}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px 0;border-top:1px solid var(--outline)}
+.lbl{flex:1 1 280px;min-width:0;display:flex;align-items:flex-start;gap:4px}
+.lbl > div{flex:1;display:flex;flex-direction:column;gap:2px;padding-top:2px}
+.lbl label,.lbl b{font-size:15px;font-weight:600}
+.lbl span{font-size:14px;color:var(--muted);line-height:1.4}
+.input{height:48px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px 'JetBrains Mono',monospace;box-sizing:border-box}
+.input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.unit{font-size:14px;color:var(--muted)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.day{width:48px;height:48px;border-radius:999px;font-weight:600;font-size:14px;box-shadow:inset 0 0 0 1px var(--outline)}
+.day.on{background:var(--accent);color:var(--on);box-shadow:none}
+.badge{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700}
+.more{flex-basis:100%;font-size:14px;line-height:1.5;padding:12px 14px;border-radius:12px;background:var(--bg)}
+.banner{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:28px}
+.qrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--bg);font-size:14px}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes live{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--up) 60%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+@keyframes slow{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+@keyframes jam{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}}
+.motion-on .section,.motion-on .banner{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 60ms)}
+.motion-on .badge.live .ldot{animation:live 1.6s ease-out infinite}
+.motion-on .banner.alt svg{animation:slow 2.4s ease-in-out 3}
+.motion-on .banner.full{animation:rise .5s both,jam .5s .5s cubic-bezier(.36,.07,.19,.97) both}
+.motion-on .more{animation:rise .3s both}
+.motion-on button,.motion-on a,.motion-on .input{transition:background .2s,box-shadow .2s,color .2s,border-color .2s,transform .25s cubic-bezier(.34,1.56,.64,1)}
+.motion-on button:active{transform:scale(.95)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="Reopen closed tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+
+  <div style="max-width: 1180px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-direction: column; gap: 4px"><div class="hd" style="font-size: 40px; font-weight: 700; letter-spacing: -0.02em">Automation</div><div style="font-size: 16px; color: var(--muted)">Rules that run on their own: when to stop seeding, how many run at once, when to slow down, and a folder to watch.</div></div>
+
+    <sc-if value="{{isAlt}}" hint-placeholder-val="{{ false }}">
+      <div class="banner alt" role="status" style="--i: 0; background: color-mix(in srgb, var(--up) 18%, var(--surface)); box-shadow: inset 0 0 0 2px #FF8A3D"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF8A3D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20a8 8 0 1 1 8-8"></path><path d="M12 12l4-3"></path></svg><span style="flex: 1; font-size: 15px; line-height: 1.45"><b>Alternative limits are active</b> until 18:00 by schedule: 1,024 KB/s down, 256 KB/s up.</span><button class="small" onClick="{{endAlt}}">Turn off for today</button></div>
+    </sc-if>
+    <sc-if value="{{isFull}}" hint-placeholder-val="{{ false }}">
+      <div class="banner full" role="status" style="--i: 0; background: color-mix(in srgb, var(--accent) 16%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent); flex-direction: column; align-items: stretch">
+        <div style="display: flex; align-items: center; gap: 14px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg><span style="flex: 1; font-size: 15px; line-height: 1.45"><b>Queue full:</b> {{maxDl}} of {{maxDl}} downloads active, 5 waiting. The next one starts when one finishes.</span><button class="small" onClick="{{raise}}">Allow one more</button></div>
+        <sc-for list="{{queue}}" as="q" hint-placeholder-count="3"><div class="qrow"><span class="mono" style="color: var(--muted)">{{q.n}}</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{q.name}}</span><span class="mono" style="font-size: 12px; color: var(--muted)">{{q.size}}</span></div></sc-for>
+      </div>
+    </sc-if>
+
+    <section class="section" style="--i: 1" aria-labelledby="h-share">
+      <div id="h-share" class="hd" style="font-size: 24px; font-weight: 700">Share limits</div>
+      <div style="font-size: 14px; color: var(--muted); margin: 4px 0 8px">When a transfer has given back enough.</div>
+      <div class="srow"><div class="lbl"><div><label for="ratio">Seed until ratio</label><span>Uploaded divided by downloaded.</span></div><button class="icon-btn {{i1}}" aria-label="About seed until ratio" aria-expanded="{{e1}}" onClick="{{t1}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg></button></div><span style="display: flex; gap: 10px; align-items: center"><input id="ratio" class="input" style="width: 110px" value="2.00"><span class="sw"><input type="checkbox" role="switch" aria-label="Use ratio limit" checked="checked"><span class="track"><span class="knob"></span></span></span></span><sc-if value="{{o1}}" hint-placeholder-val="{{ false }}"><div class="more" role="note">2.00 means you upload twice what you downloaded. Private trackers may ask for more; check their rules.</div></sc-if></div>
+      <div class="srow"><div class="lbl"><div><label for="mins">Seed for at most</label><span>Minutes since the download finished.</span></div></div><span style="display: flex; gap: 10px; align-items: center"><input id="mins" class="input" style="width: 110px" value="10080"><span class="unit">min (7 days)</span></span></div>
+      <div class="srow"><div class="lbl"><div><label for="idle">Or after being inactive for</label><span>No uploads for this long.</span></div></div><span style="display: flex; gap: 10px; align-items: center"><input id="idle" class="input" style="width: 110px" value="1440"><span class="unit">min (1 day)</span></span></div>
+      <div class="srow"><div class="lbl"><div><label for="act">Then</label><span>What happens when a limit is reached.</span></div></div><select id="act" class="input" style="font-family: Inter, sans-serif; width: 280px"><option>Pause the transfer</option><option>Remove the transfer, keep files</option><option>Remove the transfer and its files</option><option>Switch to super seeding</option></select></div>
+    </section>
+
+    <section class="section" style="--i: 2" aria-labelledby="h-queue">
+      <div id="h-queue" class="hd" style="font-size: 24px; font-weight: 700">Queue</div>
+      <div style="font-size: 14px; color: var(--muted); margin: 4px 0 8px">How many transfers run at the same time.</div>
+      <div class="srow"><div class="lbl"><div><label for="qon">Use a queue</label><span>Extra transfers wait their turn.</span></div></div><span class="sw"><input id="qon" type="checkbox" role="switch" checked="checked"><span class="track"><span class="knob"></span></span></span></div>
+      <div class="srow"><div class="lbl"><div><label for="mdl">Active downloads</label><span>At most this many download at once.</span></div><button class="icon-btn {{i2}}" aria-label="About active downloads" aria-expanded="{{e2}}" onClick="{{t2}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg></button></div><input id="mdl" class="input" style="width: 110px" value="{{maxDl}}" onChange="{{setMax}}"><sc-if value="{{o2}}" hint-placeholder-val="{{ false }}"><div class="more" role="note">Fewer active downloads finish each one sooner. Waiting transfers start in queue order; drag rows in Transfers to change it.</div></sc-if></div>
+      <div class="srow"><div class="lbl"><div><label for="mup">Active uploads</label><span>Seeding transfers at once.</span></div></div><input id="mup" class="input" style="width: 110px" value="5"></div>
+      <div class="srow"><div class="lbl"><div><label for="slow">Don't count slow transfers</label><span>Under 2 KB/s for 60 s they step aside.</span></div></div><span class="sw"><input id="slow" type="checkbox" role="switch" checked="checked"><span class="track"><span class="knob"></span></span></span></div>
+    </section>
+
+    <section class="section" style="--i: 3" aria-labelledby="h-alt">
+      <div style="display: flex; align-items: center; gap: 12px"><div id="h-alt" class="hd" style="font-size: 24px; font-weight: 700; flex: 1">Alternative speed limits</div><sc-if value="{{altOn}}" hint-placeholder-val="{{ false }}"><span class="badge live" style="background: color-mix(in srgb, var(--up) 22%, var(--surface))"><span class="ldot" style="width: 8px; height: 8px; border-radius: 999px; background: #FF8A3D"></span>Active now</span></sc-if></div>
+      <div style="font-size: 14px; color: var(--muted); margin: 4px 0 8px">A slower set of limits you can switch to, by hand or on a schedule.</div>
+      <div class="srow"><div class="lbl"><div><label for="alton">Use alternative limits now</label><span>Same as the speed button in the status bar.</span></div></div><span class="sw"><input id="alton" type="checkbox" role="switch" checked="{{altOn}}" onChange="{{toggleAlt}}"><span class="track"><span class="knob"></span></span></span></div>
+      <div class="srow"><div class="lbl"><div><label for="altd">Download</label><span>0 means unlimited.</span></div></div><span style="display: flex; gap: 10px; align-items: center"><input id="altd" class="input" style="width: 120px" value="1024"><span class="unit">KB/s</span></span></div>
+      <div class="srow"><div class="lbl"><div><label for="altu">Upload</label><span>0 means unlimited.</span></div></div><span style="display: flex; gap: 10px; align-items: center"><input id="altu" class="input" style="width: 120px" value="256"><span class="unit">KB/s</span></span></div>
+      <div class="srow"><div class="lbl"><div><label for="sch">Switch on a schedule</label><span>{{schedText}}</span></div></div><span class="sw"><input id="sch" type="checkbox" role="switch" checked="{{sched}}" onChange="{{toggleSched}}"><span class="track"><span class="knob"></span></span></span></div>
+      <div class="srow"><div class="lbl"><div><b>From and to</b><span>Uses this computer's clock.</span></div></div><span style="display: flex; gap: 10px; align-items: center"><label for="from" class="unit">From</label><input id="from" class="input" type="time" value="09:00" style="width: 130px"><label for="to" class="unit">to</label><input id="to" class="input" type="time" value="18:00" style="width: 130px"></span></div>
+      <div class="srow"><div class="lbl"><div><b>Days</b><span>{{daysText}}</span></div></div><div role="group" aria-label="Days" style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{days}}" as="d" hint-placeholder-count="7"><button class="day {{d.cls}}" aria-pressed="{{d.pressed}}" aria-label="{{d.full}}" onClick="{{d.toggle}}">{{d.short}}</button></sc-for></div></div>
+    </section>
+
+    <section class="section" style="--i: 4" aria-labelledby="h-watch">
+      <div id="h-watch" class="hd" style="font-size: 24px; font-weight: 700">Watched folder</div>
+      <div style="font-size: 14px; color: var(--muted); margin: 4px 0 8px">Drop .torrent files here from anywhere and they are added automatically.</div>
+      <div class="srow"><div class="lbl"><div><label for="wf">Folder</label><span>Checked every 5 seconds.</span></div></div><span style="display: flex; gap: 8px; align-items: center"><input id="wf" class="input" style="width: 300px" value="~/Torrents/watch" readonly="readonly"><button class="small">Choose…</button></span></div>
+      <div class="srow"><div class="lbl"><div><label for="wfp">Add them paused</label><span>Review before anything starts.</span></div></div><span class="sw"><input id="wfp" type="checkbox" role="switch"><span class="track"><span class="knob"></span></span></span></div>
+      <div class="srow"><div class="lbl"><div><label for="wfc">Category</label><span>Applied to everything from this folder.</span></div></div><select id="wfc" class="input" style="font-family: Inter, sans-serif; width: 220px"><option>None</option><option>Linux ISOs</option><option>Open movies</option></select></div>
+      <div class="srow"><div class="lbl"><div><b>Last seen</b><span>Added files move to ~/Torrents/watch/added.</span></div></div><span class="mono" style="font-size: 13px">2 files at 03:58</span></div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"normal","options":["normal","alt-active","queue-full"]},"$preview":{"width":1440,"height":2400}}'>
+var TABS = [['Transfers', 'Transfers.dc.html'], ['Machines', 'Machines.dc.html'], ['Activity', 'Toasts.dc.html'], ['RSS', 'Rss.dc.html'], ['Search', 'Search.dc.html'], ['Log', 'Log.dc.html'], ['Help', 'Help.dc.html'], ['Settings', 'Settings.dc.html']];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { alt: null, sched: true, days: [1, 1, 1, 1, 1, 0, 0], maxDl: null, info: null };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const stage = this.props.stage ?? 'normal';
+    const s = this.state;
+    const altOn = s.alt ?? (stage === 'alt-active');
+    const maxDl = s.maxDl ?? '3';
+    const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const picked = names.filter((_, i) => s.days[i]);
+    const info = (k) => ({ ['i' + k]: s.info === k ? 'on' : '', ['e' + k]: s.info === k ? 'true' : 'false', ['o' + k]: s.info === k, ['t' + k]: () => this.setState({ info: s.info === k ? null : k }) });
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      tabs: TABS.map(([label, href]) => ({ label, href, cls: label === 'Settings' ? 'on' : '', cur: label === 'Settings' ? 'page' : 'false' })),
+      isAlt: altOn, isFull: stage === 'queue-full' && s.maxDl === null,
+      altOn, toggleAlt: (e) => this.setState({ alt: e.target.checked }), endAlt: () => this.setState({ alt: false }),
+      maxDl, setMax: (e) => this.setState({ maxDl: e.target.value.replace(/\D/g, '').slice(0, 3) }),
+      raise: () => this.setState({ maxDl: '4' }),
+      queue: [['4', 'Sprite Fright (2021) 4K', '9.41 GB'], ['5', 'debian-12.8.0-amd64-DVD-1.iso', '3.72 GB'], ['6', 'Charge (2022) 4K', '2.03 GB']].map(([n, name, size]) => ({ n, name, size })),
+      sched: s.sched, toggleSched: (e) => this.setState({ sched: e.target.checked }),
+      schedText: s.sched ? 'On ' + (picked.length === 5 && !s.days[5] && !s.days[6] ? 'weekdays' : picked.length + ' days') + ', 09:00-18:00.' : 'Off. Switch by hand only.',
+      daysText: picked.length ? picked.length + ' of 7 days' : 'No days picked, so the schedule never runs.',
+      days: names.map((full, i) => ({ full, short: full.slice(0, 2), cls: s.days[i] ? 'on' : '', pressed: s.days[i] ? 'true' : 'false', toggle: () => { const d = this.state.days.slice(); d[i] = d[i] ? 0 : 1; this.setState({ days: d }); } })),
+      ...info(1), ...info(2)
+    };
+  }
+}
+</script>
+</body>
+</html>

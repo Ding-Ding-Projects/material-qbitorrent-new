@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - help</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:28px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.pill{min-height:56px;padding:0 28px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:10px;align-self:flex-start}
+.pill:hover{filter:brightness(1.08)}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--outline);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip:hover{background:var(--high)}
+.search{display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--outline)}
+.search:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+.search input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:15px;outline:none}
+table{width:100%;border-collapse:separate;border-spacing:0 4px}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:0 14px 4px}
+td{padding:10px 14px;background:var(--bg);font-size:14px}
+td:first-child{border-radius:12px 0 0 12px}
+td:last-child{border-radius:0 12px 12px 0}
+kbd{font:500 12px 'JetBrains Mono',monospace;padding:4px 8px;border-radius:8px;background:var(--high);box-shadow:inset 0 -2px 0 var(--outline);white-space:nowrap}
+.acc{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 16px;border-radius:16px;background:var(--bg);text-align:left}
+.acc:hover{background:var(--high)}
+.aicon{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none}
+.new{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--outline);font-size:14px;line-height:1.5}
+.kind{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px;justify-self:start}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes ring{0%{opacity:.8;transform:scale(.9)}100%{opacity:0;transform:scale(1.6)}}
+@keyframes open{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 70ms)}
+.motion-on .tourring{animation:ring 2s .8s ease-out 3 both}
+.motion-on .body{animation:open .3s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .chev{transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.motion-on button,.motion-on a,.motion-on .search{transition:background .2s,box-shadow .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active,.motion-on a:active{transform:scale(.97)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="7"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="Reopen closed tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+
+  <div style="max-width: 1240px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 32px 32px 64px; display: flex; flex-direction: column; gap: 20px">
+    <div class="hd" style="font-size: 44px; font-weight: 700; letter-spacing: -0.02em">Help</div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 20px; align-items: start">
+      <section class="card" style="--i: 0; background: color-mix(in srgb, var(--accent) 14%, var(--surface))" aria-labelledby="tour-h">
+        <div style="display: flex; align-items: center; gap: 16px">
+          <div style="position: relative; width: 64px; height: 64px; flex: none"><span class="tourring" aria-hidden="true" style="position: absolute; inset: 0; border-radius: 22px; box-shadow: inset 0 0 0 3px var(--accent); opacity: 0"></span><div style="width: 64px; height: 64px; border-radius: 22px; background: var(--accent); display: grid; place-items: center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="{{onAccent}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg></div></div>
+          <div id="tour-h" class="hd" style="font-size: 28px; font-weight: 700">Take a tour</div>
+        </div>
+        <div style="font-size: 16px; line-height: 1.5">Eight short steps on the real screen: adding torrents, filters, details, speeds and tabs. Skip any step, come back any time.</div>
+        <a class="pill" href="Tour.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z"></path></svg>Start the tour</a>
+        <div style="font-size: 13px; color: var(--muted)">Tours for one place</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{tours}}" as="t" hint-placeholder-count="5"><a class="chip" href="Tour.dc.html">{{t.name}}<span class="mono" style="font-size: 12px; color: var(--muted)">{{t.steps}}</span></a></sc-for></div>
+        <div style="font-size: 13px; color: var(--muted)">Also in Settings and the command palette (<kbd>Ctrl+Shift+F</kbd>, type "tour").</div>
+      </section>
+
+      <section class="card" style="--i: 1" aria-labelledby="acct-h">
+        <div style="display: flex; align-items: center; gap: 16px">
+          <div style="width: 64px; height: 64px; border-radius: 22px; background: color-mix(in srgb, var(--ok) 24%, var(--surface)); display: grid; place-items: center; flex: none"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2FD38F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path><path d="m9 12 2 2 4-4"></path></svg></div>
+          <div id="acct-h" class="hd" style="font-size: 28px; font-weight: 700">No account needed</div>
+        </div>
+        <div style="font-size: 16px; line-height: 1.5">The desktop app never asks you to sign up. Nothing about your transfers leaves this computer except the BitTorrent traffic itself.</div>
+        <div style="font-size: 14px; line-height: 1.5; color: var(--muted)">Sign-in only exists on the optional web server, so that strangers on your network cannot control it. NordVPN sign-in is only for people who choose to use NordVPN.</div>
+      </section>
+
+      <section class="card" style="--i: 2" aria-labelledby="keys-h">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><div id="keys-h" class="hd" style="font-size: 24px; font-weight: 700; flex: 1">Keyboard</div><label class="search" style="flex: 0 1 260px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Filter shortcuts" placeholder="Filter shortcuts" value="{{kq}}" onChange="{{onKq}}"></label></div>
+        <table>
+          <thead><tr><th scope="col">Action</th><th scope="col">Keys</th></tr></thead>
+          <tbody><sc-for list="{{keys}}" as="k" hint-placeholder-count="10"><tr><td>{{k.what}}</td><td><kbd>{{k.keys}}</kbd></td></tr></sc-for></tbody>
+        </table>
+        <sc-if value="{{noKeys}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: var(--muted)">No shortcut matches.</div></sc-if>
+      </section>
+
+      <section class="card" style="--i: 3" aria-labelledby="how-h">
+        <div id="how-h" class="hd" style="font-size: 24px; font-weight: 700">How it works</div>
+        <sc-for list="{{how}}" as="h" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <button class="acc" aria-expanded="{{h.expanded}}" onClick="{{h.toggle}}"><span class="aicon" style="background: {{h.tint}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{h.icon}}"></path></svg></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{h.title}}</span><span style="font-size: 13px; color: var(--muted)">{{h.sub}}</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transform: {{h.chev}}" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+            <sc-if value="{{h.open}}" hint-placeholder-val="{{ false }}"><div class="body" style="font-size: 14px; line-height: 1.6; padding: 4px 16px 8px 70px">{{h.body}}</div></sc-if>
+          </div>
+        </sc-for>
+      </section>
+
+      <section class="card" style="--i: 4; grid-column: 1 / -1" aria-labelledby="new-h">
+        <div style="display: flex; align-items: baseline; gap: 12px"><div id="new-h" class="hd" style="font-size: 24px; font-weight: 700; flex: 1">What's new in v0.1.0</div><span class="mono" style="font-size: 13px; color: var(--muted)">28 Nov 2026</span></div>
+        <div>
+          <sc-for list="{{news}}" as="n" hint-placeholder-count="8"><div class="new"><span class="kind" style="background: {{n.tint}}; color: #0E0F14">{{n.kind}}</span><span>{{n.text}}</span></div></sc-for>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1800}}'>
+var TABS = [['Transfers', 'Transfers.dc.html'], ['Machines', 'Machines.dc.html'], ['Activity', 'Toasts.dc.html'], ['RSS', 'Rss.dc.html'], ['Search', 'Search.dc.html'], ['Log', 'Log.dc.html'], ['Help', 'Help.dc.html'], ['Settings', 'Settings.dc.html']];
+var KEYS = [['Command palette: every action and setting', 'Ctrl+Shift+F'], ['Add a .torrent file', 'Ctrl+O'], ['Paste a magnet link', 'Ctrl+Shift+V'], ['Add from a .torrent URL', 'Ctrl+Shift+U'], ['Search transfers', 'Ctrl+F'], ['Pause or resume the selected transfer', 'Space'], ['Remove the selected transfer', 'Delete'], ['Next tab / previous tab', 'Ctrl+Tab / Ctrl+Shift+Tab'], ['Reopen a closed tab', 'Ctrl+Shift+T'], ['Toggle alternative speed limits', 'Ctrl+Alt+L'], ['Start the tour', 'Shift+F1'], ['Open Help', 'F1']];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { kq: '', open: 0 };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const s = this.state;
+    const q = s.kq.trim().toLowerCase();
+    const keys = KEYS.filter(([w, k]) => !q || w.toLowerCase().includes(q) || k.toLowerCase().includes(q)).map(([what, keys]) => ({ what, keys }));
+    const how = [
+      { title: 'Download machines', sub: 'Each torrent in its own throwaway machine', tint: '#2FD38F', icon: 'M3 5h18v11H3zM8 20h8M12 16v4', body: 'Turn on download machines and every torrent runs inside its own Ubuntu or Windows machine (or one shared machine you keep), made with Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. Only finished files are copied into your download folder; a disposable machine deletes itself afterwards.' },
+      { title: 'Two engines', sub: 'Built-in, or a qBittorrent server', tint: accent, icon: 'M4 4h16v6H4zM4 14h16v6H4z', body: 'The built-in engine (WebTorrent) works right after install. Connect to qBittorrent lets this window control a qbittorrent-nox server on this computer or your network through its Web API; transfers keep running there when you close the app. Search plugins, rechecks and adding trackers need the qBittorrent engine.' },
+      { title: 'Magnet links from your browser', sub: 'The app is your magnet: handler', tint: '#FF8A3D', icon: 'M6 3v8a6 6 0 0 0 12 0V3M6 7h4M14 7h4', body: 'When Material qBittorrent is the default app for magnet links, clicking one in any browser opens the add sheet with the name, info hash and trackers already filled in. You can also paste a link with Ctrl+Shift+V or drop .torrent files on the window.' },
+      { title: 'The web server and FTP', sub: 'Use it from any device at home', tint: '#2FD38F', icon: 'M3 5h18v11H3zM8 20h8M12 16v4', body: 'The optional server runs the same app in Docker or as an appliance. The first person to open it creates the owner account. Finished downloads can be fetched over FTP on port 2121, read-only by default.' },
+      { title: 'VPN and kill switch', sub: 'Keep torrent traffic in the tunnel', tint: '#3D7BFF', icon: 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z', body: 'With NordVPN connected, the kill switch blocks all traffic if the tunnel drops and the app pauses every torrent until it is back. Your web UI and FTP stay reachable on the whitelisted home network.' }
+    ].map((h, i) => ({ ...h, open: s.open === i, expanded: s.open === i ? 'true' : 'false', chev: s.open === i ? 'rotate(90deg)' : 'none', toggle: () => this.setState({ open: s.open === i ? -1 : i }) }));
+    const K = { New: accent, Better: '#2FD38F', Fixed: '#FF8A3D' };
+    const news = [['New', 'Download machines: run each torrent in its own throwaway Ubuntu or Windows machine and keep only the files.'], ['New', 'First release: a full rewrite of the qBittorrent interface as a desktop app.'], ['New', 'Built-in engine, or connect to a qbittorrent-nox server through its Web API.'], ['New', 'Magnet links open straight into the add sheet with a "Magnet caught" moment.'], ['New', 'RSS feeds with auto-download rules and a live match tester.'], ['New', 'Search with qBittorrent plugins, torrent creator, execution log, add from URL.'], ['New', 'Automation: share limits, queue, speed schedule and a watched folder.'], ['Better', 'Every tab opens on first launch; closed tabs stay closed until you reopen them.'], ['Better', 'Motion follows your system setting and can be turned off in Appearance.']].map(([kind, text]) => ({ kind, text, tint: K[kind] }));
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      tabs: TABS.map(([label, href]) => ({ label, href, cls: label === 'Help' ? 'on' : '', cur: label === 'Help' ? 'page' : 'false' })),
+      tours: [['Download machines', '6 steps'], ['Transfers', '8 steps'], ['Adding torrents', '5 steps'], ['RSS', '4 steps'], ['Search', '3 steps'], ['Settings', '6 steps']].map(([name, steps]) => ({ name, steps })),
+      kq: s.kq, onKq: (e) => this.setState({ kq: e.target.value }),
+      keys, noKeys: keys.length === 0,
+      how, news
+    };
+  }
+}
+</script>
+</body>
+</html>

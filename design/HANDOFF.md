@@ -6,6 +6,7 @@ The design canvas for the new interface lives in `design/canvas/`. `canvas.json`
 
 | Page | Boards |
 | --- | --- |
+| Download machines (flagship, opens first) | `Machines` (off / on-idle / creating / running / copying-out / failed, 0–6 machines), `MachinePerDownload` (one torrent's journey from added to machine deleted), `MachineOnboarding` (first-run picker with Download machines recommended) |
 | Front door: desktop app launch | `Main` (splash and first run), `Onboarding` (folder, magnet handler, speed) |
 | Transfers workspace | `Transfers` (busy window, interactive), `TransfersEmpty` (empty / loading / offline / engine-error) |
 | Adding: magnet links and .torrent files | `AddMagnet` (live parse, valid / invalid / empty), `MagnetCaught` (browser arrival), `DropTorrent` (dragging / dropped / rejected) |
@@ -14,6 +15,17 @@ The design canvas for the new interface lives in `design/canvas/`. `canvas.json`
 | Docker web app and appliance image | `WebLogin` (first-run owner / sign-in / wrong password), `FtpHarvest` (running / stopped / port-in-use), `Appliance` (ready / degraded boot) |
 | Deployment desktop app | `Deployer`, `DeployerProgress` (running / success / failed-pull / failed-health) |
 | NordVPN | `VpnSignIn` (browser-assisted and token sign-in), `VpnConfig` (connected / connecting / disconnected / kill switch holding), `VpnKillSwitch` (holding / reconnected) |
+
+| RSS | `Rss` (populated / empty / feed-error) |
+| Search | `Search` (results / searching / needs-qbittorrent-engine / no-plugins) |
+| Tools | `CreateTorrent`, `AddUrl`, `Log` |
+| Automation | `Automation` (normal / alt-active / queue-full) |
+| Torrent details | `DetailsFiles` (built-in / qBittorrent engine) |
+| Help and tour | `Help`, `Tour` (step1 / step4 / last) |
+| Personal wording drop | `VocabDrop` (celebrating / invalid-file / settings-fallback) |
+| Docs site | `SiteHome`, `SiteFeature` |
+
+32 boards on 17 pages. The canvas opens on the download machines page.
 
 ## Tweaks
 

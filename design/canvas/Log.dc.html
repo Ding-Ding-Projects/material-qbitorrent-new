@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - execution log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.tabx:hover{background:var(--outline);color:var(--text)}
+.search{flex:1 1 320px;min-width:220px;display:flex;align-items:center;gap:8px;height:48px;padding:0 4px 0 16px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline)}
+.search:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+.search.bad{box-shadow:inset 0 0 0 2px var(--err)}
+.search input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:500 14px 'JetBrains Mono',monospace;outline:none}
+.rx{width:44px;height:40px;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted)}
+.rx.on{background:var(--accent);color:var(--on)}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--outline);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px}
+.chip:hover{background:var(--high)}
+.chip.on{background:var(--high);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.dot{width:8px;height:8px;border-radius:999px;flex:none}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.row{display:grid;grid-template-columns:96px 110px minmax(0,1fr);gap:14px;align-items:baseline;padding:9px 16px;border-radius:12px}
+.row:hover{background:var(--high)}
+.row.crit{background:color-mix(in srgb,var(--err) 12%,var(--surface))}
+.lv{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+mark{background:color-mix(in srgb,var(--accent) 35%,transparent);color:inherit;border-radius:4px;padding:0 2px}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes push{0%{opacity:0;transform:translateY(-14px);background:color-mix(in srgb,var(--accent) 22%,var(--surface))}100%{opacity:1;transform:none}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.motion-on .row{animation:rise .3s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 25ms)}
+.motion-on .row.newest{animation:push .6s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .row.crit .lv{animation:shake .5s .5s both}
+.motion-on .live{animation:blink 1.4s ease-in-out infinite}
+.motion-on button,.motion-on a,.motion-on .search{transition:background .2s,box-shadow .2s,color .2s,opacity .2s,transform .25s cubic-bezier(.34,1.56,.64,1)}
+.motion-on button:active{transform:scale(.97)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="Reopen closed tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+
+  <div style="max-width: 1360px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <div class="hd" style="font-size: 36px; font-weight: 700; letter-spacing: -0.02em; margin-right: 8px">Execution log</div>
+      <div class="search {{searchCls}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Filter log messages" placeholder="Filter messages" value="{{q}}" onChange="{{onQ}}" aria-describedby="log-err"><button class="rx {{rxCls}}" aria-label="Use regular expression" aria-pressed="{{rxPressed}}" onClick="{{toggleRx}}">.*</button></div>
+      <button class="small" aria-pressed="{{pausedPressed}}" onClick="{{togglePause}}"><sc-if value="{{paused}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z"></path></svg></sc-if><sc-if value="{{live}}" hint-placeholder-val="{{ true }}"><span class="dot live" style="background: #2FD38F"></span></sc-if>{{pauseLabel}}</button>
+      <button class="small" onClick="{{clear}}">Clear</button>
+      <button class="small">Copy shown</button>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px" role="group" aria-label="Levels">
+      <sc-for list="{{levels}}" as="l" hint-placeholder-count="4"><button class="chip {{l.cls}}" aria-pressed="{{l.pressed}}" onClick="{{l.toggle}}"><span class="dot" style="background: {{l.color}}"></span>{{l.label}}<span class="mono" style="font-size: 12px; color: var(--muted)">{{l.count}}</span></button></sc-for>
+      <div style="flex: 1"></div>
+      <span id="log-err" style="font-size: 13px; color: {{noteColor}}">{{note}}</span>
+    </div>
+
+    <div role="log" aria-label="Execution log" style="background: var(--surface); border-radius: 28px; box-shadow: inset 0 0 0 1px var(--outline); padding: 10px; display: flex; flex-direction: column; gap: 2px">
+      <div class="row" style="font-size: 12px; color: var(--muted); padding-top: 4px; padding-bottom: 4px"><span>Time</span><span>Level</span><span>Message</span></div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+        <div class="row {{r.cls}}" style="--i: {{$index}}">
+          <span class="mono" style="font-size: 12px; color: var(--muted)">{{r.time}}</span>
+          <span class="lv"><span class="dot" style="background: {{r.color}}"></span>{{r.level}}</span>
+          <span class="mono" style="font-size: 13px; line-height: 1.5; overflow-wrap: anywhere"><sc-for list="{{r.parts}}" as="p" hint-placeholder-count="1"><sc-if value="{{p.hit}}" hint-placeholder-val="{{ false }}"><mark>{{p.t}}</mark></sc-if><sc-if value="{{p.plain}}" hint-placeholder-val="{{ true }}">{{p.t}}</sc-if></sc-for></span>
+        </div>
+      </sc-for>
+      <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 48px 16px; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center"><div class="hd" style="font-size: 22px; font-weight: 700">{{noneTitle}}</div><div style="font-size: 15px; color: var(--muted)">{{noneSub}}</div></div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"live","options":["live","empty"]},"items":{"editor":"int","default":16,"min":4,"max":24},"$preview":{"width":1440,"height":1000}}'>
+var TABS = [['Transfers', 'Transfers.dc.html'], ['Machines', 'Machines.dc.html'], ['Activity', 'Toasts.dc.html'], ['RSS', 'Rss.dc.html'], ['Search', 'Search.dc.html'], ['Log', 'Log.dc.html'], ['Help', 'Help.dc.html'], ['Settings', 'Settings.dc.html']];
+var BASE = [
+  ['04:21:07', 'info', 'Added "ubuntu-24.04.1-desktop-amd64.iso" from magnet link'],
+  ['04:21:05', 'normal', 'Fetched metadata for ubuntu-24.04.1-desktop-amd64.iso (5.79 GB, 1 file)'],
+  ['04:20:52', 'warning', 'Tracker udp://tracker.opentrackr.org:1337/announce timed out (Sintel (2010) 4K), retrying in 60 s'],
+  ['04:20:40', 'normal', 'Download finished: "Tears of Steel (2012) 4K" in 4 min 51 s'],
+  ['04:20:40', 'info', 'Started seeding "Tears of Steel (2012) 4K"'],
+  ['04:19:58', 'critical', 'Could not write to ~/Downloads/Torrents: permission denied (Fedora-Workstation-Live-x86_64-41-1.4.iso)'],
+  ['04:18:33', 'info', 'RSS: 2 new items in "Ubuntu releases"'],
+  ['04:18:33', 'info', 'RSS rule "Ubuntu 24.04 desktop" queued ubuntu-24.04.2-desktop-amd64.iso'],
+  ['04:15:10', 'normal', 'UPnP / NAT-PMP: port 6881 opened on router 192.168.1.1'],
+  ['04:15:09', 'normal', 'Listening on 0.0.0.0:6881 (TCP and uTP)'],
+  ['04:15:09', 'info', 'DHT started, 388 nodes from cache'],
+  ['04:15:08', 'warning', 'Alternative speed limits are on until 18:00 (schedule)'],
+  ['04:15:07', 'normal', 'Built-in engine (WebTorrent 2.5.1) started'],
+  ['04:15:07', 'info', 'Material qBittorrent v0.1.0 started'],
+  ['04:12:44', 'warning', 'Seed ratio 3.00 reached for debian-12.8.0-amd64-netinst.iso, pausing'],
+  ['04:10:02', 'critical', 'RSS: Fedora torrents returned HTTP 404 Not Found'],
+  ['04:05:51', 'normal', 'Web UI listening on http://192.168.1.50:8080'],
+  ['04:05:51', 'normal', 'FTP server listening on port 2121 (read-only)'],
+  ['04:05:50', 'info', 'NordVPN connected to ca1234.nordvpn.com (NordLynx)'],
+  ['04:02:13', 'warning', 'NordVPN disconnected, kill switch is blocking traffic'],
+  ['03:58:00', 'info', 'Watched folder: added 2 .torrent files from ~/Torrents/watch'],
+  ['03:55:31', 'normal', 'Recheck finished for Big Buck Bunny (2008) 1080p: 100% valid'],
+  ['03:51:20', 'info', 'Share limit: removed "archlinux-2026.10.01-x86_64.iso" after 7 days seeding'],
+  ['03:50:00', 'normal', 'Saved session state (14 transfers)']
+];
+var LIVE = [['warning', 'Peer 203.0.113.42 sent a bad piece for Sintel (2010) 4K, banned'], ['info', 'Download finished: "ubuntu-24.04.1-desktop-amd64.iso"'], ['normal', 'Announce to torrent.ubuntu.com OK, 148 peers'], ['info', 'Moved "Tears of Steel (2012) 4K" to category Open movies']];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: '', rx: false, off: {}, extra: [], paused: false, cleared: false };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentDidMount() {
+    this.iv = setInterval(() => {
+      if (this.state.paused || (this.props.stage ?? 'live') !== 'live') return;
+      const k = this.state.extra.length;
+      if (k >= 8) return;
+      const [lv, msg] = LIVE[k % LIVE.length];
+      const sec = 8 + k * 4;
+      this.setState({ extra: [['04:21:' + (sec < 10 ? '0' : '') + sec, lv, msg]].concat(this.state.extra) });
+    }, 4000);
+  }
+  componentWillUnmount() { clearInterval(this.iv); }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const stage = this.props.stage ?? 'live';
+    const n = Math.max(4, Math.min(24, this.props.items ?? 16));
+    const s = this.state;
+    const C = { normal: '#A3A7B7', info: accent, warning: '#FF8A3D', critical: '#FF5470' };
+    const L = { normal: 'Normal', info: 'Info', warning: 'Warning', critical: 'Critical' };
+    const src = stage === 'empty' || s.cleared ? s.extra : s.extra.concat(BASE.slice(0, n));
+    let re = null, err = '';
+    if (s.q) { try { re = s.rx ? new RegExp(s.q, 'gi') : new RegExp(s.q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); } catch (e) { err = 'Regex error: ' + e.message.replace(/^Invalid regular expression: /, ''); } }
+    const shown = src.filter(([t, lv, m]) => !s.off[lv] && (!re || (re.lastIndex = 0, re.test(m))));
+    const split = (m) => { if (!re) return [{ t: m, hit: false, plain: true }]; const out = []; let last = 0; re.lastIndex = 0; let x; while ((x = re.exec(m)) && x[0].length) { if (x.index > last) out.push({ t: m.slice(last, x.index), hit: false, plain: true }); out.push({ t: x[0], hit: true, plain: false }); last = x.index + x[0].length; } if (last < m.length) out.push({ t: m.slice(last), hit: false, plain: true }); return out; };
+    const firstExtra = s.extra.length ? s.extra[0] : null;
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      tabs: TABS.map(([label, href]) => ({ label, href, cls: label === 'Log' ? 'on' : '', cur: label === 'Log' ? 'page' : 'false' })),
+      q: s.q, onQ: (e) => this.setState({ q: e.target.value }),
+      rxCls: s.rx ? 'on' : '', rxPressed: s.rx ? 'true' : 'false', toggleRx: () => this.setState({ rx: !s.rx }),
+      searchCls: err ? 'bad' : '',
+      paused: s.paused, live: !s.paused, pausedPressed: s.paused ? 'true' : 'false',
+      pauseLabel: s.paused ? 'Resume live' : 'Live', togglePause: () => this.setState({ paused: !s.paused }),
+      clear: () => this.setState({ cleared: true, extra: [] }),
+      levels: ['normal', 'info', 'warning', 'critical'].map((lv) => ({ label: L[lv], color: C[lv], count: String(src.filter((r) => r[1] === lv).length), cls: s.off[lv] ? '' : 'on', pressed: s.off[lv] ? 'false' : 'true', toggle: () => this.setState({ off: { ...this.state.off, [lv]: !this.state.off[lv] } }) })),
+      note: err || (shown.length + ' of ' + src.length + ' messages'),
+      noteColor: err ? '#FF5470' : 'var(--muted)',
+      rows: shown.map((r) => ({ time: r[0], level: L[r[1]], color: C[r[1]], cls: (r[1] === 'critical' ? 'crit ' : '') + (r === firstExtra ? 'newest' : ''), parts: split(r[2]) })),
+      none: shown.length === 0,
+      noneTitle: src.length === 0 ? 'Nothing logged yet' : 'No messages match',
+      noneSub: src.length === 0 ? 'Messages appear here as the engine starts, adds and finishes transfers.' : 'Change the filter or turn levels back on.'
+    };
+  }
+}
+</script>
+</body>
+</html>

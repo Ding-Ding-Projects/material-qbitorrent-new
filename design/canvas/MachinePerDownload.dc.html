@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - one machine per download</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.stage{position:relative;height:520px;border-radius:28px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);overflow:hidden}
+.machine{position:absolute;left:50%;top:70px;width:340px;margin-left:-170px;height:250px;border-radius:36px;background:var(--high);box-shadow:0 30px 70px rgba(0,0,0,.4),inset 0 0 0 1px var(--outline);padding:22px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px}
+.layer{height:14px;border-radius:999px;background:var(--outline)}
+.folder{position:absolute;right:120px;top:150px;width:200px;height:140px}
+.magnet{position:absolute;left:130px;top:150px;width:150px;height:150px;border-radius:44px;background:var(--accent);display:grid;place-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:999px;background:var(--bg);font-size:13px;font-weight:600}
+.fly{position:absolute;left:50%;top:200px;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:var(--high);box-shadow:0 8px 24px rgba(0,0,0,.35);font:500 12px 'JetBrains Mono',monospace;opacity:0;white-space:nowrap}
+.prog{position:relative;height:14px;border-radius:999px;background:var(--bg);overflow:hidden}
+.prog span{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--accent);overflow:hidden}
+.prog span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-100%)}
+.node{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;min-width:0}
+.node button{width:56px;height:56px;border-radius:20px;background:var(--high);display:grid;place-items:center;font:700 18px 'Space Grotesk',sans-serif;color:var(--muted)}
+.node.done button{background:#2FD38F;color:#0E0F14}
+.node.cur button{background:var(--accent);color:var(--on)}
+.track{position:absolute;left:10%;right:10%;top:28px;height:4px;border-radius:999px;background:var(--outline)}
+.track span{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#2FD38F}
+.pill{min-height:52px;padding:0 26px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:8px}
+.pill:hover{filter:brightness(1.08)}
+.mote{position:absolute;left:50%;top:190px;width:12px;height:12px;border-radius:4px;opacity:0}
+@keyframes magnetIn{0%{transform:translate(-200px,-120px) rotate(-30deg) scale(.4);opacity:0}60%{transform:translate(10px,6px) rotate(6deg) scale(1.08);opacity:1}100%{transform:none}}
+@keyframes ripple{0%{opacity:.8;transform:scale(.8)}100%{opacity:0;transform:scale(2.4)}}
+@keyframes assemble{0%{opacity:0;transform:translateY(-60px) scaleX(.4)}70%{opacity:1;transform:translateY(4px) scaleX(1.04)}100%{transform:none}}
+@keyframes boot{0%{transform:scale(.5) rotate(-8deg);opacity:0}60%{transform:scale(1.06) rotate(2deg);opacity:1}100%{transform:none}}
+@keyframes flowx{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes shield{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes fly{0%{opacity:0;transform:translate(-60px,0) scale(.7)}12%{opacity:1}55%{transform:translate(260px,-70px) scale(1)}90%{opacity:1}100%{opacity:0;transform:translate(540px,10px) scale(.4)}}
+@keyframes gulp{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@keyframes dissolve{0%{opacity:1;transform:none;filter:blur(0)}100%{opacity:0;transform:scale(.6) rotate(6deg);filter:blur(12px)}}
+@keyframes motes{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-200px) scale(.2)}}
+@keyframes textIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes ok{0%{transform:scale(.3)}60%{transform:scale(1.2)}100%{transform:none}}
+.motion-on .scene{animation:textIn .45s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .s-added .magnet{animation:magnetIn .9s cubic-bezier(.34,1.3,.64,1) both}
+.motion-on .s-added .rip{animation:ripple 1.2s .8s ease-out 2 both}
+.motion-on .s-starting .layer{animation:assemble .55s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--i) * 180ms + .2s)}
+.motion-on .s-starting .machine{animation:boot .7s cubic-bezier(.34,1.56,.64,1) both}
+.motion-on .s-downloading .prog span::after{animation:flowx 1.1s linear infinite}
+.motion-on .s-downloading .vpn{animation:shield 2.4s ease-in-out infinite}
+.motion-on .s-copied .fly{animation:fly 2.2s cubic-bezier(.45,0,.3,1) 3 both;animation-delay:calc(var(--d) * 1s)}
+.motion-on .s-copied .folder{animation:gulp .55s ease-in-out 6}
+.motion-on .s-deleted .machine{animation:dissolve 1.1s .3s cubic-bezier(.4,0,.6,1) both}
+.motion-on .s-deleted .mote{animation:motes 1.3s .4s cubic-bezier(.1,.7,.3,1) both}
+.motion-on .s-deleted .okmark{animation:ok .6s 1.2s cubic-bezier(.34,1.56,.64,1) both}
+.motion-on .track span{transition:width .6s cubic-bezier(.34,1.3,.64,1)}
+.motion-on .node button{transition:background .3s,color .3s,transform .25s cubic-bezier(.34,1.56,.64,1)}
+.motion-on button:active{transform:scale(.95)}
+.s-deleted .machine{opacity:0}
+.motion-on .s-deleted .machine{opacity:1}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}.motion-on .s-deleted .machine{opacity:0}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; width: 1440px; height: 900px; overflow: hidden; box-sizing: border-box; padding: 40px 56px; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; align-items: flex-end; gap: 20px">
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; color: var(--muted)">One machine per download · Multipass · Ubuntu 24.04 · deleted after</span><span class="hd" style="font-size: 44px; font-weight: 700; letter-spacing: -0.02em">Sintel (2010) 4K, start to finish</span></div>
+    <button class="pill" onClick="{{play}}" disabled="{{playing}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5z"></path></svg>{{playLabel}}</button>
+  </div>
+
+  <sc-for list="{{scenes}}" as="sc" hint-placeholder-count="1">
+  <div class="stage {{sc.cls}}" role="region" aria-label="Current step">
+    <sc-if value="{{sc.isAdded}}" hint-placeholder-val="{{ true }}">
+      <div class="magnet"><span class="rip" aria-hidden="true" style="position: absolute; inset: 0; border-radius: 44px; box-shadow: inset 0 0 0 3px var(--accent); opacity: 0"></span><svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="{{onAccent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v8a6 6 0 0 0 12 0V3"></path><path d="M6 7h4M14 7h4"></path></svg></div>
+      <div class="scene" style="position: absolute; left: 340px; top: 150px; display: flex; flex-direction: column; gap: 12px; max-width: 720px">
+        <span class="hd" style="font-size: 40px; font-weight: 700">Magnet added</span>
+        <span style="font-size: 17px; line-height: 1.5; color: var(--muted)">Clicked in the browser at 04:21:07. Download machines are on, so this torrent gets a brand new machine of its own instead of running on your computer.</span>
+        <span style="display: flex; gap: 8px; flex-wrap: wrap"><span class="chip mono">08ada5a7…095a10</span><span class="chip">4 trackers</span><span class="chip">Open movies</span></span>
+      </div>
+    </sc-if>
+    <sc-if value="{{sc.isStarting}}" hint-placeholder-val="{{ false }}">
+      <div class="machine"><div style="display: flex; align-items: center; gap: 12px"><span style="width: 48px; height: 48px; border-radius: 16px; background: #FF8A3D; display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM7 9l2 2-2 2M12 13h4"></path></svg></span><span class="mono" style="font-size: 15px">dl-sintel-4k</span></div><div class="layer" style="--i: 0; width: 90%"></div><div class="layer" style="--i: 1; width: 70%"></div><div class="layer" style="--i: 2; width: 82%"></div><div class="layer" style="--i: 3; width: 58%"></div></div>
+      <div class="scene mono" role="log" style="position: absolute; left: 0; right: 0; bottom: 36px; text-align: center; font-size: 14px; line-height: 1.8; color: var(--muted)">multipass launch 24.04 --name dl-sintel-4k --cpus 2 --memory 4G --disk 40G<br>installing qbittorrent-nox 5.0.2 · nordvpn login --token · killswitch on · connect Canada</div>
+    </sc-if>
+    <sc-if value="{{sc.isDownloading}}" hint-placeholder-val="{{ false }}">
+      <div class="machine" style="gap: 16px"><div style="display: flex; align-items: center; gap: 12px"><span style="width: 48px; height: 48px; border-radius: 16px; background: #FF8A3D; display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM7 9l2 2-2 2M12 13h4"></path></svg></span><span class="mono" style="font-size: 15px; flex: 1">dl-sintel-4k</span><span class="vpn" style="width: 40px; height: 40px; border-radius: 14px; background: #2FD38F; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="NordVPN connected"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path></svg></span></div><div class="hd" style="font-size: 52px; font-weight: 700; line-height: 1">{{pct}}</div><div class="prog" aria-hidden="true"><span style="width: {{pct}}"></span></div><div class="mono" style="font-size: 13px; color: var(--muted)">↓ 21.6 MB/s · 37 peers · through ca1234.nordvpn.com</div></div>
+      <div class="scene" style="position: absolute; left: 0; right: 0; bottom: 40px; text-align: center; font-size: 16px; color: var(--muted)">Downloading inside the machine. Nothing touches your computer's disk yet.</div>
+    </sc-if>
+    <sc-if value="{{sc.isCopied}}" hint-placeholder-val="{{ false }}">
+      <div class="machine" style="left: 160px; margin-left: 0; width: 300px; top: 110px"><div style="display: flex; align-items: center; gap: 12px"><span style="width: 48px; height: 48px; border-radius: 16px; background: #FF8A3D; display: grid; place-items: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM7 9l2 2-2 2M12 13h4"></path></svg></span><span class="mono" style="font-size: 15px">dl-sintel-4k</span></div><div class="hd" style="font-size: 40px; font-weight: 700">100%</div><span class="chip">Seeded to ratio 1.0</span></div>
+      <sc-for list="{{sc.files}}" as="f" hint-placeholder-count="4"><span class="fly" style="--d: {{f.d}}; margin-left: -160px" aria-hidden="true">{{f.name}}</span></sc-for>
+      <div class="folder"><svg width="200" height="140" viewBox="0 0 180 120" aria-hidden="true"><path d="M8 30a12 12 0 0 1 12-12h46l14 14h80a12 12 0 0 1 12 12v56a12 12 0 0 1-12 12H20A12 12 0 0 1 8 100z" fill="#2FD38F"></path><path d="M8 50h164v50a12 12 0 0 1-12 12H20A12 12 0 0 1 8 100z" fill="#29B97C"></path></svg></div>
+      <div class="scene" role="status" style="position: absolute; left: 0; right: 0; bottom: 40px; text-align: center; font-size: 16px">4 files, 4.87 GB copied to <span class="mono">~/Downloads/Torrents/Open movies</span></div>
+    </sc-if>
+    <sc-if value="{{sc.isDeleted}}" hint-placeholder-val="{{ false }}">
+      <div class="machine"><div style="display: flex; align-items: center; gap: 12px"><span style="width: 48px; height: 48px; border-radius: 16px; background: #FF8A3D"></span><span class="mono" style="font-size: 15px">dl-sintel-4k</span></div><div class="layer" style="width: 80%"></div><div class="layer" style="width: 60%"></div></div>
+      <sc-for list="{{motes}}" as="m" hint-placeholder-count="16"><span class="mote" aria-hidden="true" style="--a: {{m.a}}; background: {{m.c}}"></span></sc-for>
+      <div class="scene" role="status" style="position: absolute; left: 0; right: 0; top: 150px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+        <span class="okmark" style="width: 88px; height: 88px; border-radius: 30px; background: #2FD38F; display: grid; place-items: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></span>
+        <span class="hd" style="font-size: 40px; font-weight: 700">Machine deleted</span>
+        <span style="font-size: 17px; color: var(--muted)">dl-sintel-4k and its 40 GB disk are gone. Your 4 files stay in Open movies.</span>
+      </div>
+    </sc-if>
+  </div>
+  </sc-for>
+
+  <div style="position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+    <div class="track" aria-hidden="true"><span style="width: {{trackPct}}"></span></div>
+    <sc-for list="{{nodes}}" as="n" hint-placeholder-count="5">
+      <div class="node {{n.cls}}" style="position: relative">
+        <button aria-label="Show step {{n.num}}: {{n.label}}" aria-current="{{n.current}}" onClick="{{n.go}}"><sc-if value="{{n.done}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></sc-if><sc-if value="{{n.notDone}}" hint-placeholder-val="{{ true }}">{{n.num}}</sc-if></button>
+        <span style="font-size: 15px; font-weight: 600">{{n.label}}</span>
+        <span class="mono" style="font-size: 12px; color: var(--muted)">{{n.time}}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"downloading","options":["added","machine-starting","downloading","copied","deleted"]},"$preview":{"width":1440,"height":900}}'>
+var ORDER = ['added', 'machine-starting', 'downloading', 'copied', 'deleted'];
+var LABELS = ['Magnet added', 'Machine starts', 'Downloads inside', 'Files copied out', 'Machine deleted'];
+var TIMES = ['04:21:07', '+1 min 39 s', '+4 min 12 s', '+12 s', '+3 s'];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { i: null, playing: false };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentWillUnmount() { clearInterval(this.iv); }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const s = this.state;
+    const i = s.i ?? Math.max(0, ORDER.indexOf(this.props.stage ?? 'downloading'));
+    const id = ORDER[i];
+    const cols = [accent, '#FF8A3D', '#2FD38F', '#ECEDF3'];
+    const motes = []; for (let k = 0; k < 16; k++) motes.push({ a: (k * 22.5) + 'deg', c: cols[k % 4] });
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      scenes: [{ cls: 's-' + (id === 'machine-starting' ? 'starting' : id), isAdded: id === 'added', isStarting: id === 'machine-starting', isDownloading: id === 'downloading', isCopied: id === 'copied', isDeleted: id === 'deleted',
+        files: [['sintel_2160p.mkv', 0], ['subtitles/en.srt', 0.5], ['subtitles/fr.srt', 1], ['poster.jpg', 1.5]].map(([name, d]) => ({ name, d: String(d) })) }],
+      pct: id === 'downloading' ? '71%' : '100%',
+      motes,
+      trackPct: (i / 4 * 100) + '%',
+      nodes: LABELS.map((label, k) => ({ label, num: String(k + 1), time: k <= i ? TIMES[k] : '', done: k < i, notDone: k >= i, cls: k < i ? 'done' : (k === i ? 'cur' : ''), current: k === i ? 'step' : 'false', go: () => { clearInterval(this.iv); this.setState({ i: k, playing: false }); } })),
+      playing: s.playing,
+      playLabel: s.playing ? 'Playing…' : 'Play the journey',
+      play: () => { clearInterval(this.iv); this.setState({ i: 0, playing: true }); this.iv = setInterval(() => { const n = (this.state.i ?? 0) + 1; if (n > 4) { clearInterval(this.iv); this.setState({ playing: false }); return; } this.setState({ i: n }); }, 2600); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - search</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.tabx:hover{background:var(--outline);color:var(--text)}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px;border-radius:28px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline)}
+.q{flex:1 1 320px;display:flex;align-items:center;gap:10px;height:56px;padding:0 18px;border-radius:999px;background:var(--bg)}
+.q input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;font-size:17px;outline:none}
+.q:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+.sel{height:56px;border-radius:999px;background:var(--bg);border:0;color:var(--text);padding:0 18px;font:inherit;font-size:15px}
+.input{height:48px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 13px 'JetBrains Mono',monospace;box-sizing:border-box;width:100%}
+.pill{min-height:56px;padding:0 28px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.pill.stop{background:#FF5470;color:#0E0F14}
+.pill:disabled{background:var(--high);color:var(--muted);cursor:not-allowed;filter:none}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.small.done{background:color-mix(in srgb,var(--ok) 22%,var(--surface))}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 96px 72px 72px 140px 130px;gap:12px;align-items:center}
+.head{padding:0 14px;font-size:12px;color:var(--muted)}
+.head button{font-size:12px;color:var(--muted);min-height:44px;display:inline-flex;align-items:center;gap:4px;padding:0}
+.head button.on{color:var(--text);font-weight:700}
+.res{padding:10px 14px;border-radius:16px;background:var(--bg)}
+.res:hover{background:var(--high)}
+.prog{position:relative;height:6px;border-radius:999px;background:var(--high);overflow:hidden}
+.prog span{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--accent)}
+.prog span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-100%)}
+.plug{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:var(--bg)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.empty{padding:56px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+@keyframes cascade{0%{opacity:0;transform:translateY(-18px) scale(.98)}70%{opacity:1;transform:translateY(3px)}100%{transform:none}}
+@keyframes flow{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.motion-on .res{animation:cascade .45s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 110ms)}
+.motion-on .prog span::after{animation:flow 1.2s linear infinite}
+.motion-on .card,.motion-on .empty{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .live{animation:pulse 1.2s ease-in-out infinite}
+.motion-on button,.motion-on a{transition:background .2s,box-shadow .2s,color .2s,opacity .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active:not(:disabled){transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="Reopen closed tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+
+  <div style="max-width: 1400px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 24px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+    <main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <form class="bar" role="search" onSubmit="{{submit}}">
+        <label class="q"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input aria-label="Search torrents" value="{{q}}" onChange="{{onQ}}" disabled="{{blocked}}"></label>
+        <select class="sel" aria-label="Category" disabled="{{blocked}}"><option>All categories</option><option>Software</option><option>Movies</option><option>Books</option></select>
+        <sc-if value="{{isSearching}}" hint-placeholder-val="{{ false }}"><button type="button" class="pill stop" onClick="{{stop}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>Stop</button></sc-if>
+        <sc-if value="{{notSearching}}" hint-placeholder-val="{{ true }}"><button type="submit" class="pill" disabled="{{blocked}}">Search</button></sc-if>
+      </form>
+
+      <sc-if value="{{isSearching}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="display: flex; flex-direction: column; gap: 8px; padding: 0 6px"><div style="display: flex; font-size: 14px; color: var(--muted)"><span style="flex: 1"><span class="live">Searching</span> 3 of 4 plugins · {{resultCount}} results so far</span><span class="mono">linuxtracker done · archive.org running</span></div><div class="prog"><span style="width: 68%"></span></div></div>
+      </sc-if>
+
+      <sc-if value="{{needsQbt}}" hint-placeholder-val="{{ false }}">
+        <div class="card empty">
+          <div style="width: 96px; height: 96px; border-radius: 32px; background: var(--high); display: grid; place-items: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#FF8A3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01M7 16.5h.01"></path></svg></div>
+          <div class="hd" style="font-size: 28px; font-weight: 700">Search needs a qBittorrent server</div>
+          <div style="font-size: 16px; line-height: 1.5; color: var(--muted); max-width: 560px">Search runs qBittorrent's search plugins, which the built-in engine does not have. Connect to a qbittorrent-nox server and its plugins appear here.</div>
+          <a class="pill" href="Settings.dc.html">Open Engine settings</a>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{noPlugins}}" hint-placeholder-val="{{ false }}">
+        <div class="card empty">
+          <div style="width: 96px; height: 96px; border-radius: 32px; background: var(--high); display: grid; place-items: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v4M15 3v4M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"></path></svg></div>
+          <div class="hd" style="font-size: 28px; font-weight: 700">No search plugins installed</div>
+          <div style="font-size: 16px; line-height: 1.5; color: var(--muted); max-width: 560px">qBittorrent is connected but has no plugins. Install one from a link or a .py file in the panel on the right.</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showResults}}" hint-placeholder-val="{{ true }}">
+        <div class="card" style="padding: 12px">
+          <div class="grid head">
+            <sc-for list="{{cols}}" as="c" hint-placeholder-count="5"><button class="{{c.cls}}" onClick="{{c.sort}}" aria-label="Sort by {{c.label}}" style="justify-content: {{c.align}}">{{c.label}}{{c.arrow}}</button></sc-for>
+            <span></span>
+          </div>
+          <div role="list" aria-label="Search results" style="display: flex; flex-direction: column; gap: 6px">
+            <sc-for list="{{results}}" as="r" hint-placeholder-count="8">
+              <div class="grid res" role="listitem" style="--i: {{$index}}">
+                <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.name}}</span><span style="font-size: 12px; color: var(--muted)">{{r.cat}}</span></span>
+                <span class="mono" style="font-size: 13px; text-align: right">{{r.size}}</span>
+                <span class="mono" style="font-size: 13px; text-align: right; color: #2FD38F">{{r.seeds}}</span>
+                <span class="mono" style="font-size: 13px; text-align: right">{{r.peers}}</span>
+                <span style="font-size: 13px; color: var(--muted)">{{r.site}}</span>
+                <button class="small {{r.btnCls}}" onClick="{{r.dl}}" aria-label="{{r.aria}}">{{r.btn}}</button>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+    </main>
+
+    <aside class="card" aria-labelledby="pl-h" style="flex: 1 1 320px">
+      <div id="pl-h" class="hd" style="font-size: 20px; font-weight: 700">Search plugins</div>
+      <sc-for list="{{plugins}}" as="p" hint-placeholder-count="4">
+        <label class="plug"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">{{p.name}}</span><span class="mono" style="font-size: 12px; color: var(--muted)">{{p.ver}} · {{p.url}}</span></span><span class="sw"><input type="checkbox" role="switch" aria-label="Use {{p.name}}" checked="{{p.on}}" onChange="{{p.toggle}}"><span class="track"><span class="knob"></span></span></span></label>
+      </sc-for>
+      <sc-if value="{{pluginsEmpty}}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: var(--muted); padding: 8px 4px">None yet.</div></sc-if>
+      <label for="pl-url" style="font-size: 13px; font-weight: 600; margin-top: 6px">Install a plugin from a link or .py file</label>
+      <div style="display: flex; gap: 8px"><input id="pl-url" class="input" placeholder="https://…/plugin.py" value="{{plUrl}}" onChange="{{onPlUrl}}" disabled="{{needsQbt}}"><button class="small" onClick="{{install}}" disabled="{{needsQbt}}">Install</button></div>
+      <div role="status" style="font-size: 13px; color: var(--muted); min-height: 18px">{{installMsg}}</div>
+      <div style="font-size: 13px; color: var(--muted); line-height: 1.5">Plugins are small Python files run by qBittorrent. Only install ones you trust.</div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"results","options":["results","searching","needs-qbittorrent-engine","no-plugins"]},"items":{"editor":"int","default":8,"min":1,"max":10},"$preview":{"width":1440,"height":1100}}'>
+var TABS = [['Transfers', 'Transfers.dc.html'], ['Machines', 'Machines.dc.html'], ['Activity', 'Toasts.dc.html'], ['RSS', 'Rss.dc.html'], ['Search', 'Search.dc.html'], ['Log', 'Log.dc.html'], ['Help', 'Help.dc.html'], ['Settings', 'Settings.dc.html']];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: 'ubuntu 24.04', run: null, sort: 'seeds', got: {}, off: {}, plUrl: '', installed: [] };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const stage = this.state.run ?? (this.props.stage ?? 'results');
+    const n = Math.max(1, Math.min(10, this.props.items ?? 8));
+    const s = this.state;
+    const needsQbt = stage === 'needs-qbittorrent-engine';
+    const noPl = stage === 'no-plugins' && s.installed.length === 0;
+    const plugins = noPl || needsQbt ? s.installed : [{ id: 'lt', name: 'Linux Tracker', ver: 'v1.12', url: 'linuxtracker.org' }, { id: 'ia', name: 'Internet Archive', ver: 'v2.3', url: 'archive.org' }, { id: 'at', name: 'Academic Torrents', ver: 'v1.4', url: 'academictorrents.com' }, { id: 'ps', name: 'Public domain films', ver: 'v0.9', url: 'publicdomaintorrents.info' }].concat(s.installed);
+    const raw = [
+      ['ubuntu-24.04.1-desktop-amd64.iso', 'Software', 5.79, 4120, 312, 'Linux Tracker'],
+      ['ubuntu-24.04.1-live-server-amd64.iso', 'Software', 2.64, 1890, 141, 'Linux Tracker'],
+      ['ubuntu-24.04.1-desktop-arm64.iso', 'Software', 5.92, 402, 37, 'Internet Archive'],
+      ['kubuntu-24.04.1-desktop-amd64.iso', 'Software', 4.28, 611, 52, 'Linux Tracker'],
+      ['xubuntu-24.04.1-desktop-amd64.iso', 'Software', 3.97, 388, 29, 'Academic Torrents'],
+      ['ubuntu-mate-24.04.1-desktop-amd64.iso', 'Software', 4.11, 207, 18, 'Linux Tracker'],
+      ['Ubuntu 24.04 Server Guide (PDF)', 'Books', 0.012, 96, 4, 'Internet Archive'],
+      ['ubuntu-budgie-24.04.1-desktop-amd64.iso', 'Software', 3.85, 143, 11, 'Linux Tracker'],
+      ['lubuntu-24.04.1-desktop-amd64.iso', 'Software', 3.12, 129, 9, 'Academic Torrents'],
+      ['ubuntu-studio-24.04.1-dvd-amd64.iso', 'Software', 6.44, 88, 7, 'Internet Archive']
+    ].map(([name, cat, gb, seeds, peers, site]) => ({ name, cat, gb, seeds, peers, site }));
+    const enabledSites = plugins.filter((p) => !s.off[p.id]).map((p) => p.name);
+    let list = raw.filter((r) => enabledSites.includes(r.site));
+    const key = { name: 'name', size: 'gb', seeds: 'seeds', peers: 'peers', site: 'site' }[s.sort];
+    list.sort((a, b) => (typeof a[key] === 'string' ? a[key].localeCompare(b[key]) : b[key] - a[key]));
+    list = list.slice(0, stage === 'searching' ? Math.min(5, n) : n);
+    const fmt = (gb) => (gb < 1 ? Math.round(gb * 1024) + ' MB' : gb.toFixed(2) + ' GB');
+    const colDefs = [['name', 'Name', 'flex-start'], ['size', 'Size', 'flex-end'], ['seeds', 'Seeds', 'flex-end'], ['peers', 'Peers', 'flex-end'], ['site', 'Site', 'flex-start']];
+    const go = () => { this.setState({ run: 'searching' }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ run: 'results' }), 2400); };
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      tabs: TABS.map(([label, href]) => ({ label, href, cls: label === 'Search' ? 'on' : '', cur: label === 'Search' ? 'page' : 'false' })),
+      q: s.q, onQ: (e) => this.setState({ q: e.target.value }),
+      blocked: needsQbt || noPl,
+      submit: (e) => { e.preventDefault(); go(); },
+      stop: () => { clearTimeout(this.t); this.setState({ run: 'results' }); },
+      isSearching: stage === 'searching', notSearching: stage !== 'searching',
+      resultCount: String(list.length),
+      needsQbt, noPlugins: noPl,
+      showResults: !needsQbt && !noPl,
+      cols: colDefs.map(([id, label, align]) => ({ label, align, cls: s.sort === id ? 'on' : '', arrow: s.sort === id ? (id === 'name' || id === 'site' ? ' ↑' : ' ↓') : '', sort: () => this.setState({ sort: id }) })),
+      results: list.map((r) => ({ ...r, size: fmt(r.gb), seeds: String(r.seeds), peers: String(r.peers), btn: s.got[r.name] ? 'Added' : 'Download', btnCls: s.got[r.name] ? 'done' : '', aria: (s.got[r.name] ? 'Added ' : 'Download ') + r.name, dl: () => this.setState({ got: { ...this.state.got, [r.name]: true } }) })),
+      plugins: plugins.map((p) => ({ ...p, on: !s.off[p.id], toggle: (e) => this.setState({ off: { ...this.state.off, [p.id]: !e.target.checked } }) })),
+      pluginsEmpty: plugins.length === 0,
+      plUrl: s.plUrl, onPlUrl: (e) => this.setState({ plUrl: e.target.value }),
+      install: () => { const u = s.plUrl.trim(); if (!/^https?:\/\/\S+\.py$/i.test(u) && !/\.py$/i.test(u)) { this.setState({ installMsg: 'A plugin is a .py file. The link must end in .py.' }); return; } const name = u.split('/').pop().replace(/\.py$/i, ''); this.setState({ installed: s.installed.concat([{ id: 'u' + s.installed.length, name, ver: 'v1.0', url: u.replace(/^https?:\/\//, '').split('/')[0] }]), plUrl: '', installMsg: 'Installed ' + name + '.' }); },
+      installMsg: s.installMsg || ''
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -791,7 +791,7 @@ function renderAll(animate) {
   if ($('#view-activity').classList.contains('active')) renderActivity();
 }
 
-// ---------- personal wording (@uh language file) ----------
+// ---------- personal wording file ----------
 let vocab = {};
 try { vocab = JSON.parse(localStorage.getItem('mqb.vocab') || '{}'); } catch { vocab = {}; }
 let vocabPairs = [];

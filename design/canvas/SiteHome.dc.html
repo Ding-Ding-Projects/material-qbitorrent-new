@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - download inside a throwaway machine</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px;box-sizing:border-box}
+.navlink{min-height:44px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;font-size:15px;font-weight:500;color:var(--muted)}
+.navlink:hover{background:var(--high);color:var(--text)}
+.pill{min-height:56px;padding:0 28px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:10px}
+.pill:hover{filter:brightness(1.08)}
+.tonal{min-height:56px;padding:0 24px;border-radius:999px;background:var(--high);font-weight:600;font-size:16px;display:inline-flex;align-items:center;gap:8px}
+.tonal:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.feat{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:10px}
+.feat.big{grid-column:span 2;background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
+.ficon{width:48px;height:48px;border-radius:16px;display:grid;place-items:center}
+.dl{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:22px;display:flex;flex-direction:column;gap:10px}
+.code{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--bg);font:500 12px 'JetBrains Mono',monospace;overflow-wrap:anywhere}
+.small{min-height:44px;padding:0 14px;border-radius:999px;background:var(--high);font-weight:600;font-size:13px;flex:none}
+.tile{position:absolute;border-radius:26px;box-shadow:0 22px 50px rgba(0,0,0,.4);display:grid;place-items:center}
+.drip{position:absolute;width:52px;height:32px;border-radius:10px;background:var(--high);box-shadow:inset 0 0 0 1px var(--outline);opacity:0}
+@keyframes float{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-16px) rotate(var(--r))}}
+@keyframes tileIn{from{opacity:0;transform:translateY(40px) scale(.7) rotate(var(--r))}to{opacity:1;transform:rotate(var(--r))}}
+@keyframes drip{0%{opacity:0;transform:translate(0,0) scale(.8)}15%{opacity:1}80%{opacity:1;transform:translate(var(--dx),200px) scale(.9)}100%{opacity:0;transform:translate(var(--dx),220px) scale(.4)}}
+@keyframes word{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.motion-on .tile{animation:tileIn .8s cubic-bezier(.34,1.56,.64,1) both,float 6s ease-in-out infinite;animation-delay:var(--d),calc(var(--d) + .8s)}
+.motion-on .drip{animation:drip 2.8s cubic-bezier(.5,0,.3,1) infinite;animation-delay:var(--d)}
+.motion-on .h1 span{display:inline-block;animation:word .6s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(var(--i) * 70ms)}
+.motion-on .lead,.motion-on .ctas{animation:rise .6s .5s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .feat,.motion-on .dl{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 50ms)}
+.motion-on a,.motion-on button{transition:background .2s,box-shadow .2s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on a:active,.motion-on button:active{transform:scale(.97)}
+.motion-on .feat{transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
+.motion-on .feat:hover{transform:translateY(-4px)}
+@media (max-width: 720px){.feat.big{grid-column:auto}.h1{font-size:44px!important}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh">
+  <header style="border-bottom: 1px solid var(--outline)">
+    <div class="wrap" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 72px">
+      <a href="#" style="display: flex; align-items: center; gap: 10px; margin-right: 12px"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="hd" style="font-size: 20px; font-weight: 700">Material qBittorrent</span></a>
+      <nav aria-label="Site" style="display: flex; flex-wrap: wrap; gap: 2px; flex: 1"><a class="navlink" href="SiteFeature.dc.html">Download machines</a><a class="navlink" href="#features">Features</a><a class="navlink" href="#download">Download</a><a class="navlink" href="#">Docs</a><a class="navlink" href="#">GitHub</a></nav>
+      <a class="pill" href="#download" style="min-height: 48px; font-size: 19px">Download</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="wrap" aria-labelledby="hero-h" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: 40px; align-items: center; padding-top: 72px; padding-bottom: 72px">
+      <div style="display: flex; flex-direction: column; gap: 22px">
+        <span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--high); font-size: 13px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 999px; background: #2FD38F"></span>New in v0.1.0 · Download machines</span>
+        <h1 id="hero-h" class="h1 hd" style="margin: 0; font-size: 72px; font-weight: 700; letter-spacing: -0.04em; line-height: 1">
+          <sc-for list="{{words}}" as="w" hint-placeholder-count="8"><span style="--i: {{$index}}">{{w.t}}</span> </sc-for>
+        </h1>
+        <p class="lead" style="margin: 0; font-size: 19px; line-height: 1.55; color: var(--muted); max-width: 560px">Material qBittorrent runs each torrent inside its own Ubuntu or Windows machine, optionally behind NordVPN. When it finishes, only the files come out. The machine is deleted.</p>
+        <div class="ctas" style="display: flex; flex-wrap: wrap; gap: 12px"><a class="pill" href="#download"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"></path></svg>Download for Windows</a><a class="tonal" href="SiteFeature.dc.html">See how it works</a></div>
+        <span style="font-size: 14px; color: var(--muted)">Free and open source · Windows, Linux, Docker · no account</span>
+      </div>
+      <div aria-hidden="true" style="position: relative; height: 440px; border-radius: 36px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--outline); overflow: hidden">
+        <div class="tile" style="--d: .1s; --r: -7deg; left: 10%; top: 60px; width: 120px; height: 92px; background: #FF8A3D"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M7 9l2 2-2 2M12 13h4"></path></svg></div>
+        <div class="tile" style="--d: .25s; --r: 5deg; left: 40%; top: 30px; width: 140px; height: 104px; background: {{accent}}"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="{{onAccent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M12 7v6m-3-3 3 3 3-3"></path></svg></div>
+        <div class="tile" style="--d: .4s; --r: -3deg; left: 72%; top: 80px; width: 110px; height: 86px; background: #3D7BFF"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="8" height="7" rx="1.5"></rect><rect x="13" y="4" width="8" height="7" rx="1.5"></rect><rect x="3" y="13" width="8" height="7" rx="1.5"></rect><rect x="13" y="13" width="8" height="7" rx="1.5"></rect></svg></div>
+        <div class="drip" style="--d: .3s; --dx: 70px; left: 16%; top: 160px"></div>
+        <div class="drip" style="--d: 1.2s; --dx: 0px; left: 47%; top: 140px"></div>
+        <div class="drip" style="--d: 2s; --dx: -90px; left: 76%; top: 170px"></div>
+        <svg style="position: absolute; left: 50%; bottom: 36px; margin-left: -110px" width="220" height="146" viewBox="0 0 180 120"><path d="M8 30a12 12 0 0 1 12-12h46l14 14h80a12 12 0 0 1 12 12v56a12 12 0 0 1-12 12H20A12 12 0 0 1 8 100z" fill="#2FD38F"></path><path d="M8 50h164v50a12 12 0 0 1-12 12H20A12 12 0 0 1 8 100z" fill="#29B97C"></path></svg>
+      </div>
+    </section>
+
+    <section id="features" class="wrap" aria-labelledby="feat-h" style="padding-bottom: 72px; display: flex; flex-direction: column; gap: 24px">
+      <h2 id="feat-h" class="hd" style="margin: 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em">Everything qBittorrent does, rebuilt</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px">
+        <sc-for list="{{features}}" as="f" hint-placeholder-count="8">
+          <article class="feat {{f.cls}}" style="--i: {{$index}}">
+            <span class="ficon" style="background: {{f.tint}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{f.icon}}"></path></svg></span>
+            <h3 class="hd" style="margin: 0; font-size: 22px; font-weight: 700">{{f.title}}</h3>
+            <p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted)">{{f.text}}</p>
+            <sc-if value="{{f.hasLink}}" hint-placeholder-val="{{ false }}"><a href="SiteFeature.dc.html" style="font-weight: 600; font-size: 15px; text-decoration: underline; text-underline-offset: 4px">Read how download machines work</a></sc-if>
+          </article>
+        </sc-for>
+      </div>
+    </section>
+
+    <section id="download" class="wrap" aria-labelledby="dl-h" style="padding-bottom: 72px; display: flex; flex-direction: column; gap: 24px">
+      <div style="display: flex; flex-direction: column; gap: 6px"><h2 id="dl-h" class="hd" style="margin: 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em">Download v0.1.0</h2><p style="margin: 0; font-size: 16px; color: var(--muted)">Pick the one that fits. Installers are not code-signed, so Windows may show a SmartScreen prompt the first time.</p></div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px">
+        <sc-for list="{{downloads}}" as="d" hint-placeholder-count="5">
+          <article class="dl" style="--i: {{$index}}">
+            <div style="display: flex; align-items: center; gap: 12px"><span class="ficon" style="background: {{d.tint}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{d.icon}}"></path></svg></span><span style="display: flex; flex-direction: column; gap: 2px"><h3 class="hd" style="margin: 0; font-size: 20px; font-weight: 700">{{d.title}}</h3><span style="font-size: 13px; color: var(--muted)">{{d.sub}}</span></span></div>
+            <div class="code"><span style="flex: 1">{{d.file}}</span><button class="small" onClick="{{d.act}}" aria-label="{{d.aria}}">{{d.btn}}</button></div>
+          </article>
+        </sc-for>
+      </div>
+    </section>
+
+    <section class="wrap" aria-labelledby="acct-h" style="padding-bottom: 80px">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 28px 32px; border-radius: 28px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--outline)">
+        <span class="ficon" style="width: 64px; height: 64px; border-radius: 22px; background: #2FD38F"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"></path><path d="m9 12 2 2 4-4"></path></svg></span>
+        <div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 4px"><h2 id="acct-h" class="hd" style="margin: 0; font-size: 26px; font-weight: 700">No account needed</h2><p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted)">The desktop app never asks you to sign up. The optional web server only asks you to create its owner account, on your own machine.</p></div>
+      </div>
+    </section>
+  </main>
+  <footer style="border-top: 1px solid var(--outline)"><div class="wrap" style="display: flex; flex-wrap: wrap; gap: 12px 24px; padding-top: 24px; padding-bottom: 32px; font-size: 14px; color: var(--muted)"><span>Material qBittorrent is an independent open-source project, not affiliated with the qBittorrent team.</span><span style="flex: 1"></span><a href="#">Changelog</a><a href="#">Privacy</a><a href="#">GitHub</a></div></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":2600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { copied: null };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const s = this.state;
+    const features = [
+      { title: 'Download machines', text: 'Each torrent in its own throwaway Ubuntu or Windows machine made with Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. Only finished files are copied out.', tint: '#2FD38F', icon: 'M3 4h18v12H3zM8 20h8M12 16v4', cls: 'big', hasLink: true },
+      { title: 'Magnet links that just work', text: 'Click a magnet link in your browser and the add sheet opens, already filled in.', tint: accent, icon: 'M6 3v8a6 6 0 0 0 12 0V3M6 7h4M14 7h4' },
+      { title: 'RSS and search', text: 'Feeds with regex auto-download rules, and search through qBittorrent plugins.', tint: '#FF8A3D', icon: 'M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14M6 18h.01' },
+      { title: 'Automation', text: 'Share limits, queue, a speed schedule and a watched folder.', tint: '#3D7BFF', icon: 'M12 20a8 8 0 1 1 8-8M12 12l4-3' },
+      { title: 'Self-hosted web app', text: 'Run it in Docker and use it from any browser at home, with FTP to pick up finished files.', tint: '#00B3A4', icon: 'M3 5h18v11H3zM8 20h8M12 16v4' },
+      { title: 'NordVPN kill switch', text: 'Torrent traffic stays in the tunnel. If it drops, traffic is blocked and every torrent pauses.', tint: '#FF5470', icon: 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z' },
+      { title: 'Appliance image', text: 'Boot a ready-made machine from USB or a VM disk and open the web app.', tint: '#A3A7B7', icon: 'M7 3h10v6l2 2v10H5V11l2-2z' },
+      { title: 'One-click deployer', text: 'Put the web app on this PC, a home server over SSH, or build the appliance image.', tint: '#FF8A3D', icon: 'M5 12h14M13 6l6 6-6 6' }
+    ].map((f) => ({ cls: '', hasLink: false, ...f }));
+    const dls = [
+      { id: 'win', title: 'Windows installer', sub: 'Windows 10 and 11 · updates itself', file: 'Material-qBittorrent-Setup-0.1.0.exe', tint: accent, icon: 'M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z', btn: 'Download' },
+      { id: 'port', title: 'Windows portable', sub: 'No install, runs from a folder', file: 'Material-qBittorrent-0.1.0-portable.zip', tint: '#3D7BFF', icon: 'M7 3h10v18H7zM10 6h4', btn: 'Download' },
+      { id: 'linux', title: 'Linux', sub: 'AppImage or .deb for Ubuntu and Debian', file: 'Material-qBittorrent-0.1.0.AppImage · material-qbittorrent_0.1.0_amd64.deb', tint: '#FF8A3D', icon: 'M3 4h18v12H3zM7 9l2 2-2 2M12 13h4', btn: 'Download' },
+      { id: 'docker', title: 'Docker image', sub: 'Web app with FTP, for a home server', file: 'docker pull ghcr.io/material-qbittorrent/server:0.1.0', tint: '#00B3A4', icon: 'M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM7 7h3v3H7zM11 7h3v3h-3z', btn: 'Copy' },
+      { id: 'img', title: 'Appliance image', sub: 'USB (.img) or VM disk (.qcow2, .vhdx)', file: 'material-qbittorrent-appliance-0.1.0.img', tint: '#A3A7B7', icon: 'M7 3h10v6l2 2v10H5V11l2-2z', btn: 'Download' }
+    ];
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      words: 'Download inside a throwaway machine. Keep only the files.'.split(' ').map((t) => ({ t })),
+      features,
+      downloads: dls.map((d) => ({ ...d, btn: s.copied === d.id ? 'Copied' : d.btn, aria: (d.btn === 'Copy' ? 'Copy ' : 'Download ') + d.title, act: () => { if (d.btn !== 'Copy') return; try { navigator.clipboard && navigator.clipboard.writeText(d.file); } catch (e) {} this.setState({ copied: d.id }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ copied: null }), 1800); } }))
+    };
+  }
+}
+</script>
+</body>
+</html>

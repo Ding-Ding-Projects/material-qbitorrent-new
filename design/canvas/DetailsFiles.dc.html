@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - details: files</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dtab{height:44px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
+.dtab.on{background:var(--accent);color:var(--on)}
+.file{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:16px;background:var(--bg)}
+.file.skip{opacity:.6}
+.seg{display:flex;padding:3px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);gap:2px;flex:none}
+.seg button{min-width:56px;height:38px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--high);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.seg button.on.hi{background:var(--accent);color:var(--on);box-shadow:none}
+.bar{height:6px;border-radius:999px;background:var(--high);overflow:hidden;flex:1}
+.bar span{display:block;height:100%;border-radius:999px}
+.lbl{font-size:13px;font-weight:600}
+.input{height:44px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 12px;font:inherit;font-size:14px;box-sizing:border-box;width:100%}
+.tag{display:inline-flex;align-items:center;gap:2px;height:36px;padding:0 4px 0 12px;border-radius:999px;background:var(--high);font-size:13px;font-weight:600}
+.tag button{width:32px;height:32px;border-radius:999px;display:grid;place-items:center;color:var(--muted)}
+.tag button:hover{background:var(--outline);color:var(--text)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.act{min-height:44px;padding:0 8px;border-radius:999px;background:var(--high);font-size:13px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.act:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--outline)}
+.act:disabled{opacity:.45;cursor:not-allowed}
+.act.done{background:color-mix(in srgb,var(--ok) 22%,var(--surface))}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes chip{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.1)}100%{transform:none;opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.motion-on .file{animation:rise .35s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 50ms)}
+.motion-on .tag.fresh{animation:chip .4s cubic-bezier(.34,1.56,.64,1) both}
+.motion-on .spin{animation:spin .9s linear infinite}
+.motion-on .bar span{transition:width .5s cubic-bezier(.34,1.3,.64,1)}
+.motion-on .file,.motion-on button{transition:opacity .25s,background .2s,box-shadow .2s,color .2s,transform .25s cubic-bezier(.34,1.56,.64,1)}
+.motion-on button:active:not(:disabled){transform:scale(.95)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<aside class="{{rootClass}}" aria-label="Transfer details" style="--accent: {{accent}}; --on: {{onAccent}}; width: 520px; height: 900px; overflow: hidden; box-sizing: border-box; background: var(--surface); border-left: 1px solid var(--outline); padding: 20px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <span style="display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--high); font-size: 13px; font-weight: 600; align-self: flex-start"><span style="width: 8px; height: 8px; border-radius: 999px; background: {{accent}}"></span>Downloading · 47%</span>
+    <div class="hd" style="font-size: 22px; font-weight: 700">Blender 4.3 demo files</div>
+  </div>
+  <div role="tablist" aria-label="Detail views" style="display: flex; gap: 2px"><button role="tab" class="dtab" aria-selected="false">Overview</button><button role="tab" class="dtab on" aria-selected="true">Files</button><button role="tab" class="dtab" aria-selected="false">Peers</button><button role="tab" class="dtab" aria-selected="false">Trackers</button><button role="tab" class="dtab" aria-selected="false">Speed</button></div>
+
+  <div style="display: flex; align-items: baseline; font-size: 13px; color: var(--muted)"><span style="flex: 1">{{summary}}</span><span class="mono">{{selSize}}</span></div>
+  <div role="list" aria-label="Files" style="display: flex; flex-direction: column; gap: 6px">
+    <sc-for list="{{files}}" as="f" hint-placeholder-count="6">
+      <div class="file {{f.cls}}" role="listitem" style="--i: {{$index}}">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.name}}</span><span style="display: flex; align-items: center; gap: 8px"><span class="mono" style="font-size: 12px; color: var(--muted); white-space: nowrap">{{f.size}} · {{f.pct}}</span><span class="bar" aria-hidden="true"><span style="width: {{f.pct}}; background: {{f.color}}"></span></span></span></span>
+          <div class="seg" role="group" aria-label="Priority for {{f.name}}"><sc-for list="{{f.prios}}" as="p" hint-placeholder-count="3"><button class="{{p.cls}}" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}">{{p.label}}</button></sc-for></div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="df-cat">Category</label><select id="df-cat" class="input" value="{{cat}}" onChange="{{onCat}}"><option>Creative assets</option><option>Open movies</option><option>Linux ISOs</option><option>None</option></select></div>
+    <label style="display: flex; align-items: center; gap: 10px; padding-top: 22px; cursor: pointer"><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">Download in order</span><span style="font-size: 12px; color: var(--muted)">For streaming previews</span></span><span class="sw"><input type="checkbox" role="switch" aria-label="Download in order" checked="{{seq}}" onChange="{{toggleSeq}}"><span class="track"><span class="knob"></span></span></span></label>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <label class="lbl" for="df-tag">Tags</label>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+      <sc-for list="{{tags}}" as="t" hint-placeholder-count="2"><span class="tag {{t.cls}}">{{t.name}}<button aria-label="Remove tag {{t.name}}" onClick="{{t.remove}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <form onSubmit="{{addTag}}" style="display: flex; gap: 6px; flex: 1; min-width: 160px"><input id="df-tag" class="input" style="height: 40px" placeholder="Add a tag" value="{{draft}}" onChange="{{onDraft}}"><button class="act" type="submit">Add</button></form>
+    </div>
+  </div>
+
+  <sc-if value="{{builtin}}" hint-placeholder-val="{{ true }}">
+    <div id="df-why" style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--bg); font-size: 13px; line-height: 1.45"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span>Recheck and Add trackers need qBittorrent. The built-in engine (WebTorrent) cannot re-verify files or add trackers to a running torrent.</span></div>
+  </sc-if>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+    <button class="act {{recheckCls}}" disabled="{{builtin}}" aria-describedby="{{whyId}}" onClick="{{recheck}}"><sc-if value="{{checking}}" hint-placeholder-val="{{ false }}"><svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg></sc-if>{{recheckLabel}}</button>
+    <button class="act {{annCls}}" onClick="{{reannounce}}">{{annLabel}}</button>
+    <button class="act" disabled="{{builtin}}" aria-describedby="{{whyId}}">Add trackers</button>
+    <button class="act" aria-label="Export .torrent file">Export</button>
+  </div>
+</aside>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"builtin-engine","options":["builtin-engine","qbittorrent-engine"]},"items":{"editor":"int","default":5,"min":1,"max":5},"$preview":{"width":520,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { prio: { 0: 'High', 3: 'Skip' }, cat: 'Creative assets', seq: false, tags: ['demo', 'blender'], fresh: '', draft: '', check: 'idle', ann: false };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  componentWillUnmount() { clearTimeout(this.t); clearTimeout(this.t2); }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const builtin = (this.props.stage ?? 'builtin-engine') === 'builtin-engine';
+    const n = Math.max(1, Math.min(5, this.props.items ?? 5));
+    const s = this.state;
+    const defs = [
+      ['classroom/classroom.blend', 412, 100], ['barbershop/barbershop_interior.blend', 1341, 28], ['textures/ (214 files)', 640, 41],
+      ['junkshop/junkshop.blend', 287, 0], ['README.txt', 0.004, 100], ['LICENSE-CC-BY-4.0.txt', 0.02, 100]
+    ].slice(0, n);
+    const fmt = (mb) => (mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb >= 1 ? Math.round(mb) + ' MB' : Math.round(mb * 1024) + ' KB');
+    const files = defs.map(([name, mb, pct], i) => {
+      const pr = s.prio[i] || 'Normal';
+      return { name, size: fmt(mb), pct: pr === 'Skip' ? '0%' : pct + '%', cls: pr === 'Skip' ? 'skip' : '', color: pr === 'High' ? accent : (pct === 100 ? '#2FD38F' : accent),
+        prios: ['Skip', 'Normal', 'High'].map((p) => ({ label: p, cls: pr === p ? 'on' + (p === 'High' ? ' hi' : '') : '', pressed: pr === p ? 'true' : 'false', pick: () => this.setState({ prio: { ...this.state.prio, [i]: p } }) })) };
+    });
+    const chosen = defs.filter((_, i) => (s.prio[i] || 'Normal') !== 'Skip');
+    const total = chosen.reduce((a, d) => a + d[1], 0);
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      files,
+      summary: chosen.length + ' of ' + defs.length + ' files selected',
+      selSize: fmt(total),
+      cat: s.cat, onCat: (e) => this.setState({ cat: e.target.value }),
+      seq: s.seq, toggleSeq: (e) => this.setState({ seq: e.target.checked }),
+      tags: s.tags.map((t) => ({ name: t, cls: t === s.fresh ? 'fresh' : '', remove: () => this.setState({ tags: this.state.tags.filter((x) => x !== t) }) })),
+      draft: s.draft, onDraft: (e) => this.setState({ draft: e.target.value }),
+      addTag: (e) => { e.preventDefault(); const t = s.draft.trim().toLowerCase().replace(/\s+/g, '-'); if (!t || s.tags.includes(t)) { this.setState({ draft: '' }); return; } this.setState({ tags: s.tags.concat([t]), fresh: t, draft: '' }); },
+      builtin, whyId: builtin ? 'df-why' : '',
+      checking: s.check === 'run',
+      recheckLabel: s.check === 'run' ? 'Rechecking…' : (s.check === 'done' ? '100% valid' : 'Recheck'),
+      recheckCls: s.check === 'done' ? 'done' : '',
+      recheck: () => { this.setState({ check: 'run' }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ check: 'done' }), 1500); },
+      annLabel: s.ann ? 'Announced' : 'Reannounce', annCls: s.ann ? 'done' : '',
+      reannounce: () => { this.setState({ ann: true }); clearTimeout(this.t2); this.t2 = setTimeout(() => this.setState({ ann: false }), 2200); }
+    };
+  }
+}
+</script>
+</body>
+</html>

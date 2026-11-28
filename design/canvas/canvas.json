@@ -7,9 +7,13 @@
   "title": "Material qBittorrent desktop app",
   "launch": {
     "view": "canvas",
-    "page": "front-door"
+    "page": "machines"
   },
   "pages": [
+    {
+      "id": "machines",
+      "name": "download machines: download machines (flagship)"
+    },
     {
       "id": "front-door",
       "name": "Front door: desktop app launch"
@@ -41,6 +45,38 @@
     {
       "id": "vpn",
       "name": "NordVPN, kill switch and GUI sign-in (Docker web app and appliance image)"
+    },
+    {
+      "id": "rss",
+      "name": "RSS feeds and auto-download rules"
+    },
+    {
+      "id": "search",
+      "name": "Search with qBittorrent plugins"
+    },
+    {
+      "id": "tools",
+      "name": "Tools: torrent creator, execution log, add from URL"
+    },
+    {
+      "id": "automation",
+      "name": "Automation: share limits, queue, speed schedule, watched folder"
+    },
+    {
+      "id": "details",
+      "name": "Torrent details: files, category, tags"
+    },
+    {
+      "id": "help",
+      "name": "Help, changelog and Take a tour"
+    },
+    {
+      "id": "vocab",
+      "name": "Personal wording applied file drop"
+    },
+    {
+      "id": "site",
+      "name": "docs site: Material qBittorrent site"
     }
   ],
   "boards": {
@@ -201,6 +237,149 @@
       "title": "Kill switch engaged",
       "page": "vpn",
       "is_interactive": true
+    },
+    "Rss.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1300,
+      "title": "RSS app tab",
+      "page": "rss",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Search.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1100,
+      "title": "Search app tab",
+      "page": "search",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CreateTorrent.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 960,
+      "h": 760,
+      "title": "Torrent creator",
+      "page": "tools",
+      "is_interactive": true
+    },
+    "AddUrl.dc.html": {
+      "x": 1480,
+      "y": 0,
+      "w": 960,
+      "h": 640,
+      "title": "Add from a .torrent URL",
+      "page": "tools",
+      "is_interactive": true
+    },
+    "Log.dc.html": {
+      "x": 0,
+      "y": 880,
+      "w": 1440,
+      "h": 1000,
+      "title": "Execution log",
+      "page": "tools",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Automation.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2400,
+      "title": "Automation app screen",
+      "page": "automation",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "DetailsFiles.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 520,
+      "h": 900,
+      "title": "Details panel with file priorities",
+      "page": "details",
+      "is_interactive": true
+    },
+    "Help.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1800,
+      "title": "Help app tab",
+      "page": "help",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Tour.dc.html": {
+      "x": 1960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Take a tour coach card",
+      "page": "help",
+      "is_interactive": true
+    },
+    "VocabDrop.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Personal wording applied file drop celebration",
+      "page": "vocab",
+      "is_interactive": true
+    },
+    "Machines.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2300,
+      "title": "download machine download machines tab",
+      "page": "machines",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MachinePerDownload.dc.html": {
+      "x": 1960,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "One download machine per download, start to finish",
+      "page": "machines",
+      "is_interactive": true
+    },
+    "MachineOnboarding.dc.html": {
+      "x": 1960,
+      "y": 1020,
+      "w": 1280,
+      "h": 820,
+      "title": "First-run: Download machines recommended",
+      "page": "machines",
+      "is_interactive": true
+    },
+    "SiteHome.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2600,
+      "title": "docs site home",
+      "page": "site",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SiteFeature.dc.html": {
+      "x": 1960,
+      "y": 0,
+      "w": 1440,
+      "h": 3200,
+      "title": "docs site feature article",
+      "page": "site",
+      "expand": "fill",
+      "is_interactive": true
     }
   },
   "order": [
@@ -220,7 +399,22 @@
     "DeployerProgress.dc.html",
     "VpnSignIn.dc.html",
     "VpnConfig.dc.html",
-    "VpnKillSwitch.dc.html"
+    "VpnKillSwitch.dc.html",
+    "Rss.dc.html",
+    "Search.dc.html",
+    "CreateTorrent.dc.html",
+    "AddUrl.dc.html",
+    "Log.dc.html",
+    "Automation.dc.html",
+    "DetailsFiles.dc.html",
+    "Help.dc.html",
+    "Tour.dc.html",
+    "VocabDrop.dc.html",
+    "Machines.dc.html",
+    "MachinePerDownload.dc.html",
+    "MachineOnboarding.dc.html",
+    "SiteHome.dc.html",
+    "SiteFeature.dc.html"
   ],
   "notes": {
     "t-front-door": {
@@ -261,7 +455,7 @@
       "w": 360,
       "fill": "orange",
       "page": "transfers",
-      "text": "Transfers app window, busy (PAGE, 1440 wide). Title bar with tabs, left rail with counts, toolbar (Add pill, search with regex toggle, filter chips, density toggle), torrent rows with flowing progress shimmer, details panel (Overview, Files, Peers, Trackers, Speed), status strip with sparkline.\n\nTry: click rows (details follow), rail filters, chips, type in search (toggle .* for regex), detail tabs. Tweaks: accent, motion, dark, items.\n\nStands for: the main desktop app window.\n\nUnbuilt / unverified: live engine data, real speeds, sorting, context menus, keyboard navigation. Design only."
+      "text": "Transfers app window, busy (PAGE, 1440 wide). Title bar with every tab open (Transfers, RSS, Search, Log, Automation, Settings, Help; close button on active and hover), left rail with counts, toolbar (Add pill, search with regex toggle, filter chips, density toggle), torrent rows with flowing progress shimmer, details panel (Overview, Files, Peers, Trackers, Speed), status strip with sparkline.\n\nTry: click rows (details follow), rail filters, chips, type in search (toggle .* for regex), detail tabs. Tweaks: accent, motion, dark, items.\n\nStands for: the main desktop app window.\n\nUnbuilt / unverified: live engine data, real speeds, sorting, context menus, keyboard navigation. Design only."
     },
     "n-transfers-empty": {
       "x": 3440,
@@ -422,6 +616,198 @@
       "fill": "teal",
       "page": "vpn",
       "text": "Kill switch engaged (1440x900). Transfers window with red banner: VPN dropped, kill switch blocking, 12 torrents paused, live reconnect countdown, Reconnect now. Reconnected: green banner, rows resume with staggered motion and flowing progress.\n\nTry: Reconnect now; Replay the drop; Tweak stage (holding | reconnected), items. Tweaks: accent, motion, dark, stage, items.\n\nStands for: what Docker web app shows when the VPN tunnel drops.\n\nUnbuilt / unverified: real drop detection, pause/resume wiring, retry timing. Design only."
+    },
+    "t-rss": {
+      "x": 0,
+      "y": -320,
+      "text": "RSS feeds and auto-download rules",
+      "kind": "title1",
+      "maxW": 1840,
+      "page": "rss"
+    },
+    "t-search": {
+      "x": 0,
+      "y": -320,
+      "text": "Search with qBittorrent plugins",
+      "kind": "title1",
+      "maxW": 1840,
+      "page": "search"
+    },
+    "t-tools": {
+      "x": 0,
+      "y": -320,
+      "text": "Tools: torrent creator, execution log, add from URL",
+      "kind": "title1",
+      "maxW": 2840,
+      "page": "tools"
+    },
+    "t-automation": {
+      "x": 0,
+      "y": -320,
+      "text": "Automation: share limits, queue, speed schedule, watched folder",
+      "kind": "title1",
+      "maxW": 1840,
+      "page": "automation"
+    },
+    "t-details": {
+      "x": 0,
+      "y": -320,
+      "text": "Torrent details: files, category, tags",
+      "kind": "title1",
+      "maxW": 920,
+      "page": "details"
+    },
+    "t-help": {
+      "x": 0,
+      "y": -320,
+      "text": "Help, changelog and Take a tour",
+      "kind": "title1",
+      "maxW": 3800,
+      "page": "help"
+    },
+    "t-vocab": {
+      "x": 0,
+      "y": -320,
+      "text": "Personal wording applied file drop",
+      "kind": "title1",
+      "maxW": 1840,
+      "page": "vocab"
+    },
+    "n-rss": {
+      "x": 1480,
+      "y": 0,
+      "w": 360,
+      "fill": "orange",
+      "page": "rss",
+      "text": "RSS app tab (PAGE). Add-feed bar, auto-download switch, refresh interval, feeds with item counts and errors, items with Download, rules list and an editor with must contain / must not contain regex and a live \"Matches N of M items\" tester. A new item slides in; rule matches glow.\n\nTry: edit the regex fields (break one to see the error), pick feeds, Download, New rule, Add feed. Tweaks: accent, motion, dark, stage (populated | empty | feed-error), items.\n\nStands for: the RSS tab of the desktop app.\n\nUnbuilt / unverified: real feed fetching, rule engine, episode filters. Design only."
+    },
+    "n-search": {
+      "x": 1480,
+      "y": 0,
+      "w": 360,
+      "fill": "teal",
+      "page": "search",
+      "text": "Search app tab (PAGE). Search bar, category, Search/Stop, sortable results (size, seeds, peers, site) with Download, plugin list with switches and an install field. Results stream in as a cascade.\n\nTry: Search (streams, then settles), Stop, sort columns, toggle plugins, install a .py link. Tweaks: accent, motion, dark, stage (results | searching | needs-qbittorrent-engine | no-plugins), items.\n\nStands for: qBittorrent search plugins driven from the desktop app.\n\nUnbuilt / unverified: real plugin calls through the Web API, plugin trust checks. Design only."
+    },
+    "n-create": {
+      "x": 1000,
+      "y": 0,
+      "w": 360,
+      "fill": "orange",
+      "page": "tools",
+      "text": "Torrent creator (960x760). File or folder, name, piece size, comment, trackers, private, seed after. Creating: hashing progress with a piece grid filling in; done: seeding burst and magnet with Copy; failed: exact unreadable file with a shake.\n\nTry: Create torrent (runs to done), Cancel, Copy, switch file/folder. Tweaks: accent, motion, dark, stage (form | creating | done | failed).\n\nStands for: Tools > Create torrent in the desktop app.\n\nUnbuilt / unverified: real hashing, piece-size logic, saving the .torrent. Design only."
+    },
+    "n-addurl": {
+      "x": 2480,
+      "y": 0,
+      "w": 360,
+      "fill": "teal",
+      "page": "tools",
+      "text": "Add from a .torrent URL (960x640). Live link validation (not http, magnet pasted, no domain, no .torrent ending warning), download progress, parsed preview, and a precise refusal when the server sends a web page instead.\n\nTry: edit the link, Download and add (the example.org link fails). Tweaks: accent, motion, dark, stage (valid-url | downloading | not-a-torrent).\n\nStands for: Add > From URL in the desktop app.\n\nUnbuilt / unverified: real download, redirects, cookies. Design only."
+    },
+    "n-log": {
+      "x": 1480,
+      "y": 880,
+      "w": 360,
+      "fill": "orange",
+      "page": "tools",
+      "text": "Execution log (PAGE). Regex filter with highlight and error, level chips with counts, Live/Pause, Clear, rows by time; new lines push in at the top while live; critical rows shake their level.\n\nTry: type a filter, toggle .*, turn levels off, Pause, Clear. Tweaks: accent, motion, dark, stage (live | empty), items.\n\nStands for: View > Execution log in the desktop app.\n\nUnbuilt / unverified: real engine log stream, export. Design only."
+    },
+    "n-auto": {
+      "x": 1480,
+      "y": 0,
+      "w": 360,
+      "fill": "teal",
+      "page": "automation",
+      "text": "Automation (PAGE). Share limits (ratio, minutes, inactive, action), queue (max active), alternative limits with an \"Active now\" badge and KB/s fields, schedule with time range and day chips, watched folder.\n\nTry: day chips, alternative limits switch, info buttons, Allow one more in queue-full. Tweaks: accent, motion, dark, stage (normal | alt-active | queue-full).\n\nStands for: the Automation screen of the desktop app.\n\nUnbuilt / unverified: the scheduler, queue enforcement, folder watcher. Design only."
+    },
+    "n-details": {
+      "x": 560,
+      "y": 0,
+      "w": 360,
+      "fill": "orange",
+      "page": "details",
+      "text": "Details panel, Files tab (520x900). Per-file Skip / Normal / High, size and progress, selected total, category, in-order switch, tag chips editor, Recheck / Reannounce / Add trackers / Export.\n\nTry: change priorities, add and remove tags, Recheck and Reannounce on the qBittorrent stage. Tweaks: accent, motion, dark, stage (builtin-engine: Recheck and Add trackers disabled with the reason | qbittorrent-engine), items (1-5 files).\n\nStands for: the Transfers details panel in the desktop app.\n\nUnbuilt / unverified: real priority calls, tracker editor dialog. Design only."
+    },
+    "n-help": {
+      "x": 1480,
+      "y": 0,
+      "w": 360,
+      "fill": "teal",
+      "page": "help",
+      "text": "Help app tab (PAGE). Take a tour card with per-screen tours, \"No account needed\" card, filterable keyboard table (Ctrl+Shift+F command palette), how-it-works accordions, what's new in v0.1.0.\n\nTry: filter shortcuts, open each accordion, Start the tour (links to the tour board). Tweaks: accent, motion, dark.\n\nStands for: the Help tab of the desktop app.\n\nUnbuilt / unverified: real per-screen tours, help search across articles, localization. Design only."
+    },
+    "n-tour": {
+      "x": 3440,
+      "y": 0,
+      "w": 360,
+      "fill": "orange",
+      "page": "help",
+      "text": "Take a tour coach card (1440x900). Dimmed window with a highlight ring that moves between real elements (Add, search, filters, a row, details, status, tabs, Help), coach card \"Step N of 8\" with Back, Skip this step, Next / Finish and Close; closing leaves a restart hint.\n\nTry: Next, Back, Skip, Close then Restart. Tweaks: accent, motion (off = ring jumps, no pulse), dark, stage (step1 | step4 | last).\n\nStands for: the guided tour in the desktop app.\n\nUnbuilt / unverified: anchoring to live layout, keyboard focus trap, screen-reader flow. Design only."
+    },
+    "n-vocab": {
+      "x": 1480,
+      "y": 0,
+      "w": 360,
+      "fill": "teal",
+      "page": "vocab",
+      "text": "Personal wording applied file drop (1440x900). Celebrating: full-window moment whose only text is \"Personal wording applied\"; it animates in, holds about 3 s and animates out (motion off: shown still for 3 s, then gone). Invalid file: refusal toast with a shake. Settings fallback: Personal wording card with Upload and Clear.\n\nTry: Replay, Upload (plays the celebration), Clear, Dismiss. Tweaks: accent, motion, dark, stage (celebrating | invalid-file | settings-fallback).\n\nStands for: dropping a personal wording file on the desktop app.\n\nUnbuilt / unverified: file format and validation, where it is stored. Design only."
+    },
+    "t-machines": {
+      "x": 0,
+      "y": -320,
+      "text": "download machines: download machines (flagship)",
+      "kind": "title1",
+      "maxW": 3800,
+      "page": "machines"
+    },
+    "t-site": {
+      "x": 0,
+      "y": -320,
+      "text": "docs site: Material qBittorrent site",
+      "kind": "title1",
+      "maxW": 3800,
+      "page": "site"
+    },
+    "n-machines": {
+      "x": 1480,
+      "y": 0,
+      "w": 360,
+      "fill": "orange",
+      "page": "machines",
+      "text": "download machine download machines tab (PAGE, flagship). Hero with floating machine tiles dripping files into a folder; Use download machines / Turn off; Create a machine now. Settings (per download or shared, Ubuntu or Windows 11, delete or keep, NordVPN), machine makers with readiness, NordVPN token and service credentials, and Your machines cards with live status lines, copied-out counts, Stop/Start and press-twice Delete.\n\nTry: Create a machine now (pipeline runs to Ready), Stop/Start, Delete twice, switch System (Multipass and Sandbox enable/disable). Tweaks: accent, motion, dark, stage (off | on-idle | creating | running | copying-out | failed), items (0-6).\n\nStands for: the download machine feature of the desktop app.\n\nUnbuilt / unverified: every provider integration, guest setup scripts, copy-out, NordVPN inside guests. Design only."
+    },
+    "n-machine-journey": {
+      "x": 3440,
+      "y": 0,
+      "w": 360,
+      "fill": "teal",
+      "page": "machines",
+      "text": "One download machine per download (1440x900). Sintel's journey: magnet added, machine assembles, download inside with VPN shield, files fly into the folder, machine dissolves. Timeline below with times.\n\nTry: Play the journey, or click any timeline step. Tweaks: accent, motion (off = each scene still), dark, stage (added | machine-starting | downloading | copied | deleted).\n\nStands for: the per-download lifecycle of a disposable download machine.\n\nUnbuilt / unverified: timings and commands are illustrative. Design only."
+    },
+    "n-machine-onb": {
+      "x": 3280,
+      "y": 1020,
+      "w": 360,
+      "fill": "orange",
+      "page": "machines",
+      "text": "First-run engine pick (1280x820) with a third, first card: Download machines, Recommended, above Built-in engine and Connect to qBittorrent. The summary line explains the chosen path.\n\nTry: pick each card. Tweaks: accent, motion, dark, stage (machines | builtin | qbittorrent).\n\nStands for: step 1 of the desktop app onboarding wizard.\n\nUnbuilt / unverified: provider detection, the later wizard steps for machines. Design only."
+    },
+    "n-site-home": {
+      "x": 1480,
+      "y": 0,
+      "w": 360,
+      "fill": "teal",
+      "page": "site",
+      "text": "docs site home (PAGE, mobile-friendly). Flagship hero \"Download inside a throwaway machine. Keep only the files.\" with floating tiles and file drip, eight feature cards (machines first and wider), five download options (unsigned installer noted, Docker command with Copy), No account needed note, footer.\n\nTry: Copy the Docker command, the links to the article. Tweaks: accent, motion, dark.\n\nStands for: the public docs site for Material qBittorrent.\n\nUnbuilt / unverified: real download links, file sizes, image name, docs pages. Design only."
+    },
+    "n-site-feature": {
+      "x": 3440,
+      "y": 0,
+      "w": 360,
+      "fill": "orange",
+      "page": "site",
+      "text": "docs site feature article (PAGE). Download machines: lede, five-step diagram that pops in, why, how it works, machine-maker table, NordVPN inside the machine, what gets copied out, FAQ accordions, calls to action. On-this-page menu stacks on phones.\n\nTry: FAQ items, table of contents. Tweaks: accent, motion, dark.\n\nStands for: the docs article on the docs site.\n\nUnbuilt / unverified: every claim about providers needs checking against the build; numbers are estimates. Design only."
     }
   },
   "designSystems": []

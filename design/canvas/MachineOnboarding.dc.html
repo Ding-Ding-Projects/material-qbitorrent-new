@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - choose how to download</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.engine{position:relative;text-align:left;border-radius:28px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);padding:24px;display:flex;flex-direction:column;gap:12px;min-height:44px}
+.engine:hover{background:var(--high)}
+.engine.sel{background:var(--high);box-shadow:inset 0 0 0 2px var(--accent)}
+.engine.rec{padding-top:24px}
+.tick{width:28px;height:28px;border-radius:999px;background:var(--accent);display:grid;place-items:center;opacity:0;transform:scale(.4)}
+.engine.sel .tick{opacity:1;transform:none}
+.eicon{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;flex:none}
+.chip{font-size:12px;padding:6px 10px;border-radius:999px;background:var(--bg)}
+.pill{min-height:56px;padding:0 30px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:10px}
+.pill:hover{filter:brightness(1.08)}
+.ghost{min-height:48px;padding:0 18px;border-radius:999px;font-weight:600;font-size:15px}
+.ghost:hover{background:var(--high)}
+.badge{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:#2FD38F;color:#0E0F14;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;align-self:flex-start}
+.mini{position:absolute;width:44px;height:34px;border-radius:12px}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes recIn{0%{opacity:0;transform:translateY(30px) scale(.92)}60%{transform:translateY(-4px) scale(1.02)}100%{opacity:1;transform:none}}
+@keyframes glow{0%{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 0 color-mix(in srgb,var(--accent) 50%,transparent)}100%{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 20px transparent}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-6px) rotate(var(--r))}}
+@keyframes badge{0%{transform:scale(.5) rotate(-10deg)}60%{transform:scale(1.15) rotate(3deg)}100%{transform:none}}
+.motion-on .head > *{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .engine{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 90ms + .2s)}
+.motion-on .engine.rec{animation:recIn .7s .15s cubic-bezier(.34,1.56,.64,1) both}
+.motion-on .engine.rec.sel{animation:recIn .7s .15s cubic-bezier(.34,1.56,.64,1) both,glow 1.4s 1s ease-out 2}
+.motion-on .badge{animation:badge .6s .7s cubic-bezier(.34,1.56,.64,1) both}
+.motion-on .mini{animation:bob 3s ease-in-out 3}
+.motion-on .detail{animation:rise .35s both}
+.motion-on .engine,.motion-on .tick,.motion-on button{transition:background .2s,box-shadow .25s,opacity .2s,transform .3s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on .engine:active,.motion-on .pill:active{transform:scale(.97)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; width: 1280px; height: 820px; overflow: hidden; box-sizing: border-box; padding: 48px 56px 40px; display: flex; flex-direction: column; gap: 24px">
+  <div class="head" style="display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 14px; font-weight: 600; color: var(--muted)">Step 1 of 4 · Choose how to download</span>
+    <span class="hd" style="font-size: 48px; font-weight: 700; letter-spacing: -0.03em">Where should torrents run?</span>
+    <span style="font-size: 17px; color: var(--muted)">You can switch at any time in Settings.</span>
+  </div>
+  <div role="radiogroup" aria-label="How to download" style="display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 16px">
+    <sc-for list="{{options}}" as="o" hint-placeholder-count="3">
+      <button role="radio" class="engine {{o.cls}}" style="--i: {{$index}}" aria-checked="{{o.checked}}" onClick="{{o.pick}}">
+        <sc-if value="{{o.rec}}" hint-placeholder-val="{{ false }}"><span class="badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Recommended</span></sc-if>
+        <span style="display: flex; align-items: center; gap: 14px">
+          <span class="eicon" style="background: {{o.tint}}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0E0F14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{o.icon}}"></path></svg></span>
+          <span class="hd" style="font-size: 22px; font-weight: 700; flex: 1">{{o.name}}</span>
+          <span class="tick"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{onAccent}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></span>
+        </span>
+        <span style="font-size: 15px; line-height: 1.5; color: var(--muted)">{{o.desc}}</span>
+        <sc-if value="{{o.rec}}" hint-placeholder-val="{{ false }}">
+          <span aria-hidden="true" style="position: relative; height: 70px; border-radius: 16px; background: var(--bg); display: block; overflow: hidden">
+            <span class="mini" style="left: 24px; top: 18px; background: #FF8A3D; --r: -6deg"></span>
+            <span class="mini" style="left: 84px; top: 14px; background: {{accent}}; --r: 4deg; animation-delay: .3s"></span>
+            <span class="mini" style="left: 144px; top: 20px; background: #3D7BFF; --r: -3deg; animation-delay: .6s"></span>
+            <svg style="position: absolute; right: 20px; top: 12px" width="64" height="46" viewBox="0 0 180 120"><path d="M8 30a12 12 0 0 1 12-12h46l14 14h80a12 12 0 0 1 12 12v56a12 12 0 0 1-12 12H20A12 12 0 0 1 8 100z" fill="#2FD38F"></path></svg>
+          </span>
+        </sc-if>
+        <span style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{o.chips}}" as="c" hint-placeholder-count="2"><span class="chip">{{c}}</span></sc-for></span>
+      </button>
+    </sc-for>
+  </div>
+  <div class="detail" role="status" style="display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-radius: 20px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--outline)">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{detailColor}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>
+    <span style="flex: 1; font-size: 15px; line-height: 1.45">{{detail}}</span>
+  </div>
+  <div style="flex: 1"></div>
+  <div style="display: flex; align-items: center; gap: 12px">
+    <button class="ghost">Skip setup</button>
+    <div style="flex: 1"></div>
+    <button class="pill">{{nextLabel}}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"machines","options":["machines","builtin","qbittorrent"]},"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pick: null };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const pick = this.state.pick ?? (this.props.stage ?? 'machines');
+    const defs = [
+      { id: 'machines', rec: true, name: 'Download machines', tint: '#2FD38F', icon: 'M3 4h18v12H3zM8 20h8M12 16v4', desc: 'Each torrent runs in its own throwaway Ubuntu or Windows machine. Only finished files are copied to your download folder.', chips: ['Multipass found: ready', 'NordVPN optional'] },
+      { id: 'builtin', name: 'Built-in engine', tint: accent, icon: 'M13 2 4 14h7l-1 8 9-12h-7l1-8z', desc: 'Runs inside the app with WebTorrent. Nothing else to install.', chips: ['Works out of the box'] },
+      { id: 'qbittorrent', name: 'Connect to qBittorrent', tint: '#FF8A3D', icon: 'M3 4h18v7H3zM3 13h18v7H3zM7 7.5h.01M7 16.5h.01', desc: 'Control a qbittorrent-nox server through its Web API.', chips: ['host:port', 'Username and password'] }
+    ];
+    const details = {
+      machines: 'Uses Multipass (ready on this computer) · Ubuntu 24.04 · one machine per download · deleted after files are copied out. Next you pick a download folder.',
+      builtin: 'Torrents run inside this app. Nothing to install. Next you pick a download folder.',
+      qbittorrent: 'Next you enter the server address, username and password, and test the connection.'
+    };
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      options: defs.map((d) => ({ ...d, rec: !!d.rec, cls: (d.rec ? 'rec ' : '') + (pick === d.id ? 'sel' : ''), checked: pick === d.id ? 'true' : 'false', pick: () => this.setState({ pick: d.id }) })),
+      detail: details[pick], detailColor: pick === 'machines' ? '#2FD38F' : accent,
+      nextLabel: pick === 'qbittorrent' ? 'Continue to connection' : 'Continue'
+    };
+  }
+}
+</script>
+</body>
+</html>

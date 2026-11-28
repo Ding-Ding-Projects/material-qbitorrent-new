@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Material qBittorrent - RSS</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+<style>
+body{margin:0}
+.root{--up:#FF8A3D;--ok:#2FD38F;--err:#FF5470;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+.root.dark{--bg:#0E0F14;--surface:#16171E;--high:#1E2029;--outline:#2C2F3B;--text:#ECEDF3;--muted:#A3A7B7}
+.root.light{--bg:#F6F6FA;--surface:#FFFFFF;--high:#EEEEF5;--outline:#D9DAE4;--text:#15161C;--muted:#565A6B}
+.hd{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--muted);flex:none}
+.icon-btn:hover{background:var(--high);color:var(--text)}
+.tabw{display:inline-flex;align-items:center;border-radius:999px}
+.tabw.on{background:var(--high)}
+.tab{height:40px;padding:0 6px 0 16px;display:inline-flex;align-items:center;font-size:14px;font-weight:500;color:var(--muted);border-radius:999px}
+.tabw.on .tab{color:var(--text);font-weight:600}
+.tabx{width:32px;height:32px;margin-right:4px;border-radius:999px;display:grid;place-items:center;color:var(--muted);opacity:0}
+.tabw.on .tabx,.tabw:hover .tabx,.tabw:focus-within .tabx{opacity:1}
+.tabx:hover{background:var(--outline);color:var(--text)}
+.card{background:var(--surface);border-radius:28px;box-shadow:inset 0 0 0 1px var(--outline);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.input{height:48px;border-radius:12px;background:var(--bg);border:1px solid var(--outline);color:var(--text);padding:0 14px;font:500 14px 'JetBrains Mono',monospace;box-sizing:border-box;width:100%}
+.input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.input.bad{border-color:var(--err)}
+.pill{min-height:48px;padding:0 24px;border-radius:999px;background:var(--accent);color:var(--on);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;display:inline-flex;align-items:center;gap:8px;flex:none}
+.pill:hover{filter:brightness(1.08)}
+.small{min-height:44px;padding:0 16px;border-radius:999px;background:var(--high);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;flex:none}
+.small:hover{box-shadow:inset 0 0 0 1px var(--outline)}
+.small.done{background:color-mix(in srgb,var(--ok) 22%,var(--surface))}
+.feed{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:12px 14px;border-radius:16px;text-align:left;width:100%}
+.feed:hover{background:var(--high)}
+.feed.on{background:color-mix(in srgb,var(--accent) 18%,var(--surface))}
+.count{font:500 12px 'JetBrains Mono',monospace;padding:4px 10px;border-radius:999px;background:var(--bg)}
+.item{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--bg)}
+.item.match{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 80%,transparent)}
+.badge{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px}
+.rule{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;width:100%;text-align:left;min-height:44px}
+.rule:hover{background:var(--high)}
+.rule.on{background:var(--high);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.sw{position:relative;width:52px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.sw .track{position:absolute;inset:0;border-radius:999px;background:var(--high);box-shadow:inset 0 0 0 2px var(--outline);pointer-events:none}
+.sw .knob{position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:999px;background:var(--muted)}
+.sw input:checked + .track{background:var(--accent);box-shadow:none}
+.sw input:checked + .track .knob{left:24px;top:4px;width:24px;height:24px;background:var(--on)}
+.sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.tester{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:var(--bg)}
+.lbl{font-size:13px;font-weight:600}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes arrive{0%{opacity:0;transform:translateY(-36px) scale(.96);max-height:0}40%{max-height:120px}70%{opacity:1;transform:translateY(4px)}100%{transform:none;max-height:120px}}
+@keyframes glow{0%{box-shadow:inset 0 0 0 2px var(--accent),0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 80%,transparent),0 0 0 14px transparent}}
+@keyframes roll{0%{transform:translateY(60%);opacity:0}100%{transform:none;opacity:1}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.motion-on .card{animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i) * 70ms)}
+.motion-on .item{animation:rise .4s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--j) * 40ms + .2s)}
+.motion-on .item.fresh{overflow:hidden;animation:arrive .8s 1.6s cubic-bezier(.2,.9,.3,1.1) both}
+.motion-on .item.match{animation:rise .4s cubic-bezier(.2,.9,.3,1.1) both,glow 1.2s ease-out 2 both;animation-delay:calc(var(--j) * 40ms + .2s),calc(var(--j) * 40ms + .7s)}
+.motion-on .item.fresh.match{animation:arrive .8s 1.6s cubic-bezier(.2,.9,.3,1.1) both,glow 1.2s 2.4s ease-out 2 both}
+.motion-on .num{display:inline-block;animation:roll .35s cubic-bezier(.34,1.56,.64,1)}
+.motion-on .ferr{animation:shake .5s .6s cubic-bezier(.36,.07,.19,.97) both}
+.motion-on .spin{animation:spin 1s linear infinite}
+.motion-on button,.motion-on a,.motion-on .input{transition:background .2s,box-shadow .2s,border-color .2s,opacity .2s,transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+.motion-on button:active{transform:scale(.97)}
+.motion-on .sw .track,.motion-on .sw .knob{transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="--accent: {{accent}}; --on: {{onAccent}}; min-height: 100vh; display: flex; flex-direction: column">
+  <header style="height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--outline); flex: none; overflow-x: auto">
+    <svg width="24" height="24" viewBox="0 0 32 32" role="img" aria-label="Material qBittorrent" style="flex: none"><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}"></rect><rect x="5" y="5" width="22" height="22" rx="7" fill="{{accent}}" transform="rotate(45 16 16)"></rect><path d="M16 9v11m-5-5 5 5 5-5M10 23h12" fill="none" stroke="{{onAccent}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+    <nav aria-label="Window tabs" style="display: flex; align-items: center; gap: 4px; margin-left: 12px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6"><span class="tabw {{t.cls}}"><a class="tab" href="{{t.href}}" aria-current="{{t.cur}}">{{t.label}}</a><button class="tabx" aria-label="Close {{t.label}} tab"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></span></sc-for>
+      <button class="icon-btn" aria-label="Reopen closed tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </nav>
+    <div style="flex: 1"></div>
+    <button class="icon-btn" aria-label="Minimize"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+    <button class="icon-btn" aria-label="Close window"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  </header>
+
+  <div style="max-width: 1400px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+      <div class="hd" style="font-size: 36px; font-weight: 700; letter-spacing: -0.02em; margin-right: 12px">RSS</div>
+      <label for="feed-url" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Feed address</label>
+      <input id="feed-url" class="input" style="flex: 1 1 360px; width: auto" placeholder="https://example.org/torrents.rss" value="{{newFeed}}" onChange="{{onNewFeed}}">
+      <button class="pill" onClick="{{addFeed}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add feed</button>
+      <label style="display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer">Auto-download<span class="sw"><input type="checkbox" role="switch" aria-label="Auto-download matching items" checked="{{auto}}" onChange="{{toggleAuto}}"><span class="track"><span class="knob"></span></span></span></label>
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600">Refresh<select class="input" style="width: 150px; font-family: Inter, sans-serif" aria-label="Refresh interval"><option>Every 30 min</option><option>Every 15 min</option><option>Every hour</option><option>Every 6 hours</option></select></label>
+    </div>
+    <sc-if value="{{addMsgShow}}" hint-placeholder-val="{{ false }}"><div role="status" style="font-size: 14px; color: var(--muted)">{{addMsg}}</div></sc-if>
+
+    <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+      <div class="card" style="--i: 0; align-items: center; text-align: center; padding: 64px 24px; gap: 14px">
+        <div style="width: 96px; height: 96px; border-radius: 32px; background: color-mix(in srgb, var(--accent) 22%, var(--surface)); display: grid; place-items: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"></path><circle cx="6" cy="18" r="1.5"></circle></svg></div>
+        <div class="hd" style="font-size: 30px; font-weight: 700">No feeds yet</div>
+        <div style="font-size: 16px; color: var(--muted); max-width: 520px; line-height: 1.5">Paste a feed address above. New items show up here, and rules can download the ones you want automatically.</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{hasFeeds}}" hint-placeholder-val="{{ true }}">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; align-items: start">
+        <section class="card" style="--i: 0" aria-labelledby="feeds-h">
+          <div id="feeds-h" class="hd" style="font-size: 20px; font-weight: 700">Feeds</div>
+          <sc-for list="{{feeds}}" as="f" hint-placeholder-count="4">
+            <button class="feed {{f.cls}}" aria-pressed="{{f.pressed}}" onClick="{{f.pick}}">
+              <span style="font-size: 15px; font-weight: 600">{{f.name}}</span>
+              <span class="count">{{f.count}}</span>
+              <span class="mono" style="font-size: 12px; color: var(--muted); grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.url}}</span>
+              <sc-if value="{{f.hasError}}" hint-placeholder-val="{{ false }}"><span class="ferr" style="grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--err) 18%, var(--surface))"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF5470" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>{{f.error}}</span></sc-if>
+            </button>
+          </sc-for>
+          <div style="font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; padding: 4px"><svg class="spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg>Next refresh in 18 min</div>
+        </section>
+
+        <section class="card" style="--i: 1; grid-column: span 1" aria-labelledby="items-h">
+          <div style="display: flex; align-items: baseline; gap: 10px"><div id="items-h" class="hd" style="font-size: 20px; font-weight: 700; flex: 1">{{feedTitle}}</div><span style="font-size: 13px; color: var(--muted)">{{itemsNote}}</span></div>
+          <sc-if value="{{feedBroken}}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 24px; border-radius: 16px; background: var(--bg); font-size: 15px; line-height: 1.5">This feed could not be read. The last good copy from <span class="mono">03:40</span> had no items. Check the address or try again.<div style="margin-top: 12px; display: flex; gap: 8px"><button class="small">Try again</button><button class="small">Edit address</button></div></div>
+          </sc-if>
+          <sc-for list="{{items}}" as="it" hint-placeholder-count="6">
+            <div class="item {{it.cls}}" style="--j: {{$index}}">
+              <span style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+                <span style="display: flex; align-items: center; gap: 8px; min-width: 0"><sc-if value="{{it.isNew}}" hint-placeholder-val="{{ false }}"><span class="badge" style="background: var(--accent); color: var(--on)">New</span></sc-if><sc-if value="{{it.isMatch}}" hint-placeholder-val="{{ false }}"><span class="badge" style="background: var(--high)">Rule match</span></sc-if><span style="font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{it.title}}</span></span>
+                <span class="mono" style="font-size: 12px; color: var(--muted)">{{it.meta}}</span>
+              </span>
+              <button class="small {{it.btnCls}}" onClick="{{it.download}}" aria-label="{{it.btnAria}}">{{it.btn}}</button>
+            </div>
+          </sc-for>
+        </section>
+
+        <section class="card" style="--i: 2" aria-labelledby="rules-h">
+          <div style="display: flex; align-items: center; gap: 10px"><div id="rules-h" class="hd" style="font-size: 20px; font-weight: 700; flex: 1">Auto-download rules</div><button class="small" onClick="{{newRule}}">New rule</button></div>
+          <sc-for list="{{rules}}" as="r" hint-placeholder-count="3">
+            <button class="rule {{r.cls}}" aria-pressed="{{r.pressed}}" onClick="{{r.pick}}"><span style="width: 10px; height: 10px; border-radius: 999px; background: {{r.dot}}; flex: none"></span><span style="flex: 1; font-size: 14px; font-weight: 600">{{r.name}}</span><span class="mono" style="font-size: 12px; color: var(--muted)">{{r.summary}}</span></button>
+          </sc-for>
+          <div style="height: 1px; background: var(--outline); margin: 4px 0"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="r-name">Rule name</label><input id="r-name" class="input" style="font-family: Inter, sans-serif" value="{{ruleName}}" onChange="{{onName}}"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="r-must">Must contain (regex)</label><input id="r-must" class="input {{mustCls}}" spellcheck="false" value="{{must}}" aria-describedby="r-test" onChange="{{onMust}}"></div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="r-not">Must not contain (regex)</label><input id="r-not" class="input {{notCls}}" spellcheck="false" value="{{mustNot}}" aria-describedby="r-test" onChange="{{onNot}}"></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+            <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="r-cat">Category</label><select id="r-cat" class="input" style="font-family: Inter, sans-serif"><option>Linux ISOs</option><option>Open movies</option><option>Creative assets</option></select></div>
+            <div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl" for="r-feeds">Apply to</label><select id="r-feeds" class="input" style="font-family: Inter, sans-serif"><option>All feeds</option><option>Ubuntu releases</option><option>Debian CD images</option></select></div>
+          </div>
+          <div id="r-test" class="tester" role="status" aria-live="polite">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{testColor}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{testIcon}}"></path></svg>
+            <span style="font-size: 15px; font-weight: 600; flex: 1">{{testText}}</span>
+          </div>
+        </section>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C5CFF","options":["#7C5CFF","#00B3A4","#FF8A3D","#3D7BFF"]},"motion":{"editor":"boolean","default":true},"dark":{"editor":"boolean","default":true},"stage":{"editor":"enum","default":"populated","options":["populated","empty","feed-error"]},"items":{"editor":"int","default":8,"min":1,"max":10},"$preview":{"width":1440,"height":1300}}'>
+var TABS = [['Transfers', 'Transfers.dc.html'], ['Machines', 'Machines.dc.html'], ['Activity', 'Toasts.dc.html'], ['RSS', 'Rss.dc.html'], ['Search', 'Search.dc.html'], ['Log', 'Log.dc.html'], ['Help', 'Help.dc.html'], ['Settings', 'Settings.dc.html']];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { feed: 'all', rule: 0, must: 'ubuntu-24\\.04.*desktop', mustNot: 'beta|rc\\d', name: 'Ubuntu 24.04 desktop', got: {}, auto: true, newFeed: '', added: '' };
+  }
+  onColor(hex) {
+    const h = (hex || '#7C5CFF').replace('#', '');
+    const c = [0, 2, 4].map((i) => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.0553) ? '#FFFFFF' : '#0E0F14';
+  }
+  re(src) { if (!src) return { re: null }; try { return { re: new RegExp(src, 'i') }; } catch (e) { return { err: e.message.replace(/^Invalid regular expression: /, '') }; } }
+  renderVals() {
+    const accent = this.props.accent ?? '#7C5CFF';
+    const motion = this.props.motion ?? true;
+    const dark = this.props.dark ?? true;
+    const stage = this.props.stage ?? 'populated';
+    const n = Math.max(1, Math.min(10, this.props.items ?? 8));
+    const s = this.state;
+    const feedDefs = [
+      { id: 'ubuntu', name: 'Ubuntu releases', url: 'https://torrent.ubuntu.com/feed.rss' },
+      { id: 'debian', name: 'Debian CD images', url: 'https://cdimage.debian.org/torrents.rss' },
+      { id: 'blender', name: 'Blender open movies', url: 'https://studio.blender.org/films/feed.rss' },
+      { id: 'fedora', name: 'Fedora torrents', url: 'https://torrent.fedoraproject.org/rss20.xml' }
+    ];
+    const all = [
+      { feed: 'ubuntu', title: 'ubuntu-24.04.2-desktop-amd64.iso', meta: '6.06 GB · Ubuntu releases · 2 min ago', fresh: true },
+      { feed: 'ubuntu', title: 'ubuntu-24.04.1-desktop-amd64.iso', meta: '5.79 GB · Ubuntu releases · 3 months ago' },
+      { feed: 'ubuntu', title: 'ubuntu-24.04.2-live-server-amd64.iso', meta: '3.14 GB · Ubuntu releases · 2 min ago' },
+      { feed: 'ubuntu', title: 'ubuntu-25.04-beta-desktop-amd64.iso', meta: '6.20 GB · Ubuntu releases · 1 day ago' },
+      { feed: 'debian', title: 'debian-12.8.0-amd64-netinst.iso', meta: '631 MB · Debian CD images · 2 weeks ago' },
+      { feed: 'debian', title: 'debian-12.8.0-amd64-DVD-1.iso', meta: '3.72 GB · Debian CD images · 2 weeks ago' },
+      { feed: 'blender', title: 'Sprite Fright (2021) 4K', meta: '9.41 GB · Blender open movies · 1 year ago' },
+      { feed: 'blender', title: 'Charge (2022) 4K', meta: '2.03 GB · Blender open movies · 1 year ago' },
+      { feed: 'debian', title: 'debian-live-12.8.0-amd64-kde.iso', meta: '3.19 GB · Debian CD images · 2 weeks ago' },
+      { feed: 'blender', title: 'Wing It! (2023) 1080p', meta: '1.12 GB · Blender open movies · 1 year ago' }
+    ].slice(0, n);
+    const feedErr = stage === 'feed-error';
+    const empty = stage === 'empty' && !s.added;
+    const feeds = feedDefs.filter((f) => f.id !== 'fedora' || feedErr);
+    const must = this.re(s.must), not = this.re(s.mustNot);
+    const pool = s.feed === 'all' ? all : all.filter((i) => i.feed === s.feed);
+    const matches = (t) => must.re && !must.err && !not.err && must.re.test(t) && !(not.re && not.re.test(t));
+    const mcount = all.filter((i) => matches(i.title)).length;
+    const ruleDefs = [{ name: s.name || 'Untitled rule', summary: mcount + ' match' + (mcount === 1 ? '' : 'es') }, { name: 'Debian netinst', summary: '1 match' }, { name: 'Blender 4K films', summary: 'paused' }];
+    const testErr = must.err || not.err;
+    return {
+      accent,
+      onAccent: this.onColor(accent),
+      rootClass: 'root ' + (dark ? 'dark' : 'light') + (motion ? ' motion-on' : ''),
+      tabs: TABS.map(([label, href]) => ({ label, href, cls: label === 'RSS' ? 'on' : '', cur: label === 'RSS' ? 'page' : 'false' })),
+      newFeed: s.newFeed, onNewFeed: (e) => this.setState({ newFeed: e.target.value }),
+      addFeed: () => this.setState({ added: /^https?:\/\/\S+\.\S+/.test(s.newFeed.trim()) ? 'Added ' + s.newFeed.trim() + '. Fetching items…' : 'Enter a full feed address starting with http:// or https://' }),
+      addMsgShow: !!s.added, addMsg: s.added,
+      auto: s.auto, toggleAuto: (e) => this.setState({ auto: e.target.checked }),
+      isEmpty: empty, hasFeeds: !empty,
+      feeds: [{ id: 'all', name: 'All feeds', url: feeds.length + ' feeds', count: String(all.length) }].concat(feeds.map((f) => ({ ...f, count: f.id === 'fedora' ? '0' : String(all.filter((i) => i.feed === f.id).length) }))).map((f) => ({ ...f, hasError: f.id === 'fedora', error: 'HTTP 404 Not Found · last tried 04:10', cls: s.feed === f.id ? 'on' : '', pressed: s.feed === f.id ? 'true' : 'false', pick: () => this.setState({ feed: f.id }) })),
+      feedTitle: s.feed === 'all' ? 'All items' : (feedDefs.find((f) => f.id === s.feed) || {}).name,
+      feedBroken: s.feed === 'fedora',
+      itemsNote: pool.length + ' items · ' + pool.filter((i) => matches(i.title)).length + ' match the selected rule',
+      items: pool.map((it, i) => { const k = it.title; const got = s.got[k]; const m = matches(k); return { ...it, isNew: !!it.fresh, isMatch: m, cls: (it.fresh ? 'fresh ' : '') + (m ? 'match' : ''), btn: got ? 'Added' : (m && s.auto ? 'Queued by rule' : 'Download'), btnCls: got || (m && s.auto) ? 'done' : '', btnAria: (got ? 'Added ' : 'Download ') + k, download: () => this.setState({ got: { ...this.state.got, [k]: true } }) }; }),
+      rules: ruleDefs.map((r, i) => ({ ...r, dot: i === 2 ? '#8A8FA3' : '#2FD38F', cls: s.rule === i ? 'on' : '', pressed: s.rule === i ? 'true' : 'false', pick: () => this.setState({ rule: i }) })),
+      newRule: () => this.setState({ rule: 0, name: 'New rule', must: '', mustNot: '' }),
+      ruleName: s.name, onName: (e) => this.setState({ name: e.target.value }),
+      must: s.must, mustNot: s.mustNot,
+      onMust: (e) => this.setState({ must: e.target.value }), onNot: (e) => this.setState({ mustNot: e.target.value }),
+      mustCls: must.err ? 'bad' : '', notCls: not.err ? 'bad' : '',
+      testText: testErr ? 'Regex error: ' + testErr : (!s.must ? 'Add a "must contain" pattern to test it' : 'Matches ' + mcount + ' of ' + all.length + ' items'),
+      testColor: testErr ? '#FF5470' : (mcount ? '#2FD38F' : 'currentColor'),
+      testIcon: testErr ? 'M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z' : 'm5 12 5 5 9-10'
+    };
+  }
+}
+</script>
+</body>
+</html>

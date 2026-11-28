@@ -89,7 +89,7 @@ Counts: 36 done · 17 partial · 62 unbuilt · 11 not applicable (126 total).
 | `vendored-fonts` | Complete, scripted font vendoring | done |  |
 | `shared-link-embed` | A real picture when a link is pasted into Discord | partial | Open Graph image and tags; not checked in Discord until the site is live |
 | `homepage-link` | The docs site linked from the repository | unbuilt | blocked: the About homepage cannot be set from this session |
-| `vocabulary-unlock-boundary` | @uh language only after authentication | n/a | applies to the hosted form; @uh words appear only after the user drops their own file |
+| `vocabulary-unlock-boundary` | Private wording only after authentication | n/a | applies to the hosted form; private words appear only after the user drops their own file |
 | `private-day-teet-hui-app` | Private docs site delivered as a packaged desktop app | n/a | public repository |
 | `day-teet-hui-pdf-edition` | mobile PDF edition of every docs site | unbuilt |  |
 | `status-hub` | Status Hub registration and status surface | unbuilt |  |
@@ -127,8 +127,8 @@ Counts: 36 done · 17 partial · 62 unbuilt · 11 not applicable (126 total).
 | `discussion-records` | Discussions as the running record | unbuilt |  |
 | `project-board` | GitHub Project linked to the repository | unbuilt |  |
 | `operational-skill` | repository operational skill | unbuilt |  |
-| `readme-prompt-banner` | README opens with the prompt banner | n/a | @uh only |
-| `uh-single-file-editions` | Single-file editions of @uh | n/a | @uh only |
-| `project-profile` | Project memory folders | n/a | @uh only |
+| `readme-prompt-banner` | README opens with the prompt banner | n/a | shared-instructions repository only |
+| `uh-single-file-editions` | Single-file editions of the shared instructions | n/a | shared-instructions repository only |
+| `project-profile` | Project memory folders | n/a | shared-instructions repository only |
 | `roblox-model-catalogue` | Every shared Roblox model, meaningfully used | n/a | Yow Hay only |
 | `roblox-visual-realism` | Roblox visual realism | n/a | Yow Hay only |
