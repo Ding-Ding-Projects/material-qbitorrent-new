@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('mqb', {
   window: { control: invoke('window:control') },
   machines: Object.fromEntries(['list', 'tools', 'install', 'create', 'destroy', 'power', 'set-options', 'set-vpn', 'use', 'vpn-signin', 'vpn-callback'].map((k) => [k.replace(/-(.)/g, (_, c) => c.toUpperCase()), invoke(`machines:${k}`)])),
   images: { list: invoke('images:list'), download: invoke('images:download'), remove: invoke('images:remove'), prefetch: invoke('images:prefetch') },
+  feature: (id, action, ...args) => ipcRenderer.invoke('feature', id, action, args),
   call: (channel, ...args) => ipcRenderer.invoke('core', channel, args),
   createTorrent: invoke('torrents:create'),
   saveFile: invoke('file:save'),

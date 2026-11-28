@@ -415,6 +415,12 @@ select.field { appearance: none; padding-right: 30px; background-image: linear-g
 .motion .list .row.enter:nth-child(2) { animation-delay: .03s; } .motion .list .row.enter:nth-child(3) { animation-delay: .06s; } .motion .list .row.enter:nth-child(4) { animation-delay: .09s; } .motion .list .row.enter:nth-child(5) { animation-delay: .12s; } .motion .list .row.enter:nth-child(6) { animation-delay: .15s; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; animation-timing-function: var(--ease); }
 :root:not(.motion)::view-transition-old(root), :root:not(.motion)::view-transition-new(root) { animation: none; }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.tool-card { text-align: left; padding: 18px; border-radius: var(--r-l); border: 1px solid var(--outline); background: var(--surface); cursor: pointer; display: flex; flex-direction: column; gap: 6px; transition: transform .3s var(--spring), border-color .2s; color: inherit; font: inherit; }
+.tool-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+.tool-card .tile { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--accent-soft); }
+.tool-card b { font: 700 17px var(--display); } .tool-card span:last-child { color: var(--muted); font-size: 13px; }
+.motion .tool-card { animation: rise .45s var(--spring) both; }
 /* tour */
 #tour-ring { position: fixed; z-index: 90; border-radius: 18px; box-shadow: 0 0 0 4px var(--accent), 0 0 0 9999px rgba(5,6,10,.55); pointer-events: none; transition: all .45s var(--spring); }
 #tour { position: fixed; z-index: 91; background: var(--surface-top); border: 1px solid var(--outline); border-radius: var(--r-l); padding: 18px; box-shadow: 0 24px 70px rgba(0,0,0,.5); }

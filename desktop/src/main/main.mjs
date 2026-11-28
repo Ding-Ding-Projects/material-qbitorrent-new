@@ -392,6 +392,16 @@ ipcMain.handle('images:remove', (_e, id) => images.remove(String(id)));
 ipcMain.handle('images:prefetch', async (_e, on) => { settings.machines.prefetch = !!on; await saveSettings(); if (on) images.ensure(settings.machines.os, settings.machines.provider).catch(() => {}); return { ok: true }; });
 ipcMain.handle('machines:use', async () => { settings.engine = 'machines'; await saveSettings(); await startEngine(); if (settings.machines.prefetch !== false) images.ensure(settings.machines.os, settings.machines.provider).catch(() => {}); return publicSettings(); });
 
+// Feature modules (see src/renderer/features/README.md): main-process actions.
+const featureGroups = await Promise.all(['tools', 'personal', 'safety', 'system'].map((g) => import(`../main/features/group-${g}.mjs`).then((m) => m.default).catch(() => ({}))));
+const FEATURE_HANDLERS = Object.assign({}, ...featureGroups);
+ipcMain.handle('feature', async (_e, id, action, args = []) => {
+  const fn = FEATURE_HANDLERS[id]?.[action];
+  if (!fn) return { ok: false, error: 'Unknown feature action.' };
+  try { return await fn(...(Array.isArray(args) ? args : []), { app, shell, dialog, dataDir: app.getPath('userData'), settings, send, win }); }
+  catch (err) { return { ok: false, error: err.message }; }
+});
+
 // Shared automation, RSS, search and torrent tools (same channels as the hosted server).
 ipcMain.handle('core', async (_e, channel, args = []) => {
   const fn = automation?.handlers()[channel];

@@ -4,6 +4,7 @@ import { renderVpnCard, updateVpnBanner } from './vpn.js';
 import { setupFeatures } from './features.js';
 import { attachRegexBuilder } from './regex-builder.js';
 import { setupMachines } from './machines.js';
+import { initFeatures, renderTools, renderExtras, featureCommands } from './features/index.js';
 
 // ---------- helpers ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -512,6 +513,7 @@ addEventListener('contextmenu', (e) => {
   ]);
 });
 const COMMANDS = () => [
+  ...featureCommands(FBASE),
   ['Add torrent', 'Ctrl+N', actions.add], ['Paste magnet link', 'Ctrl+V', actions.paste], ['Pause selected', 'Ctrl+P', actions.pause], ['Resume selected', 'Ctrl+R', actions.resume],
   ['Remove selected', 'Del', actions.remove], ['Toggle seeding', '', () => $('#btn-seed').click()], ['Create a torrent', '', () => actions.create()], ['Toggle alternative speed limits', '', () => actions.toggleAlt()],
   ['Force recheck', '', () => actions.recheck()], ['Reannounce', '', () => actions.reannounce()], ['Export .torrent', '', () => actions.exportTorrent()], ['Take a tour', '', () => actions.tour()],
@@ -574,6 +576,7 @@ addEventListener('pointerdown', (e) => {
 
 // ---------- page headers ----------
 const PAGE_HEADS = {
+  tools: ['Tools', 'Handy local tools, all offline.', 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z'],
   machines: ['Download machines', 'Every torrent in its own machine. Only finished files reach you.', 'M3 4h18v12H3zM8 20h8M12 16v4'],
   activity: ['Activity', 'Live speeds and what your session has done.', 'M3 12h4l3-8 4 16 3-8h4'],
   rss: ['RSS', 'Follow feeds and let rules download new items.', 'M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16'],
@@ -626,7 +629,7 @@ document.querySelectorAll('[data-win]').forEach((b) => (b.onclick = () => api.wi
 $('#btn-bell').onclick = () => { const d = $('#drawer'); d.hidden = !d.hidden; if (!d.hidden) renderDrawer(); };
 
 // ---------- views ----------
-const VIEWS = ['transfers', 'machines', 'activity', 'rss', 'searchv', 'log', 'help', 'settings'];
+const VIEWS = ['transfers', 'machines', 'activity', 'tools', 'rss', 'searchv', 'log', 'help', 'settings'];
 let MC = null;
 let F = null;
 function switchView(name) {
@@ -640,6 +643,7 @@ function switchViewNow(name) {
   if (name === 'activity') renderActivity();
   if (name === 'rss') F.renderRss();
   if (name === 'machines') MC.render();
+  if (name === 'tools') renderTools($('#tools'), FBASE);
   if (name === 'searchv') F.renderSearch();
   if (name === 'log') F.renderLog();
   if (name === 'help') F.renderHelp();
@@ -647,10 +651,13 @@ function switchViewNow(name) {
 F = setupFeatures({ api, notify, $, switchView, refresh: () => refresh(), openEngine: () => actions['open-engine'](), rerenderSettings: () => renderSettings(), attachRegexBuilder });
 $('#log-filter').addEventListener('input', () => F.renderLog());
 MC = setupMachines({ api, notify, $ });
+const engineListeners = [];
+const confirmTwice = (btn, label = 'Press again to confirm') => { if (btn.dataset.armed === '1') { btn.dataset.armed = ''; return true; } btn.dataset.armed = '1'; const old = btn.textContent; btn.textContent = label; setTimeout(() => { btn.dataset.armed = ''; btn.textContent = old; }, 4000); return false; };
+const FBASE = { api, notify, esc, $, switchView, onEvent: (fn) => engineListeners.push(fn), t: (x) => (window.__mqbT ? window.__mqbT(x) : x), confirmTwice, refresh: () => refresh(), rerenderSettings: () => renderSettings() };
 // Tabs: every tab is open by default; closed tabs stay closed until reopened.
 let closedTabs = [];
 try { closedTabs = JSON.parse(localStorage.getItem('mqb.closedTabs') || '[]'); } catch { closedTabs = []; }
-const TAB_LABEL = { transfers: 'Transfers', machines: 'Download machines', activity: 'Activity', rss: 'RSS', searchv: 'Search', log: 'Log', help: 'Help', settings: 'Settings' };
+const TAB_LABEL = { transfers: 'Transfers', machines: 'Download machines', activity: 'Activity', tools: 'Tools', rss: 'RSS', searchv: 'Search', log: 'Log', help: 'Help', settings: 'Settings' };
 function drawTabs() {
   document.querySelectorAll('.tab[data-view]').forEach((t) => {
     t.hidden = closedTabs.includes(t.dataset.view);
@@ -772,6 +779,10 @@ async function renderSettings() {
     await renderVpnCard(anchor, api, notify, renderSettings);
   }
   await F.renderAutomationCards($('#settings'));
+  const ex = document.createElement('div');
+  ex.id = 'set-extras';
+  $('#settings').appendChild(ex);
+  await renderExtras(ex, FBASE);
   const vc = document.createElement('div');
   vc.className = 'card';
   vc.innerHTML = `<h2>Personal wording</h2><p>Drop a personal wording file (JSON) anywhere on the window, or upload it here. It stays on this device.</p>
@@ -843,6 +854,7 @@ function onboarding() {
 
 // ---------- engine events ----------
 api.onEngineEvent((e) => {
+  for (const fn of engineListeners) { try { fn(e); } catch { /* feature listener */ } }
   if (e.type === 'vpn-rotating') notify('info', 'Changing NordVPN server', e.key === 'local' ? 'Torrents pause for a moment.' : e.key);
   if (e.type === 'vpn-rotated') notify(e.ok ? 'ok' : 'bad', e.ok ? 'New NordVPN server' : 'NordVPN server change failed', e.ok ? `${e.server || ''}${e.ip ? ` · ${e.ip}` : ''}` : e.error || '');
   if (e.type === 'goal-reached') { notify('ok', 'Download goal reached', `${e.name}: paused at ${e.goal}. Resume any time to finish the rest.`, { burst: true }); loadGoals().then(() => renderAll(false)); }
@@ -970,6 +982,7 @@ window.__mqbProbe = () => ({ torrents: S.torrents.length, engine: S.engine, moti
 
 (async function boot() {
   S.info = await api.info();
+  initFeatures(FBASE).catch(() => {});
   S.settings = await api.settings.get();
   applyAppearance(S.settings.appearance);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => applyAppearance(S.settings.appearance));
