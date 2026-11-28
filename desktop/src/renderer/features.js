@@ -35,7 +35,10 @@ export function setupFeatures(ctx) {
     ${api.hosted ? '' : `<div class="card"><h2>This computer</h2><p>How the app behaves on your desktop.</p>
       ${row('Keep the computer awake while downloading', 'Stops sleep only while something is downloading.', sw('dk-sleep', s.preventSleep, 'Keep awake while downloading'))}
       ${row('Start with the system', 'Opens the app when you sign in to your computer.', sw('dk-login', s.startWithSystem, 'Start with the system'))}
+      ${row('How it starts', 'Minimized starts quietly in the tray (or on the taskbar) so downloads resume in the background.', `<div class="seg" id="dk-mode">${[['normal', 'Normal window'], ['minimized', 'Minimized']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${(s.startMode || 'normal') === v}">${l}</button>`).join('')}</div>`)}
       ${row('Close to the tray', 'Closing the window keeps downloads running in the tray. Quit from the tray menu.', sw('dk-tray', s.minimizeToTray, 'Close to the tray'))}
+      ${row('Ask before quitting', 'If downloads, sharing or download machines are still running, the app asks before it quits, and offers to keep running in the tray instead.', sw('dk-confirm', s.confirmQuit !== false, 'Ask before quitting'))}
+      ${row('Recover from crashes', 'If the window crashes or freezes, it reloads by itself. Downloads keep running either way. Problems are written to crash.log.', sw('dk-crash', s.crashRecovery !== false, 'Recover from crashes'))}
     </div>`}
     <div class="card"><h2>Backup</h2><p>Move your settings to another computer or keep a copy. Passwords are never included.</p>
       ${row('Settings', 'Export to a JSON file, or import one.', '<button class="btn" id="bk-export">Export settings</button><button class="btn" id="bk-import">Import settings</button><input type="file" id="bk-file" accept=".json,application/json" hidden>')}
@@ -49,6 +52,10 @@ export function setupFeatures(ctx) {
     toggle('dk-sleep', (v) => api.settings.set({ preventSleep: v }));
     toggle('dk-login', (v) => api.settings.set({ startWithSystem: v }));
     toggle('dk-tray', (v) => api.settings.set({ minimizeToTray: v }));
+    toggle('dk-confirm', (v) => api.settings.set({ confirmQuit: v }));
+    toggle('dk-crash', (v) => api.settings.set({ crashRecovery: v }));
+    const mode = $('#dk-mode');
+    if (mode) mode.onclick = async (e) => { const b = e.target.closest('[data-v]'); if (!b) return; mode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); await api.settings.set({ startMode: b.dataset.v }); notify('ok', b.dataset.v === 'minimized' ? 'Starts minimized' : 'Starts in a normal window', s.startWithSystem ? '' : 'Turn on "Start with the system" for this to take effect at sign-in.'); };
     $('#au-action').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) $('#au-action').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
     $('#au-goal').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) $('#au-goal').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); };
     $('#au-days').onclick = (e) => { const b = e.target.closest('[data-d]'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };

@@ -1,0 +1,83 @@
+// Update checks against GitHub releases, and verified installer downloads.
+import fs from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { compareSemver, pickAssets } from './semver.mjs';
+
+export const REPO = 'Ding-Ding-Projects/material-qbitorrent-new';
+const API = `https://api.github.com/repos/${REPO}/releases`;
+const defaultAllow = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)(github\.com|githubusercontent\.com)$/.test(x.hostname); } catch { return false; } };
+
+export function createUpdater({ app, shell, dataDir, send = () => {}, fetchImpl = fetch, api = API, allow = defaultAllow, platform = process.platform } = {}) {
+  let last = null; // the release found by the last check
+  const dir = path.join(dataDir, 'updates');
+
+  async function check({ channel = 'stable' } = {}) {
+    const url = channel === 'prerelease' ? `${api}?per_page=10` : `${api}/latest`;
+    const res = await fetchImpl(url, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'material-qbittorrent-updater' }, signal: AbortSignal.timeout(15000) });
+    if (res.status === 404) return { ok: true, current: app.getVersion(), newer: false, none: true };
+    if (!res.ok) return { ok: false, error: `GitHub answered ${res.status}` };
+    let rel = await res.json();
+    if (Array.isArray(rel)) rel = rel.find((r) => !r.draft);
+    if (!rel) return { ok: true, current: app.getVersion(), newer: false, none: true };
+    const current = app.getVersion();
+    const cmp = compareSemver(rel.tag_name, current);
+    last = rel;
+    return { ok: true, current, latest: String(rel.tag_name).replace(/^v/, ''), prerelease: !!rel.prerelease, newer: cmp === 1, comparable: cmp !== null, page: rel.html_url || '', notes: String(rel.body || '').slice(0, 2000), published: rel.published_at || '', assets: pickAssets(rel.assets, platform) };
+  }
+
+  async function download({ name }) {
+    if (!last) return { ok: false, error: 'Check for updates first.' };
+    const asset = pickAssets(last.assets, platform).find((a) => a.name === name);
+    if (!asset) return { ok: false, error: 'That file is not part of the latest release.' };
+    if (!allow(asset.url)) return { ok: false, error: 'The download address is not a GitHub address, so it was not used.' };
+    await fs.mkdir(dir, { recursive: true });
+    const file = path.join(dir, path.basename(asset.name));
+    const part = `${file}.part`;
+    const res = await fetchImpl(asset.url, { headers: { 'user-agent': 'material-qbittorrent-updater' } });
+    if (!res.ok || !res.body) return { ok: false, error: `Download failed (${res.status})` };
+    const total = asset.size || Number(res.headers.get('content-length')) || 0;
+    const hash = crypto.createHash('sha256'); let got = 0; let lastEmit = 0;
+    const out = createWriteStream(part);
+    try {
+      for await (const chunk of res.body) {
+        hash.update(chunk); got += chunk.length;
+        if (!out.write(chunk)) await new Promise((r) => out.once('drain', r));
+        if (Date.now() - lastEmit > 250) { lastEmit = Date.now(); send('engine:event', { type: 'update-download', name, got, total, percent: total ? Math.round(got / total * 100) : null }); }
+      }
+    } finally { await new Promise((r) => out.end(r)); }
+    const bad = async (error) => { await fs.rm(part, { force: true }); return { ok: false, error }; };
+    if (asset.size && got !== asset.size) return bad('The downloaded file has the wrong size, so it was deleted.');
+    const m = /^sha256:([0-9a-f]{64})$/i.exec(asset.digest || '');
+    if (m && hash.digest('hex') !== m[1].toLowerCase()) return bad('The downloaded file does not match the published checksum, so it was deleted.');
+    await fs.rename(part, file);
+    const ready = { ok: true, path: file, version: String(last.tag_name).replace(/^v/, ''), verified: m ? 'size and SHA-256' : 'size' };
+    send('engine:event', { type: 'update-ready', version: ready.version, name });
+    return ready;
+  }
+
+  async function install({ name, quit = false }) {
+    const file = path.join(dir, path.basename(String(name || '')));
+    if (!(await fs.stat(file).then((s) => s.isFile(), () => false))) return { ok: false, error: 'The installer is no longer there. Download it again.' };
+    const err = await shell.openPath(file);
+    if (err) return { ok: false, error: err };
+    if (quit) setTimeout(() => app.quit(), 1500);
+    return { ok: true };
+  }
+
+  return { check, download, install };
+}
+
+let inst;
+export function updatesHandlers() {
+  const u = (ctx) => (inst ||= createUpdater({ app: ctx.app, shell: ctx.shell, dataDir: ctx.dataDir, send: ctx.send }));
+  const guard = (fn) => async (a, ctx) => { try { return await fn(u(ctx), a || {}); } catch (e) { return { ok: false, error: e.message }; } };
+  return {
+    info: async (_a, ctx) => ({ ok: true, version: ctx.app.getVersion(), platform: process.platform, repo: REPO }),
+    check: guard((x, a) => x.check(a)),
+    download: guard((x, a) => x.download(a)),
+    install: guard((x, a) => x.install(a)),
+    openPage: async (a, ctx) => { if (!defaultAllow(a?.url)) return { ok: false, error: 'Not a GitHub address.' }; await ctx.shell.openExternal(a.url); return { ok: true }; },
+  };
+}

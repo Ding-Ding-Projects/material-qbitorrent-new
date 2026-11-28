@@ -1,5 +1,6 @@
 // Material qBittorrent: desktop main process.
-import { app, BrowserWindow, ipcMain, dialog, shell, Notification, safeStorage, nativeTheme, Tray, Menu, nativeImage, powerSaveBlocker } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, shell, Notification, safeStorage, nativeTheme, Tray, Menu, nativeImage, powerSaveBlocker, powerMonitor } from 'electron';
+import { startHidden, busyReasons, loginItem, autostartDesktopEntry, CrashBudget, START_MODES } from './lifecycle.mjs';
 import { Automation } from '../core/automation.mjs';
 import { MachineManager, ImageCache } from './vm.mjs';
 import { MachinesEngine } from './engines/machines.mjs';
@@ -58,7 +59,11 @@ const DEFAULTS = () => ({
   magnetHandler: true,
   preventSleep: true,
   startWithSystem: false,
+  startMode: 'normal',
   minimizeToTray: true,
+  confirmQuit: true,
+  crashRecovery: true,
+  trayHintShown: false,
   machines: { mode: 'per-download', os: 'ubuntu', provider: 'multipass', disposable: true, nordvpn: false, prefetch: true },
   machineVpn: { tokenEnc: '', serviceUserEnc: '', servicePassEnc: '', country: '' },
 });
@@ -74,7 +79,10 @@ async function loadSettings() {
 }
 async function saveSettings() {
   await fs.mkdir(path.dirname(settingsFile()), { recursive: true });
-  await fs.writeFile(settingsFile(), JSON.stringify(settings, null, 2));
+  // Write to a temporary file first so a crash or power cut never leaves half-written settings.
+  const tmp = `${settingsFile()}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(settings, null, 2));
+  await fs.rename(tmp, settingsFile());
 }
 function publicSettings() {
   const { qbt, machineVpn, ...rest } = settings;
@@ -158,7 +166,7 @@ function createTray() {
       { label: 'Pause all', click: () => engine?.pause(all()) },
       { label: 'Alternative speed limits', type: 'checkbox', checked: !!settings.automation?.altEnabled, click: (item) => automation?.handlers()['auto:set']({ altEnabled: item.checked }) },
       { type: 'separator' },
-      { label: 'Quit', click: () => { app.isQuitting = true; app.quit(); } },
+      { label: 'Quit', click: () => app.quit() },
     ]));
     tray.on('click', () => { if (win?.isVisible()) win.focus(); else win?.show(); });
   } catch { tray = null; }
@@ -203,6 +211,64 @@ app.on('open-file', (event, file) => {
   deliver({ kind: 'file', path: file, name: path.basename(file) });
 });
 
+// ---------- fail safes: start-up mode, quit guard, crash log ----------
+const launchHidden = startHidden(process.argv, (() => { try { return app.getLoginItemSettings(); } catch { return {}; } })());
+const crashBudget = new CrashBudget();
+let systemShuttingDown = false;
+let quitDialogOpen = false;
+function logCrash(line) {
+  try { fssync.appendFileSync(path.join(app.getPath('userData'), 'crash.log'), `${new Date().toISOString()} ${line}\n`); } catch { /* best effort */ }
+}
+process.on('uncaughtException', (err) => logCrash(`main error: ${err?.stack || err}`));
+process.on('unhandledRejection', (err) => logCrash(`main rejection: ${err?.stack || err}`));
+
+/** Resolves true when quitting is fine: nothing running, the user agreed, or the system is shutting down. */
+async function confirmQuit(source) {
+  if (systemShuttingDown || SMOKE || !settings.confirmQuit) return true;
+  const reasons = busyReasons(engine?.list() ?? [], machines?.machines ?? [], images ? [...images.jobs.values()] : []);
+  if (!reasons.length) return true;
+  if (quitDialogOpen) return false;
+  quitDialogOpen = true;
+  try {
+    const canHide = !!tray;
+    const buttons = canHide ? ['Keep running in the tray', 'Quit anyway', 'Cancel'] : ['Quit anyway', 'Cancel'];
+    const { response, checkboxChecked } = await dialog.showMessageBox(win && !win.isDestroyed() && win.isVisible() ? win : undefined, {
+      type: 'warning',
+      title: 'Quit Material qBittorrent?',
+      message: source === 'close' ? 'Closing the window will quit the app.' : 'Quit Material qBittorrent?',
+      detail: `Still running: ${reasons.join(', ')}.\nEverything resumes the next time you open the app.`,
+      buttons,
+      defaultId: 0,
+      cancelId: buttons.length - 1,
+      checkboxLabel: 'Don\'t ask again',
+    });
+    const choice = buttons[response];
+    if (checkboxChecked && choice !== 'Cancel') { settings.confirmQuit = false; saveSettings().catch(() => {}); }
+    if (choice === 'Keep running in the tray') {
+      if (!settings.minimizeToTray) { settings.minimizeToTray = true; saveSettings().catch(() => {}); }
+      win?.hide();
+      return false;
+    }
+    return choice === 'Quit anyway';
+  } finally { quitDialogOpen = false; }
+}
+
+async function applyLoginItem() {
+  if (SMOKE) return;
+  const enabled = !!settings.startWithSystem;
+  const mode = settings.startMode === 'minimized' ? 'minimized' : 'normal';
+  if (process.platform === 'linux') {
+    const dir = path.join(os.homedir(), '.config', 'autostart');
+    const file = path.join(dir, 'material-qbittorrent.desktop');
+    if (enabled) {
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(file, autostartDesktopEntry({ execPath: process.execPath, mode, appImage: process.env.APPIMAGE }));
+    } else await fs.rm(file, { force: true });
+    return;
+  }
+  app.setLoginItemSettings(loginItem({ enabled, mode, execPath: process.execPath, platform: process.platform, exists: (f) => fssync.existsSync(f) }));
+}
+
 // ---------- window ----------
 function createWindow() {
   win = new BrowserWindow({
@@ -223,9 +289,36 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => {
+    if (!launchHidden) return win.show();
+    // Started at sign-in in "minimized" mode: stay in the tray, or sit minimized on the taskbar.
+    if (!(settings.minimizeToTray && tray)) { win.showInactive(); win.minimize(); }
+  });
   win.on('close', (e) => {
-    if (settings.minimizeToTray && tray && !app.isQuitting) { e.preventDefault(); win.hide(); }
+    if (app.isQuitting) return;
+    if (settings.minimizeToTray && tray) {
+      e.preventDefault();
+      win.hide();
+      if (!settings.trayHintShown && Notification.isSupported()) {
+        new Notification({ title: 'Still running in the tray', body: 'Downloads keep going. Click the tray icon to open the app, or choose Quit from its menu.' }).show();
+        settings.trayHintShown = true; saveSettings().catch(() => {});
+      }
+      return;
+    }
+    // Closing would quit: ask first if something would be interrupted.
+    e.preventDefault();
+    confirmQuit('close').then((go) => { if (go) { app.isQuitting = true; app.quit(); } });
+  });
+  // Fail safes: a crashed or frozen page reloads instead of leaving a blank window.
+  win.webContents.on('render-process-gone', (_e, details) => {
+    logCrash(`renderer gone: ${details.reason} (${details.exitCode})`);
+    if (details.reason === 'clean-exit' || !settings.crashRecovery) return;
+    if (crashBudget.take()) setTimeout(() => win && !win.isDestroyed() && win.reload(), 500);
+    else dialog.showMessageBox(win, { type: 'error', title: 'The window keeps crashing', message: 'The window crashed several times in a minute.', detail: 'Downloads are still running in the background. Choose Reload to try again.', buttons: ['Reload', 'Leave it'] }).then(({ response }) => { if (response === 0) win.reload(); });
+  });
+  win.on('unresponsive', () => {
+    logCrash('window unresponsive');
+    dialog.showMessageBox(win, { type: 'warning', title: 'The window is not responding', message: 'The window stopped responding.', detail: 'Downloads keep running. You can wait, or reload the window.', buttons: ['Wait', 'Reload the window'], defaultId: 0, cancelId: 0 }).then(({ response }) => { if (response === 1) win.webContents.forcefullyCrashRenderer(); });
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url);
@@ -278,7 +371,8 @@ ipcMain.handle('settings:set', async (_e, patch = {}) => {
     settings.appearance = { ...settings.appearance, ...patch.appearance };
     delete patch.appearance;
   }
-  if ('startWithSystem' in patch && !SMOKE) app.setLoginItemSettings({ openAtLogin: !!patch.startWithSystem });
+  if ('startMode' in patch && !START_MODES.includes(patch.startMode)) delete patch.startMode;
+  const loginChanged = 'startWithSystem' in patch || 'startMode' in patch;
   if ('magnetHandler' in patch) {
     if (patch.magnetHandler) registerMagnetHandler();
     else app.removeAsDefaultProtocolClient('magnet');
@@ -291,6 +385,7 @@ ipcMain.handle('settings:set', async (_e, patch = {}) => {
   }
   Object.assign(settings, patch);
   await saveSettings();
+  if (loginChanged) await applyLoginItem();
   if (restart) await startEngine();
   return publicSettings();
 });
@@ -471,11 +566,25 @@ app.whenReady().then(async () => {
   automation = new Automation({ listProcesses, getVpnOn, encrypt: encryptPassword, decrypt: dec, getRotator: (key) => (key !== 'local' && machines?.get(key)?.nordvpn ? () => machines.rotateVpn(key, { sameCountry: settings.automation?.vpnRotation?.sameCountry !== false }) : null), getEngine: () => engine, getSettings: () => settings, saveSettings, dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e) });
   await automation.start();
   createTray();
+  if (launchHidden && !tray && win && !win.isVisible()) { win.showInactive(); win.minimize(); }
   setInterval(updateTrayAndSleep, 2000);
+  // The system is shutting down or signing out: save and quit without asking.
+  for (const ev of ['shutdown']) powerMonitor.on(ev, () => { systemShuttingDown = true; });
+  app.on('session-end', () => { systemShuttingDown = true; });
+  if (settings.startWithSystem) applyLoginItem().catch(() => {}); // keep the start-up entry pointing at this install
   handleArgv(process.argv);
   if (process.env.MQB_SMOKE_MAGNET) deliver({ kind: 'magnet', uri: process.env.MQB_SMOKE_MAGNET, parsed: parseMagnet(process.env.MQB_SMOKE_MAGNET) });
 });
-app.on('before-quit', () => { app.isQuitting = true; automation?.stop(); machines?.stop(); });
+let quitConfirmed = false;
+app.on('before-quit', (e) => {
+  if (!quitConfirmed && !app.isQuitting) {
+    // Quit from the tray menu, the keyboard or the dock: check before interrupting downloads.
+    e.preventDefault();
+    confirmQuit('quit').then((go) => { if (go) { quitConfirmed = true; app.isQuitting = true; app.quit(); } });
+    return;
+  }
+  app.isQuitting = true; automation?.stop(); machines?.stop();
+});
 app.on('window-all-closed', async () => {
   await engine?.stop().catch(() => {});
   app.quit();

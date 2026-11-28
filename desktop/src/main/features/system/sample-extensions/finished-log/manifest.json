@@ -1,0 +1,8 @@
+{
+  "id": "finished-log",
+  "name": "Finished downloads log",
+  "version": "1.0.0",
+  "description": "Adds the name of every finished torrent to finished-downloads.log in the extension's data folder.",
+  "main": "main.js",
+  "permissions": ["torrents:read"]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "big-download-warning",
+  "name": "Big download warning",
+  "version": "1.0.0",
+  "description": "Shows a notification when a torrent larger than 50 GB starts.",
+  "main": "main.js",
+  "permissions": ["torrents:read", "notify"]
+}
