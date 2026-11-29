@@ -124,7 +124,7 @@ test('updater checks, picks assets, verifies size and checksum', async () => {
   base = b;
   const opened = [];
   const dataDir = await tmp();
-  const u = createUpdater({ app: { getVersion: () => '1.1.0', quit() {} }, shell: { openPath: async (p) => { opened.push(p); return ''; } }, dataDir, api: base, allow: () => true, platform: 'win32' });
+  const u = createUpdater({ app: { getVersion: () => '1.1.0', quit() {} }, shell: { openPath: async (p) => { opened.push(p); return ''; } }, dataDir, api: base, allow: () => true, platform: 'win32', retryWait: async () => {} });
   const c = await u.check({});
   assert.equal(c.newer, true); assert.equal(c.latest, '1.2.0');
   assert.deepEqual(c.assets.map((a) => a.name), ['Setup-1.2.0.exe', 'Bad-1.2.0.exe']);

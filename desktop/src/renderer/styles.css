@@ -672,3 +672,11 @@ footer .why { margin-right: auto; }
 .pal-name { padding: 12px 22px 0; font: 600 12px var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 #st-version { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty .acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+
+/* the sign-in of a download machine */
+.signin { padding: 12px; border-radius: 14px; border: 1px solid color-mix(in oklab, var(--accent) 35%, transparent); background: color-mix(in oklab, var(--accent) 8%, transparent); }
+.signin dl { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; margin: 0 0 8px; }
+.signin dt { color: var(--muted); }
+.signin dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+.signin .btn { height: 30px; padding: 0 12px; }
+.signin span { display: block; color: var(--muted); font-size: 12px; }

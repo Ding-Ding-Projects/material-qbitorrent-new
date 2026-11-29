@@ -28,7 +28,7 @@ contextBridge.exposeInMainWorld('mqb', {
     openFolder: invoke('torrents:open-folder'),
   },
   window: { control: invoke('window:control') },
-  machines: Object.fromEntries(['list', 'tools', 'install', 'create', 'destroy', 'power', 'set-options', 'set-vpn', 'use', 'vpn-signin', 'vpn-callback', 'vpn-file'].map((k) => [k.replace(/-(.)/g, (_, c) => c.toUpperCase()), invoke(`machines:${k}`)])),
+  machines: Object.fromEntries(['list', 'tools', 'install', 'create', 'destroy', 'power', 'set-options', 'set-vpn', 'use', 'vpn-signin', 'vpn-callback', 'vpn-file', 'set-login', 'sign-in'].map((k) => [k.replace(/-(.)/g, (_, c) => c.toUpperCase()), invoke(`machines:${k}`)])),
   images: { list: invoke('images:list'), download: invoke('images:download'), remove: invoke('images:remove'), prefetch: invoke('images:prefetch'), addIso: invoke('images:add-iso') },
   feature: (id, action, ...args) => ipcRenderer.invoke('feature', id, action, args),
   share: (channel, args) => ipcRenderer.invoke('share', channel, args),

@@ -1188,7 +1188,7 @@ api.onEngineEvent((e) => {
   if (e.type === 'vpn-rotating') notify('info', 'Changing NordVPN server', e.key === 'local' ? 'Torrents pause for a moment.' : e.key);
   if (e.type === 'vpn-rotated') notify(e.ok ? 'ok' : 'bad', e.ok ? 'New NordVPN server' : 'NordVPN server change failed', e.ok ? `${e.server || ''}${e.ip ? ` · ${e.ip}` : ''}` : e.error || '');
   if (e.type === 'goal-reached') { notify('ok', 'Download goal reached', `${e.name}: paused at ${e.goal}. Resume any time to finish the rest.`, { burst: true }); loadGoals().then(() => renderAll(false)); }
-  if (e.type && e.type.startsWith('machine') && $('#view-machines').classList.contains('active')) MC.render();
+  if (e.type && e.type.startsWith('machine') && $('#view-machines').classList.contains('active')) MC.machineEvent();
   if (e.type === 'image' && $('#view-machines').classList.contains('active')) MC.imageEvent();
   if (e.type === 'machine-vpn-signin') { notify('info', 'NordVPN sign-in needed', 'Open Download machines and press "Sign in with NordVPN". Your download starts once the VPN is on.'); }
   if (e.type === 'machine-vpn') notify(e.error ? 'bad' : 'ok', e.error ? 'NordVPN sign-in failed' : e.state === 'connected' ? 'NordVPN connected in the download machine' : 'Signed in, connecting', e.error || '', { burst: e.state === 'connected' });

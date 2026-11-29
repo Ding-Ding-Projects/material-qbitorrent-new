@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { Automation } from '../core/automation.mjs';
 import { MachineManager, ImageCache } from './vm.mjs';
 import { checkOvpn, OVPN_MAX_BYTES } from './ovpn.mjs';
+import { passwordProblem } from './login.mjs';
 import { MachinesEngine } from './engines/machines.mjs';
 import { CombinedEngine } from './engines/combined.mjs';
 import fs from 'node:fs/promises';
@@ -80,6 +81,7 @@ const DEFAULTS = () => ({
   crashRecovery: true,
   trayHintShown: false,
   machines: { mode: 'per-download', os: 'ubuntu', provider: 'multipass', disposable: true, nordvpn: false, prefetch: true, iso: '' },
+  machineLogin: { ubuntuEnc: '', windowsEnc: '' },
   machineVpn: { method: 'app', tokenEnc: '', serviceUserEnc: '', servicePassEnc: '', country: '', ovpnEnc: '', ovpnName: '' },
 });
 
@@ -87,7 +89,7 @@ async function loadSettings() {
   try {
     const raw = JSON.parse(await fs.readFile(settingsFile(), 'utf8'));
     const d = DEFAULTS();
-    settings = { ...d, ...raw, machines: { ...d.machines, ...raw.machines }, machineVpn: { ...d.machineVpn, ...raw.machineVpn }, qbt: { ...d.qbt, ...raw.qbt }, appearance: { ...d.appearance, ...raw.appearance }, limits: { ...d.limits, ...raw.limits } };
+    settings = { ...d, ...raw, machines: { ...d.machines, ...raw.machines }, machineVpn: { ...d.machineVpn, ...raw.machineVpn }, machineLogin: { ...d.machineLogin, ...raw.machineLogin }, qbt: { ...d.qbt, ...raw.qbt }, appearance: { ...d.appearance, ...raw.appearance }, limits: { ...d.limits, ...raw.limits } };
   } catch {
     settings = DEFAULTS();
   }
@@ -100,8 +102,8 @@ async function saveSettings() {
   await fs.rename(tmp, settingsFile());
 }
 function publicSettings() {
-  const { qbt, machineVpn, ...rest } = settings;
-  return { ...rest, qbt: { url: qbt.url, username: qbt.username, hasPassword: !!qbt.passwordEnc }, machineVpn: { country: machineVpn.country, method: machineVpn.method, hasOvpn: !!machineVpn.ovpnEnc, ovpnName: machineVpn.ovpnName, hasToken: !!machineVpn.tokenEnc, hasService: !!machineVpn.serviceUserEnc }, isMagnetHandler: isMagnetHandler() };
+  const { qbt, machineVpn, machineLogin, ...rest } = settings;
+  return { ...rest, machineLogin: { hasUbuntu: !!machineLogin?.ubuntuEnc, hasWindows: !!machineLogin?.windowsEnc }, qbt: { url: qbt.url, username: qbt.username, hasPassword: !!qbt.passwordEnc }, machineVpn: { country: machineVpn.country, method: machineVpn.method, hasOvpn: !!machineVpn.ovpnEnc, ovpnName: machineVpn.ovpnName, hasToken: !!machineVpn.tokenEnc, hasService: !!machineVpn.serviceUserEnc }, isMagnetHandler: isMagnetHandler() };
 }
 const dec = (enc) => {
   if (!enc) return '';
@@ -511,6 +513,20 @@ ipcMain.handle('machines:set-vpn', async (_e, o = {}) => {
   if (typeof o.token === 'string' && o.token.trim()) machines.useSavedLogin().catch(() => {});
   return publicSettings();
 });
+// The passwords the user wants for their own download machines, saved encrypted.
+ipcMain.handle('machines:set-login', async (_e, o = {}) => {
+  const login = (settings.machineLogin ||= { ubuntuEnc: '', windowsEnc: '' });
+  for (const os of ['ubuntu', 'windows']) {
+    if (o.clear === os) login[`${os}Enc`] = '';
+    if (typeof o[os] !== 'string' || !o[os]) continue;
+    const problem = passwordProblem(o[os]);
+    if (problem) return { ok: false, error: `${os === 'ubuntu' ? 'Ubuntu' : 'Windows'} password: ${problem}` };
+    login[`${os}Enc`] = encryptPassword(o[os]);
+  }
+  await saveSettings();
+  return { ok: true };
+});
+ipcMain.handle('machines:sign-in', (_e, id) => machines.signIn(String(id)));
 // Saves the user's OpenVPN profile (dropped on the window, or picked in a dialog), encrypted.
 ipcMain.handle('machines:vpn-file', async (_e, file) => {
   let chosen = typeof file === 'string' ? file : '';
@@ -629,6 +645,7 @@ app.whenReady().then(async () => {
   images = new ImageCache({ dir: path.join(app.getPath('userData'), 'images'), onEvent: (e) => send('engine:event', e) });
   await images.load();
   machines = new MachineManager({ images, dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e), getSavePath: () => settings.savePath,
+    getLogin: () => ({ ubuntu: dec(settings.machineLogin?.ubuntuEnc), windows: dec(settings.machineLogin?.windowsEnc) }),
     getVpn: () => ({ method: settings.machineVpn.method, ovpn: dec(settings.machineVpn.ovpnEnc), token: dec(settings.machineVpn.tokenEnc), serviceUser: dec(settings.machineVpn.serviceUserEnc), servicePass: dec(settings.machineVpn.servicePassEnc), country: settings.machineVpn.country }) });
   await machines.load();
   // Download the images machines will need ahead of time, so the first download starts fast.

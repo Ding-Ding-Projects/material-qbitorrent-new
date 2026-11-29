@@ -1521,6 +1521,16 @@
         }, 4000);
         return { ok: true, autoCatch: true };
       }),
+      setLogin: wrap((o = {}) => {
+        const login = (S.settings.machineLogin ||= { hasUbuntu: false, hasWindows: false });
+        for (const [os, key] of [['ubuntu', 'hasUbuntu'], ['windows', 'hasWindows']]) {
+          if (o.clear === os) login[key] = false;
+          if (typeof o[os] === 'string' && o[os]) { if (o[os].length < 8) return { ok: false, error: 'Use at least 8 characters.' }; login[key] = true; } // the demo never keeps what you type
+        }
+        touch();
+        return { ok: true };
+      }),
+      signIn: wrap((id) => { const m = getM(String(id)); return m ? { ok: true, user: 'mqb', password: 'demo-only-password', ssh: m.os === 'ubuntu' ? 'ssh mqb@127.0.0.1 -p 20222' : '', note: 'Demo: this sign-in does not open anything.' } : { ok: false, error: 'No such download machine.' }; }),
       vpnFile: wrap(() => ({ ok: false, error: 'The browser demo cannot add files. Add your OpenVPN file in the desktop app.' })),
       vpnCallback: wrap(async ({ id, callback } = {}) => {
         const m = getM(String(id)); if (!m) return { ok: false, error: 'No such download machine.' };

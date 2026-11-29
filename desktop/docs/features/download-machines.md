@@ -17,6 +17,17 @@ Right-click a download that is on this computer and choose **Move to a download 
 
 Machines can run on Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. If a needed tool is missing, the app installs it with winget on Windows or Homebrew on a Mac. A tool that is already installed is used as it is, even if it was installed while the app was open. If the app still cannot run it, restart your computer and create the machine again.
 
+## Signing in to a machine
+
+Every new machine gets the account `mqb`.
+
+- Save a password for Ubuntu and one for Windows under **Sign-in to your download machines**. They are kept encrypted on this computer and used by new machines. Without one, each machine gets its own random password.
+- **Sign-in details** on a machine card shows the user name, the password and, for Ubuntu, the SSH command.
+- Ubuntu machines have SSH switched on with password sign-in. With VirtualBox, VMware or Hyper-V the SSH port is reachable from this computer only.
+- Ready-made Vagrant images come with a built-in account (`vagrant`, password `vagrant`). New Ubuntu machines switch that password off. New Windows machines keep it, because the app needs it to manage them.
+- Machines made earlier keep the sign-in their image came with, and the card shows it.
+- Windows Sandbox opens already signed in and has no password.
+
 ## System images
 
 Images are downloaded once, checked and cached.

@@ -1,10 +1,11 @@
 // Update checks against GitHub releases, and verified installer downloads.
 import fs from 'node:fs/promises';
-import { createWriteStream, existsSync, readFileSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { compareRelease, parseRelease, assetsFor } from './semver.mjs';
+import { downloadResumable } from '../../download.mjs';
 
 export const REPO = 'Ding-Ding-Projects/material-qbitorrent-new';
 const API = `https://api.github.com/repos/${REPO}/releases`;
@@ -34,7 +35,7 @@ export function startAfterExit(file, { pid = process.pid, spawnImpl = spawn } = 
   spawnImpl('cmd.exe', args, { detached: true, stdio: 'ignore', windowsHide: true }).unref();
 }
 
-export function createUpdater({ app, shell, dataDir, send = () => {}, fetchImpl = fetch, api = API, allow = defaultAllow, platform = process.platform, build = readBuild(), kind = installKind({ platform }), afterExit = startAfterExit } = {}) {
+export function createUpdater({ app, shell, dataDir, send = () => {}, fetchImpl = fetch, api = API, allow = defaultAllow, platform = process.platform, build = readBuild(), kind = installKind({ platform }), afterExit = startAfterExit, retryWait } = {}) {
   let last = null; // the release found by the last check
   let waiting = null; // the installer that opens once the app has closed
   const dir = path.join(dataDir, 'updates');
@@ -61,23 +62,22 @@ export function createUpdater({ app, shell, dataDir, send = () => {}, fetchImpl 
     if (!allow(asset.url)) return { ok: false, error: 'The download address is not a GitHub address, so it was not used.' };
     await fs.mkdir(dir, { recursive: true });
     const file = path.join(dir, path.basename(asset.name));
-    const part = `${file}.part`;
-    const res = await fetchImpl(asset.url, { headers: { 'user-agent': 'material-qbittorrent-updater' } });
-    if (!res.ok || !res.body) return { ok: false, error: `Download failed (${res.status})` };
-    const total = asset.size || Number(res.headers.get('content-length')) || 0;
-    const hash = crypto.createHash('sha256'); let got = 0; let lastEmit = 0;
-    const out = createWriteStream(part);
+    const part = `${file}.${String(last.tag_name).replace(/[^A-Za-z0-9.-]/g, '_')}.part`; // a part belongs to one release
+    const total = asset.size || 0;
+    let lastEmit = 0;
+    // A dropped connection is continued from where it stopped until the whole file is there.
     try {
-      for await (const chunk of res.body) {
-        hash.update(chunk); got += chunk.length;
-        if (!out.write(chunk)) await new Promise((r) => out.once('drain', r));
-        if (Date.now() - lastEmit > 250) { lastEmit = Date.now(); send('engine:event', { type: 'update-download', name, got, total, percent: total ? Math.round(got / total * 100) : null }); }
-      }
-    } finally { await new Promise((r) => out.end(r)); }
-    const bad = async (error) => { await fs.rm(part, { force: true }); return { ok: false, error }; };
-    if (asset.size && got !== asset.size) return bad('The downloaded file has the wrong size, so it was deleted.');
+      await downloadResumable({
+        url: asset.url, part, expected: total, headers: { 'user-agent': 'material-qbittorrent-updater' }, fetchImpl, ...(retryWait ? { wait: retryWait } : {}),
+        onData: ({ bytes, total: all }) => { if (Date.now() - lastEmit > 250) { lastEmit = Date.now(); send('engine:event', { type: 'update-download', name, got: bytes, total: all, percent: all ? Math.round(bytes / all * 100) : null }); } },
+      });
+    } catch (e) { return { ok: false, error: e.message }; }
     const m = /^sha256:([0-9a-f]{64})$/i.exec(asset.digest || '');
-    if (m && hash.digest('hex') !== m[1].toLowerCase()) return bad('The downloaded file does not match the published checksum, so it was deleted.');
+    if (m) {
+      const hash = crypto.createHash('sha256');
+      await new Promise((resolve, reject) => createReadStream(part).on('data', (d) => hash.update(d)).on('end', resolve).on('error', reject));
+      if (hash.digest('hex') !== m[1].toLowerCase()) { await fs.rm(part, { force: true }); return { ok: false, error: 'The downloaded file does not match the published checksum, so it was deleted.' }; }
+    }
     await fs.rename(part, file);
     const ready = { ok: true, path: file, version: label(last.tag_name), verified: m ? 'size and SHA-256' : 'size' };
     send('engine:event', { type: 'update-ready', version: ready.version, name });

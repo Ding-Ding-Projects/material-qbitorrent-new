@@ -48,7 +48,7 @@ export function isoSystem({ osType = '', supported = false } = {}) {
 export const UNSUPPORTED_ISO = 'VirtualBox cannot set this ISO up automatically. Use an Ubuntu, Debian, Windows 10 or Windows 11 installer.';
 
 /** The VBoxManage calls, in order, that create a machine and start the installation. */
-export function isoVmCommands({ id, osType, os, iso, cpus, memoryGb, diskGb, dir, outbox, setupDir, passwordFile, port }) {
+export function isoVmCommands({ id, osType, os, iso, cpus, memoryGb, diskGb, dir, outbox, setupDir, passwordFile, adminPasswordFile = passwordFile, port, sshPort = 0 }) {
   const windows = os === 'windows';
   const disk = path.join(dir, id, 'disk.vdi');
   const share = (name, hostPath, mount, ...extra) => ['sharedfolder', 'add', id, '--name', name, '--hostpath', hostPath, '--automount', '--auto-mount-point', mount, ...extra];
@@ -56,12 +56,14 @@ export function isoVmCommands({ id, osType, os, iso, cpus, memoryGb, diskGb, dir
     ['createvm', '--name', id, '--ostype', osType, '--basefolder', dir, '--register'],
     ['modifyvm', id, '--cpus', String(cpus), '--memory', String(memoryGb * 1024), '--nic1', 'nat', '--nat-pf1', `webui,tcp,127.0.0.1,${port},,8080`,
       '--graphicscontroller', windows ? 'vboxsvga' : 'vmsvga', '--vram', '64', '--ioapic', 'on', '--boot1', 'disk', '--boot2', 'dvd', '--audio-driver', 'none'],
+    // SSH, reachable from this computer only.
+    ...(sshPort ? [['modifyvm', id, '--nat-pf1', `ssh,tcp,127.0.0.1,${sshPort},,22`]] : []),
     ['createmedium', 'disk', '--filename', disk, '--size', String(diskGb * 1024)],
     ['storagectl', id, '--name', 'SATA', '--add', 'sata', '--controller', 'IntelAhci', '--portcount', '4'],
     ['storageattach', id, '--storagectl', 'SATA', '--port', '0', '--device', '0', '--type', 'hdd', '--medium', disk],
     share('outbox', outbox, windows ? 'O:' : '/outbox'),
     ...(windows ? [share('setup', setupDir, 'S:', '--readonly')] : []),
-    ['unattended', 'install', id, `--iso=${iso}`, '--user=mqb', `--user-password-file=${passwordFile}`, `--admin-password-file=${passwordFile}`,
+    ['unattended', 'install', id, `--iso=${iso}`, '--user=mqb', `--user-password-file=${passwordFile}`, `--admin-password-file=${adminPasswordFile}`,
       '--install-additions', `--hostname=${id}.local`,
       // Windows runs the setup script, with administrator rights, at the sign-in after the next restart.
       ...(windows ? ['--post-install-command=schtasks /create /f /sc onlogon /rl highest /tn MQBSetup /tr "powershell -ExecutionPolicy Bypass -File \\\\vboxsvr\\setup\\setup.ps1" && shutdown /r /t 60'] : []),
