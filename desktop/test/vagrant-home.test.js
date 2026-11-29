@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { appHomes, vagrantEnv, usualHome, hasBox, reuseBox } from '../src/main/vagrant-home.mjs';
-import { ImageCache, MachineManager, vmrunPaths, toolDirs, killTree } from '../src/main/vm.mjs';
+import { ImageCache, MachineManager, vmrunPaths, toolDirs, killTree, descendants } from '../src/main/vm.mjs';
 
 const temp = (t) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mqb-vg-')); t.after(() => fs.rmSync(d, { recursive: true, force: true, maxRetries: 5 })); return d; };
 const BOX = 'bento/ubuntu-24.04';
@@ -112,4 +112,11 @@ test('VMware is looked for in both program folders', () => {
   const env = { ProgramFiles: 'C:\\Program Files', 'ProgramFiles(x86)': 'C:\\Program Files (x86)' };
   assert.deepEqual(vmrunPaths(env), ['C:\\Program Files\\VMware\\VMware Workstation\\vmrun.exe', 'C:\\Program Files (x86)\\VMware\\VMware Workstation\\vmrun.exe']);
   assert.ok(toolDirs('win32', env).includes('C:\\Program Files\\VMware\\VMware Workstation'));
+});
+
+test('every program started by a setup is found, youngest first', () => {
+  const table = ['1 0', '100 1', '200 100', '300 200', '301 200', '400 1'].map((l) => `    ${l}`).join('\n');
+  assert.deepEqual(descendants(table, 100), [300, 301, 200]);
+  assert.deepEqual(descendants(table, 400), []);
+  assert.deepEqual(descendants('', 100), []);
 });

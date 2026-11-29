@@ -16,7 +16,7 @@
 // then uses its qBittorrent Web API engine against the download machine. When a torrent
 // finishes, qBittorrent copies it into a shared "outbox" folder, and the app
 // moves it from there into the chosen download folder.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import fssync from 'node:fs';
@@ -45,11 +45,28 @@ function run(cmd, args, { input, timeout = 15 * 60_000, env, cwd } = {}) {
   });
 }
 
-// "vagrant" and others start further programs. Windows only ends them, and frees their
-// files, when the whole family is ended.
+/** The programs started by "pid", and by those, from "ps -o pid=,ppid=" output. Youngest first. */
+export function descendants(table, pid) {
+  const started = new Map();
+  for (const line of String(table).split('\n')) {
+    const [child, parent] = line.trim().split(/\s+/).map(Number);
+    if (child > 0 && parent > 0) started.set(parent, [...(started.get(parent) || []), child]);
+  }
+  const found = [];
+  const walk = (id) => { for (const c of started.get(id) || []) if (!found.includes(c) && c !== pid) { walk(c); found.push(c); } };
+  walk(pid);
+  return found;
+}
+
+// "vagrant" and others start further programs, which keep working (and hold files open)
+// unless the whole family is ended.
 export function killTree(p) {
-  if (process.platform !== 'win32' || !p.pid) return void p.kill();
-  spawn('taskkill', ['/pid', String(p.pid), '/t', '/f'], { windowsHide: true }).on('error', () => p.kill());
+  if (!p.pid) return void p.kill();
+  if (process.platform === 'win32') return void spawn('taskkill', ['/pid', String(p.pid), '/t', '/f'], { windowsHide: true }).on('error', () => p.kill());
+  // Looked up before the first one ends: afterwards the others no longer point to it.
+  const table = spawnSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' }).stdout || '';
+  for (const id of descendants(table, p.pid)) { try { process.kill(id); } catch { /* already gone */ } }
+  p.kill();
 }
 const exists = async (p) => !!(await fs.stat(p).catch(() => null));
 
