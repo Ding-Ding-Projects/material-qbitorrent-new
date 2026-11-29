@@ -297,7 +297,8 @@ export class Automation {
     // Download queue (built-in engine; qBittorrent keeps its own queue).
     if (engine.kind === 'builtin') {
       const max = c.maxActiveDownloads;
-      const downloading = list.filter((t) => t.progress < 1 && t.state !== 'paused' && t.state !== 'error');
+      // Downloads in download machines, or on their way there, do not count for this computer's queue.
+      const downloading = list.filter((t) => !t.machine && !t.moving && t.progress < 1 && t.state !== 'paused' && t.state !== 'error');
       if (max > 0 && downloading.length > max) {
         const extra = [...downloading].sort((a, b) => b.addedOn - a.addedOn).slice(0, downloading.length - max);
         await engine.pause(extra.map((t) => t.id));

@@ -236,6 +236,7 @@ $('#list').addEventListener('contextmenu', (e) => {
   const el = $(`.row[data-id="${row.dataset.id}"]`) || row;
   menuUi.open(e.clientX, e.clientY, [
     mi('resume', 'Resume', I.play), mi('pause', 'Pause', I.pause), null,
+    ...(movable().length ? [mi('moveToMachine', 'Move to a download machine…', I.folder)] : []),
     mi('copyMagnet', 'Copy magnet link', I.copy), mi('share', 'Share link…', I.magnet), mi('copyHash', 'Copy info hash', I.copy),
     mi('openFolder', 'Open folder', I.folder), mi('exportTorrent', 'Export .torrent', I.file), mi('recheck', 'Force recheck', I.stall), mi('reannounce', 'Reannounce', I.up), null,
     mi('selectAll', 'Select all visible', I.all), mi('invertSelection', 'Invert selection', I.all), mi('selectNone', 'Select none', I.x), null,
@@ -348,6 +349,12 @@ const actions = {
   resume: () => bulkState('resume'),
   remove: () => { const ids = selectedIds(); if (!ids.length) return; confirmRemove(ids); },
   share: () => { if (api.hosted || !window.mqb?.share) return notify('info', 'Share links need the desktop app', ''); const t = S.torrents.find((x) => x.id === S.focus); if (!t) return notify('info', 'Select a torrent first', ''); openShare(FBASE, { id: t.id, name: t.name }); },
+  moveToMachine: () => {
+    if (api.hosted || !api.torrents.move) return notify('info', 'Download machines need the desktop app', '');
+    const ts = movable();
+    if (!ts.length) return notify('info', 'Nothing to move', 'Pick a download that is on this computer and is not already moving.');
+    confirmMove(ts);
+  },
   copyMagnet: async () => { const t = S.torrents.find((x) => x.id === S.focus); if (t?.magnet) { await navigator.clipboard.writeText(t.magnet).catch(() => {}); notify('ok', 'Magnet link copied', t.name); } },
   copyHash: async () => { if (S.focus) { await navigator.clipboard.writeText(S.focus).catch(() => {}); notify('ok', 'Info hash copied', S.focus); } },
   openFolder: () => { const t = S.torrents.find((x) => x.id === S.focus); if (t) api.torrents.openFolder(t.savePath); },
@@ -407,6 +414,31 @@ async function bulkState(kind) {
     { actions: todo.length ? [{ label: 'Undo', run: async () => { await api.torrents[other](todo); refresh(); notify('info', 'Undone', `${todo.length} ${todo.length === 1 ? 'torrent' : 'torrents'} ${kind === 'pause' ? 'resumed' : 'paused'} again.`); } }] : [] });
 }
 
+// Selected downloads that are on this computer, so they can go into a download machine.
+function movable() {
+  if (api.hosted || !api.torrents.move || S.engine.kind === 'machines') return [];
+  return selectedIds().map((id) => S.torrents.find((t) => t.id === id)).filter((t) => t && !t.machine && !t.moving);
+}
+async function confirmMove(ts) {
+  const scrim = $('#mv-scrim');
+  const machines = (await api.machines.list()).filter((m) => m.state !== 'failed');
+  const one = ts.length === 1;
+  $('#mv-lead').textContent = `${one ? `"${ts[0].name}"` : `${ts.length} downloads`} will download inside the machine, starting again from the beginning there. ${one ? 'It is' : 'They are'} removed from this computer only after the machine has ${one ? 'it' : 'them'}. Finished files are copied into your download folder.`;
+  $('#mv-machine').innerHTML = '<option value="new">A new download machine</option>' + machines.map((m) => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.state)})</option>`).join('');
+  $('#mv-files').checked = false;
+  $('#mv-ok').disabled = false;
+  scrim.hidden = false;
+  $('#mv-machine').focus();
+  $('#mv-cancel').onclick = () => (scrim.hidden = true);
+  scrim.onkeydown = (e) => { if (e.key === 'Escape') scrim.hidden = true; };
+  $('#mv-ok').onclick = async () => {
+    $('#mv-ok').disabled = true;
+    const r = await api.torrents.move({ ids: ts.map((t) => t.id), machine: $('#mv-machine').value, deleteFiles: $('#mv-files').checked });
+    scrim.hidden = true;
+    notify(r.ok ? 'ok' : 'bad', r.ok ? 'Moving to the download machine' : 'Could not move', r.ok ? 'It starts there as soon as the machine is ready. Press Resume to keep it here instead.' : r.error);
+    refresh();
+  };
+}
 function confirmRemove(ids) {
   const scrim = $('#rm-scrim');
   const shownIds = new Set(visible().map((t) => t.id));
@@ -588,7 +620,7 @@ const toggleRegex = () => { S.regex = !S.regex; $('#btn-regex').setAttribute('ar
 
 const H = {
   palette: () => openPalette(), add: () => actions.add(), paste: () => actions.paste(), pause: () => actions.pause(), resume: () => actions.resume(), remove: () => actions.remove(),
-  openFolder: () => actions.openFolder(), copyMagnet: () => actions.copyMagnet(), copyHash: () => actions.copyHash(), selectAll: () => actions.selectAll(), invertSelection: () => actions.invertSelection(),
+  moveToMachine: () => actions.moveToMachine(), openFolder: () => actions.openFolder(), copyMagnet: () => actions.copyMagnet(), copyHash: () => actions.copyHash(), selectAll: () => actions.selectAll(), invertSelection: () => actions.invertSelection(),
   selectNone: () => actions.selectNone(), selectEvery: () => actions.selectEvery(), toggleDetails, toggleRegex, a11yMenu: () => a11y.open(), notifications: () => notifier.toggleDrawer(),
   newTab: () => tabsUi.openCatalogue(), closeTab: () => tabsUi.closeCurrent(), tabLeft: () => tabsUi.move(-1), tabRight: () => tabsUi.move(1), pinTab: () => tabsUi.togglePin(), openEveryTab: () => tabsUi.openEvery(),
   toggleSeeding: () => $('#btn-seed').click(), toggleAlt: () => actions.toggleAlt(), create: () => actions.create(), recheck: () => actions.recheck(), reannounce: () => actions.reannounce(),
@@ -713,7 +745,7 @@ const isTyping = (t) => !!t?.closest?.('input, textarea, select, [contenteditabl
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (e.target.closest?.('.rx-pop') || document.querySelector('.rx-pop')) return;
-    for (const id of ['#add-scrim', '#rm-scrim']) $(id).hidden = true;
+    for (const id of ['#add-scrim', '#rm-scrim', '#mv-scrim']) $(id).hidden = true;
     if (!$('#drawer').hidden) notifier.closeDrawer();
     return;
   }
@@ -1162,6 +1194,8 @@ api.onEngineEvent((e) => {
   if (e.type === 'machine-vpn') notify(e.error ? 'bad' : 'ok', e.error ? 'NordVPN sign-in failed' : e.state === 'connected' ? 'NordVPN connected in the download machine' : 'Signed in, connecting', e.error || '', { burst: e.state === 'connected' });
   if (e.type === 'image' && e.state === 'done') notify('ok', 'System image ready', 'Saved in the cache for every new download machine.');
   if (e.type === 'image' && e.state === 'failed' && !e.verb) notify('bad', 'System image download failed', e.error || ''); // a failed copy of your own ISO is reported where you added it
+  if (e.type === 'moved') notify('ok', 'Moved to the download machine', `${e.name} now downloads in ${e.machine}.`, { burst: true });
+  if (e.type === 'move-failed') notify('bad', 'The move did not work', `${e.name} stays on this computer. ${e.error}`);
   if (e.type === 'machine-ready') notify('ok', 'Download machine ready', e.id, { burst: true });
   if (e.type === 'machine-copied') notify('ok', 'Copied to your download folder', e.name, { burst: true });
   if (e.type === 'machine-finished') notify('ok', 'Download machine finished and deleted', e.name);

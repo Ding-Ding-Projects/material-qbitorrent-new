@@ -38,6 +38,18 @@ export function loginItem({ enabled, mode, execPath, platform, exists }) {
   return { openAtLogin: !!enabled, openAsHidden: mode === 'minimized', args };
 }
 
+/**
+ * The Windows installer starts the app with a "--squirrel-…" argument and waits for it to end.
+ * Returns what to do before ending ({ updateArgs }), or null for a normal start.
+ */
+export function squirrelEvent(argv = [], execPath = '', platform = 'win32') {
+  const event = platform === 'win32' ? argv.find((a) => /^--squirrel-(install|updated|uninstall|obsolete)$/.test(a)) : null;
+  if (!event) return null;
+  const exe = path.win32.basename(execPath);
+  const updateArgs = /-(install|updated)$/.test(event) ? ['--createShortcut', exe] : /-uninstall$/.test(event) ? ['--removeShortcut', exe] : null;
+  return { event, updateArgs };
+}
+
 /** Linux has no login-item API, so the app writes an XDG autostart entry instead. */
 export function autostartDesktopEntry({ execPath, mode, appImage }) {
   const exe = appImage || execPath;

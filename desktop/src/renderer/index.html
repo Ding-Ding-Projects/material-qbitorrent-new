@@ -144,6 +144,17 @@
   </div>
 </div>
 
+<div class="scrim" id="mv-scrim" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mv-title" style="width:min(560px,100%)">
+    <h2 id="mv-title">Move to a download machine</h2>
+    <p class="lead" id="mv-lead"></p>
+    <label for="mv-machine">Download machine</label>
+    <select class="field" id="mv-machine"></select>
+    <label class="check"><input type="checkbox" id="mv-files">Also delete what is already downloaded on this computer</label>
+    <footer><button class="btn ghost" id="mv-cancel">Cancel</button><button class="btn primary" id="mv-ok">Move</button></footer>
+  </div>
+</div>
+
 <!-- Command palette -->
 <div class="scrim" id="pal-scrim" hidden>
   <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">

@@ -1420,6 +1420,16 @@
       pickFolder: wrap(() => { demoNote('In the app, your system folder picker opens. The demo picked a folder for you.'); return `${SAVE_PATH}\\Picked folder`; }),
       pause: wrap((list) => { for (const id of ids(list)) { const t = findT(id); if (t) { setPaused(t); queuedByApp.delete(id); } } touch(); return { ok: true }; }),
       resume: wrap((list) => { for (const id of ids(list)) { const t = findT(id); if (t && ['paused', 'error', 'completed'].includes(t.state)) setRunning(t); } touch(); setTimeout(autoTick, 0); return { ok: true }; }),
+      move: wrap(({ ids: list = [], machine = 'new' } = {}) => {
+        const chosen = S.torrents.filter((t) => list.includes(t.id) && !t.machine);
+        if (!chosen.length) return { ok: false, error: 'Pick a download that is on this computer and is not already moving.' };
+        for (const t of chosen) {
+          if (machine === 'new') attachToMachine(t);
+          else if (getM(machine)) { t.machine = machine; t.waiting = true; t.state = 'queued'; }
+        }
+        touch();
+        return { ok: true, moved: chosen.length };
+      }),
       remove: wrap(({ ids: list, deleteFiles } = {}) => {
         const gone = ids(list);
         const names = S.torrents.filter((t) => gone.includes(t.id)).map((t) => t.name);

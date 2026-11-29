@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('mqb', {
     pause: invoke('torrents:pause'),
     resume: invoke('torrents:resume'),
     remove: invoke('torrents:remove'),
+    move: invoke('torrents:move'),
     details: invoke('torrents:details'),
     openFolder: invoke('torrents:open-folder'),
   },

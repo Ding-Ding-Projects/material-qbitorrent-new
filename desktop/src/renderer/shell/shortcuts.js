@@ -40,6 +40,7 @@ const BASE = [
   { id: 'reannounce', label: 'Reannounce', keys: '', scope: 'idle' },
   { id: 'exportTorrent', label: 'Export .torrent', keys: '', scope: 'idle' },
   { id: 'share', label: 'Share selected torrent as a link', keys: '', scope: 'idle' },
+  { id: 'moveToMachine', label: 'Move to a download machine', keys: '', scope: 'idle' },
   { id: 'tour', label: 'Take a tour', keys: '', scope: 'idle' },
   { id: 'copyHash', label: 'Copy info hash', keys: '', scope: 'idle' },
   { id: 'selectEvery', label: 'Select every match', keys: '', scope: 'idle' },

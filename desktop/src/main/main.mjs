@@ -1,11 +1,13 @@
 // Material qBittorrent: desktop main process.
 import { app, BrowserWindow, ipcMain, dialog, shell, Notification, safeStorage, nativeTheme, Tray, Menu, nativeImage, powerSaveBlocker, powerMonitor } from 'electron';
 import { createShareHandlers } from './share/index.mjs';
-import { startHidden, busyReasons, loginItem, autostartDesktopEntry, CrashBudget, START_MODES } from './lifecycle.mjs';
+import { startHidden, busyReasons, loginItem, autostartDesktopEntry, squirrelEvent, CrashBudget, START_MODES } from './lifecycle.mjs';
+import { spawnSync } from 'node:child_process';
 import { Automation } from '../core/automation.mjs';
 import { MachineManager, ImageCache } from './vm.mjs';
 import { checkOvpn, OVPN_MAX_BYTES } from './ovpn.mjs';
 import { MachinesEngine } from './engines/machines.mjs';
+import { CombinedEngine } from './engines/combined.mjs';
 import fs from 'node:fs/promises';
 import fssync from 'node:fs';
 import path from 'node:path';
@@ -16,6 +18,12 @@ import { QbittorrentEngine, testQbittorrent } from './engines/qbittorrent.mjs';
 import { parseMagnet, findMagnetArg, findTorrentFileArg } from '../shared/magnet.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+// The Windows installer starts the app to make or remove its shortcuts, and waits for it to end.
+const installing = squirrelEvent(process.argv, process.execPath, process.platform);
+if (installing) {
+  if (installing.updateArgs) spawnSync(path.resolve(path.dirname(process.execPath), '..', 'Update.exe'), installing.updateArgs, { timeout: 10_000, windowsHide: true });
+  process.exit(0);
+}
 const APP_VERSION = app.getVersion();
 const SMOKE = process.env.MQB_SMOKE === '1';
 let BUILD = {};
@@ -136,6 +144,11 @@ async function startEngine() {
       engine = new QbittorrentEngine({ url: settings.qbt.url, username: settings.qbt.username, password: decryptPassword(), onEvent: onEngineEvent });
     } else {
       engine = new BuiltinEngine({ dataDir, defaultSavePath: settings.savePath, onEvent: onEngineEvent });
+    }
+    // Downloads on this computer can be moved into download machines, and show in the same list.
+    if (settings.engine !== 'machines') {
+      engine = new CombinedEngine({ primary: engine, manager: machines, storeFile: path.join(dataDir, 'moves.json'), onEvent: onEngineEvent,
+        machines: new MachinesEngine({ manager: machines, getOptions: () => settings.machines, onEvent: onEngineEvent }) });
     }
     engineInfo = await engine.start();
     if (settings.limits) await engine.setLimits(settings.limits);
@@ -449,6 +462,10 @@ ipcMain.handle('torrents:pick-file', async () => {
 ipcMain.handle('torrents:pick-folder', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'], defaultPath: settings.savePath });
   return r.canceled ? null : r.filePaths[0];
+});
+ipcMain.handle('torrents:move', async (_e, { ids, machine, deleteFiles } = {}) => {
+  if (!engine?.move) return { ok: false, error: 'Downloads are already in download machines, or no engine is running.' };
+  return engine.move(okIds(ids), { machine: String(machine || 'new'), deleteFiles: !!deleteFiles }).catch((e) => ({ ok: false, error: e.message }));
 });
 ipcMain.handle('torrents:pause', (_e, ids) => engine?.pause(okIds(ids)));
 ipcMain.handle('torrents:resume', (_e, ids) => engine?.resume(okIds(ids)));

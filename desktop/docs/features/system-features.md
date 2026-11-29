@@ -14,7 +14,7 @@ Descriptions from extensions are shown as safe Markdown ([Markdown preview](offl
 
 ## Updates
 
-Check for a new version and install it from Tools > Updates. Your settings and data stay.
+Check for a new version and install it from Tools > Updates. Your settings and data stay. A newer build of the same version counts as an update. After the download, **Restart to install** closes the app and then opens the installer; if you keep the app running, the installer opens the next time it closes.
 
 ## Scheduled settings
 

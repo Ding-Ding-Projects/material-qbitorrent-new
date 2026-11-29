@@ -63,17 +63,24 @@ export default {
       const r = await check(ctx);
       if (!r.ok) { out.innerHTML = `<p class="err-msg">${esc(r.error)}</p>`; return; }
       if (r.none) { out.innerHTML = '<p>No releases are published yet.</p>'; return; }
-      if (!r.newer) { out.innerHTML = `<p>You are up to date (latest is ${esc(r.latest)}).</p>`; return; }
-      out.innerHTML = `<h3>Version ${esc(r.latest)} is available${r.prerelease ? ' (pre-release)' : ''}</h3>${r.page ? `<p><a href="${esc(r.page)}" id="up-notes">Release notes</a></p>` : ''}
-        ${r.assets.length ? r.assets.map((a) => `<div class="sys-row"><b>${esc(a.name)}</b><span class="sys-muted">${esc(bytes(a.size))}</span><button class="btn primary" data-dl="${esc(a.name)}">Download and open installer</button></div>`).join('') : '<p>No installer for this system is attached to that release.</p>'}
+      if (r.comparable && !r.newer) { out.innerHTML = `<p>You are up to date (latest is ${esc(r.latest)}).</p>`; return; }
+      out.innerHTML = `<h3>${r.comparable ? `Version ${esc(r.latest)} is available` : `The latest release is ${esc(r.latest)}`}${r.prerelease ? ' (pre-release)' : ''}</h3>${r.comparable ? '' : '<p>This copy has no build record, so it cannot be compared with the release.</p>'}${r.page ? `<p><a href="${esc(r.page)}" id="up-notes">Release notes</a></p>` : ''}
+        ${r.assets.length ? r.assets.map((a) => `<div class="sys-row"><b>${esc(a.name)}</b><span class="sys-muted">${esc(bytes(a.size))}</span><button class="btn primary" data-dl="${esc(a.name)}">Download update</button></div>`).join('') : '<p>No installer for this system is attached to that release.</p>'}
         <div class="sys-bar"><i id="up-bar"></i></div><p class="sys-muted" id="up-pct"></p>`;
       const notes = out.querySelector('#up-notes'); if (notes) notes.onclick = (e) => { e.preventDefault(); ctx.call('openPage', { url: r.page }); };
       out.querySelectorAll('[data-dl]').forEach((b) => (b.onclick = async () => {
         b.disabled = true;
         const d = await ctx.call('download', { name: b.dataset.dl });
         if (!d.ok) { b.disabled = false; return ctx.notify('bad', 'Download failed', d.error); }
-        const o = await ctx.call('install', { name: b.dataset.dl, quit: false });
-        if (!o.ok) ctx.notify('bad', 'Could not open the installer', o.error); else ctx.notify('ok', 'Installer opened', `Verified by ${d.verified}. Close the app to finish.`);
+        // The same button now installs: the app has to close before its files can be replaced.
+        ctx.notify('ok', 'Update downloaded', `Verified by ${d.verified}.`);
+        b.textContent = 'Restart to install';
+        b.disabled = false;
+        b.onclick = async () => {
+          if (!ctx.confirmTwice(b, 'Press again: the app will close')) return;
+          const o = await ctx.call('install', { name: b.dataset.dl, quit: true });
+          if (!o.ok) ctx.notify('bad', 'Could not open the installer', o.error);
+        };
       }));
     };
   },

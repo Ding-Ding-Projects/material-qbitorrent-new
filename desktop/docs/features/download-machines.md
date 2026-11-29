@@ -3,6 +3,16 @@
 
 The **Download machines** tab runs each torrent inside its own Ubuntu or Windows 11 machine, or inside one shared machine that you keep. Only finished files are copied into your download folder, so nothing a torrent does can reach the rest of your computer while it runs.
 
+## Moving a download into a machine
+
+Right-click a download that is on this computer and choose **Move to a download machine…**. Pick a new machine or one you already have. Several selected downloads go to the same machine.
+
+- The download pauses here and starts again from the beginning inside the machine.
+- It is removed from this computer only after the machine lists it. What was already downloaded here is kept unless you tick the box to delete it.
+- Until then it shows as queued with the reason, for example waiting for the machine or for NordVPN. Press *Resume* to cancel the move and keep it here.
+- If the machine fails or is deleted, the download stays here and carries on as before.
+- This works with the built-in engine and a connected qBittorrent. Moved downloads stay in the same list.
+
 ## Supported hosts
 
 Machines can run on Multipass, VirtualBox, VMware, Hyper-V or Windows Sandbox. If a needed tool is missing, the app installs it with winget on Windows or Homebrew on a Mac. A tool that is already installed is used as it is, even if it was installed while the app was open. If the app still cannot run it, restart your computer and create the machine again.

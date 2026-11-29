@@ -31,6 +31,36 @@ export function compareSemver(a, b) {
   return comparePre(x.pre, y.pre);
 }
 
+/**
+ * Reads a release tag: "material-v0.1.0-Cha-Siu-Sou-r48" (this project, one release per build,
+ * numbered by the run) or a plain "v1.2.0". Returns { version, codeName, run } or null.
+ */
+export function parseRelease(tag) {
+  const text = String(tag ?? '').trim();
+  const built = /^(?:[A-Za-z]+-)?v(\d+\.\d+\.\d+)-(.+)-r(\d+)$/.exec(text);
+  if (built) return { version: built[1], codeName: built[2].replace(/-/g, ' '), run: +built[3] };
+  return parseSemver(text) ? { version: text.replace(/^v/, ''), codeName: '', run: null } : null;
+}
+
+/**
+ * Compares a release tag with what runs here: 1 when the release is newer, 0 the same, -1 older,
+ * null when it cannot be told (a development build has no run number).
+ */
+export function compareRelease(tag, { version, run } = {}) {
+  const r = parseRelease(tag);
+  const cmp = r ? compareSemver(r.version, version) : null;
+  if (cmp !== 0 || r.run === null) return cmp;
+  return Number.isInteger(run) ? Math.sign(r.run - run) : null;
+}
+
+/** The installer assets that fit how this copy of the app was installed. */
+export function assetsFor(assets, platform, kind) {
+  const all = pickAssets(assets, platform).filter((a) => !/deployer/i.test(a.name)); // a separate program
+  const fits = { squirrel: (n) => /setup/i.test(n), portable: (n) => !/setup/i.test(n), appimage: (n) => /\.appimage$/i.test(n) }[kind];
+  const chosen = fits ? all.filter((a) => fits(a.name)) : [];
+  return chosen.length ? chosen : all;
+}
+
 const EXT = {
   win32: ['.exe', '.msi'],
   darwin: ['.dmg', '.pkg'],

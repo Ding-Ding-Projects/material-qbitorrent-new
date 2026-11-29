@@ -39,15 +39,18 @@ export class MachinesEngine {
     for (const p of [...this.pending]) {
       const e = this.engines.get(p.machineId);
       const pm = this.manager.get(p.machineId);
-      if (!e) { if (!pm || pm.state === 'failed') this.pending.splice(this.pending.indexOf(p), 1); continue; }
+      if (!e) {
+        if (!pm || pm.state === 'failed') { this.#drop(p); await p.onFailed?.(pm ? `The download machine failed: ${pm.message}` : 'The download machine was deleted.'); }
+        continue;
+      }
       // With NordVPN on, nothing starts until the VPN inside the download machine is connected.
       if (pm?.nordvpn && pm.vpnState !== 'connected') {
         if (!this.lastVpnCheck?.[pm.id] || Date.now() - this.lastVpnCheck[pm.id] > 15_000) { (this.lastVpnCheck ||= {})[pm.id] = Date.now(); this.manager.vpnCheck(pm).catch(() => {}); }
         continue;
       }
-      this.pending.splice(this.pending.indexOf(p), 1);
-      if (p.kind === 'magnet') await e.addMagnet(p.payload, { ...p.opts, savePath: undefined });
-      else await e.addTorrentFile(p.payload, { ...p.opts, savePath: undefined });
+      if (p.track) { await this.#deliverMove(e, p); continue; }
+      this.#drop(p);
+      await this.#hand(e, p);
       this.onEvent({ type: 'machine-added', id: p.machineId, name: p.name });
     }
     // Disposable per-download machines delete themselves once their torrent is done and copied out.
@@ -69,12 +72,49 @@ export class MachinesEngine {
     }
   }
 
+  #drop(p) { const i = this.pending.indexOf(p); if (i >= 0) this.pending.splice(i, 1); }
+  #hand(e, p) { return p.kind === 'magnet' ? e.addMagnet(p.payload, { ...p.opts, savePath: undefined }) : e.addTorrentFile(p.payload, { ...p.opts, savePath: undefined }); }
+
+  // A download being moved stays waiting until the machine lists it, so it is never lost.
+  async #deliverMove(e, p) {
+    if (p.busy) return;
+    p.busy = true;
+    try {
+      const there = () => e.list().some((t) => t.id === p.track);
+      if (!there() && !p.sent) { await this.#hand(e, p); p.sent = Date.now(); }
+      if (there()) {
+        this.#drop(p);
+        this.owner.set(p.track, p.machineId);
+        await p.onDelivered();
+      } else if (Date.now() - p.sent > 60_000) throw new Error('The download machine did not take the download.');
+    } catch (err) {
+      this.#drop(p);
+      await p.onFailed(err.message);
+    } finally { p.busy = false; }
+  }
+
+  /** Queues a download that is moving from this computer. Returns the id of the machine it goes to. */
+  async moveIn({ hash, name, machine = 'new', magnet, file, onDelivered, onFailed }) {
+    let id = machine;
+    if (machine === 'new') id = await this.#create(name);
+    else if (!this.manager.get(machine) || this.manager.get(machine).state === 'failed') throw new Error('That download machine is not available. Choose another one.');
+    this.pending.push({ machineId: id, kind: file ? 'file' : 'magnet', payload: file || magnet, opts: {}, name, track: hash, onDelivered, onFailed });
+    this.#tick().catch((e) => this.onEvent({ type: 'error', message: e.message }));
+    return id;
+  }
+
+  cancelMove(hash) { for (const p of this.pending.filter((x) => x.track === hash)) this.#drop(p); }
+
   async #target(name) {
-    const o = this.getOptions();
-    if (o.mode !== 'per-download') {
+    if (this.getOptions().mode !== 'per-download') {
       const shared = this.manager.machines.find((m) => m.purpose === 'shared' && m.state !== 'failed');
       if (shared) return shared.id;
     }
+    return this.#create(name);
+  }
+
+  async #create(name) {
+    const o = this.getOptions();
     const r = await this.manager.create({ os: o.os, provider: o.provider, disposable: o.disposable, nordvpn: o.nordvpn, iso: o.provider === 'virtualbox' ? o.iso : '', purpose: o.mode === 'per-download' ? 'per-download' : 'shared', name: o.mode === 'per-download' ? `For ${name}` : '' });
     if (!r.ok) throw new Error(r.error);
     return r.id;
