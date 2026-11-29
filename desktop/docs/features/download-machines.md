@@ -33,7 +33,8 @@ Every new machine gets the account `mqb`.
 Images are downloaded once, checked and cached.
 
 - The Ubuntu cloud image is verified against `SHA256SUMS`. An interrupted download can resume.
-- Vagrant boxes are added ahead of time.
+- Vagrant boxes are added ahead of time, into the app's own folder (`.mqb-vagrant` in your user folder), so a download that another Vagrant left running cannot lock them. If that folder is held, a spare one is used.
+- A box already in Vagrant's usual folder is taken over without downloading it again. Large disk files are shared, so they take no extra space on the same drive.
 - Progress shows bytes, speed, time left, elapsed time and the current step.
 
 ## Installing from an ISO
@@ -65,6 +66,10 @@ The token is never shown again or written to the log. See [NordVPN and the kill 
 ## Changing the VPN server
 
 The automation settings can change the server after a set amount of data or time, optionally staying in the same country. See [automation](automation.md).
+
+## Deleting
+
+*Delete* works at any time, also while a machine is still being set up: the setup is stopped first and the virtual machine is removed.
 
 ## If something fails
 

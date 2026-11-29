@@ -221,5 +221,6 @@ export function setupMachines({ api, notify, $ }) {
   // Progress arrives many times a second while images download and machines are set up.
   const imageEvent = throttled(renderImages);
   const machineEvent = throttled(render);
-  return { render: async () => { await render(); await renderImages(); }, imageEvent, machineEvent, addIso, addVpnFile };
+  // Opening the page looks for the tools again: one may have been installed since.
+  return { render: async () => { tools = null; await render(); await renderImages(); }, imageEvent, machineEvent, addIso, addVpnFile };
 }

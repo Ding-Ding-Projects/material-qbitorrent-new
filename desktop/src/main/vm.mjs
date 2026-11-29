@@ -23,23 +23,33 @@ import fssync from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { downloadResumable, addBoxWithRetry, backoff } from './download.mjs';
+import { downloadResumable, addBoxWithRetry, vagrantFailure, backoff } from './download.mjs';
+import { appHomes, usualHome, vagrantEnv, hasBox, reuseBox } from './vagrant-home.mjs';
 import { newLogin, linuxLoginScript, windowsLoginScript, signInDetails } from './login.mjs';
 import { checkOvpn, linuxOpenvpnScript, LINUX_VPN_CHECK } from './ovpn.mjs';
 import { UBUNTU_ISO, latestServerIso, looksLikeIso, parseDetect, isoSystem, isoVmCommands, UNSUPPORTED_ISO } from './iso.mjs';
 
-function run(cmd, args, { input, timeout = 15 * 60_000 } = {}) {
+function run(cmd, args, { input, timeout = 15 * 60_000, env, cwd } = {}) {
   return new Promise((resolve) => {
     let p;
-    try { p = spawn(cmd, args, { windowsHide: true }); } catch (e) { return resolve({ code: -1, out: e.message }); }
+    try { p = spawn(cmd, args, { windowsHide: true, env, cwd }); } catch (e) { return resolve({ code: -1, out: e.message }); }
     let out = '';
-    const t = setTimeout(() => p.kill(), timeout);
+    const t = setTimeout(() => killTree(p), timeout);
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (out += d));
     p.on('error', (e) => { clearTimeout(t); resolve({ code: -1, out: e.message }); });
     p.on('close', (code) => { clearTimeout(t); resolve({ code, out }); });
-    if (input) { p.stdin.write(input); p.stdin.end(); }
+    // Nothing here answers questions: a program that asks one gets "no more input" at once.
+    p.stdin.on('error', () => {});
+    p.stdin.end(input);
   });
+}
+
+// "vagrant" and others start further programs. Windows only ends them, and frees their
+// files, when the whole family is ended.
+export function killTree(p) {
+  if (process.platform !== 'win32' || !p.pid) return void p.kill();
+  spawn('taskkill', ['/pid', String(p.pid), '/t', '/f'], { windowsHide: true }).on('error', () => p.kill());
 }
 const exists = async (p) => !!(await fs.stat(p).catch(() => null));
 
@@ -110,6 +120,8 @@ WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload && systemctl enable --now qbittorrent-nox
 ${openvpn ? linuxOpenvpnScript({ ...openvpn, lockWait: wait }) : nordvpn ? `curl -fsSL https://downloads.nordcdn.com/apps/linux/install.sh -o /tmp/nordvpn-install.sh && sh /tmp/nordvpn-install.sh -n
+# Answers the question about usage statistics (no) that would otherwise wait for someone.
+echo n | nordvpn set analytics off >/dev/null 2>&1 || true
 for n in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 ${hostSubnet || ''}; do nordvpn allowlist add subnet $n >/dev/null 2>&1 || true; done
 nordvpn set killswitch on >/dev/null 2>&1 || true
 ${token ? `nordvpn login --token ${q(token)} >/dev/null 2>&1 && nordvpn connect --group P2P ${country ? q(country) : ''} || echo "NordVPN sign-in failed"` : ''}
@@ -271,8 +283,11 @@ const UBUNTU_IMG = {
 export const BOXES = { ubuntu: 'bento/ubuntu-24.04', windows: 'gusztavvargadr/windows-11' };
 
 export class ImageCache {
-  constructor({ dir, onEvent, detect }) {
+  constructor({ dir, onEvent, detect, vagrantHome, oldVagrantHome }) {
     this.dir = dir;
+    // Without a folder of its own (as in some tests) the usual Vagrant folder is used.
+    this.homes = vagrantHome ? appHomes(vagrantHome) : [];
+    this.oldHome = oldVagrantHome ?? usualHome();
     this.detect = detect ?? detectIso;
     this.pending = new Map(); // id -> running download
     this.inUse = () => false;
@@ -284,6 +299,12 @@ export class ImageCache {
   async load() { await fs.mkdir(this.dir, { recursive: true }); try { this.meta = JSON.parse(await fs.readFile(this.metaFile, 'utf8')); } catch { this.meta = {}; } }
   async #saveMeta() { await fs.writeFile(this.metaFile, JSON.stringify(this.meta, null, 2)); }
   #progress(id, patch) { const j = { ...(this.jobs.get(id) || {}), ...patch }; this.jobs.set(id, j); this.onEvent({ type: 'image', id, ...j }); }
+  /** The app folder that holds this box, or null. */
+  async boxHome(box, provider) {
+    for (const home of this.homes) if (await hasBox(home, box, provider)) return home;
+    return null;
+  }
+
   ubuntuPath() { const m = this.meta[UBUNTU_IMG.id]; return m?.verified && fssync.existsSync(path.join(this.dir, UBUNTU_IMG.file)) ? path.join(this.dir, UBUNTU_IMG.file) : null; }
 
   async list() {
@@ -295,7 +316,7 @@ export class ImageCache {
     for (const prov of ['virtualbox', 'vmware_desktop', 'hyperv']) {
       for (const [os, box] of Object.entries(BOXES)) {
         const id = `${box}@${prov}`;
-        const cached = new RegExp(`${box.replace('/', '\\/')}.*${prov}`).test(have) || (have.includes(box) && have.includes(prov) && this.meta[id]?.cached);
+        const cached = this.homes.length ? !!(await this.boxHome(box, prov)) : new RegExp(`${box.replace('/', '\\/')}.*${prov}`).test(have) || (have.includes(box) && have.includes(prov) && this.meta[id]?.cached);
         out.push({ id, name: `${os === 'windows' ? 'Windows 11' : 'Ubuntu 24.04'} box for ${prov === 'vmware_desktop' ? 'VMware' : prov === 'hyperv' ? 'Hyper-V' : 'VirtualBox'}`, kind: 'box', os, provider: prov, cached: !!cached, at: this.meta[id]?.at || null, job: this.jobs.get(id) || null, available: boxes.code === 0 });
       }
     }
@@ -469,14 +490,28 @@ export class ImageCache {
 
   async #addBoxNow(id, box, provider) {
     this.#progress(id, { state: 'downloading', pct: 0, error: null, detail: null });
-    const r = await addBoxWithRetry(({ clean }) => this.runBoxAdd(id, box, provider, clean), {
-      onRetry: ({ why, attempt }) => this.#progress(id, { state: 'downloading', detail: why === 'busy' ? 'Another Vagrant is downloading this box. Waiting for it to finish.' : why === 'restart' ? 'The part already downloaded could not be continued, so the download starts again.' : `The connection dropped. Resuming from where it stopped (try ${attempt}).` }),
-    });
-    if (r.ok) {
+    const done = async (home) => {
       this.meta[id] = { cached: true, at: new Date().toISOString() };
       await this.#saveMeta();
       this.#progress(id, { state: 'done', pct: 100, detail: null });
-      return { ok: true };
+      return { ok: true, ...(home ? { home } : {}) };
+    };
+    const have = await this.boxHome(box, provider);
+    if (have) return done(have);
+    // A box downloaded before, for example by hand, is taken over instead of downloaded again.
+    if (this.homes.length && (await reuseBox(this.oldHome, this.homes[0], box, provider))) return done(this.homes[0]);
+    const homes = this.homes.length ? this.homes : [undefined];
+    let r;
+    for (const [i, home] of homes.entries()) {
+      const last = i === homes.length - 1;
+      r = await addBoxWithRetry(({ clean }) => this.runBoxAdd(id, box, provider, clean, home), {
+        // A folder another Vagrant holds is left alone; only the last one is waited for.
+        busyTries: last ? 120 : 0,
+        onRetry: ({ why, attempt }) => this.#progress(id, { state: 'downloading', detail: why === 'busy' ? 'Another Vagrant is downloading this box. Waiting for it to finish.' : why === 'restart' ? 'The part already downloaded could not be continued, so the download starts again.' : `The connection dropped. Resuming from where it stopped (try ${attempt}).` }),
+      });
+      if (r.ok) return done(home);
+      if (last || vagrantFailure(r.out) !== 'busy') break;
+      this.#progress(id, { state: 'downloading', pct: 0, detail: 'Another Vagrant is using this download folder, so another folder is used.' });
     }
     const error = r.out.trim().split('\n').slice(-3).join(' ').slice(0, 400) || 'The box could not be downloaded.';
     this.#progress(id, { state: 'failed', error });
@@ -484,9 +519,9 @@ export class ImageCache {
   }
 
   // Without "--clean", Vagrant continues a download that was cut off.
-  runBoxAdd(id, box, provider, clean) {
+  runBoxAdd(id, box, provider, clean, home) {
     return new Promise((resolve) => {
-      const p = spawn('vagrant', ['box', 'add', box, '--provider', provider, ...(clean ? ['--clean'] : [])], { windowsHide: true });
+      const p = spawn('vagrant', ['box', 'add', box, '--provider', provider, ...(clean ? ['--clean'] : [])], { windowsHide: true, env: vagrantEnv(home) });
       let out = ''; let pct = 0; let last = 0;
       const feed = (d) => {
         out = (out + d).slice(-20_000);
@@ -508,8 +543,9 @@ export class ImageCache {
     if (provider === 'sandbox') return { ok: true };
     const pv = { virtualbox: 'virtualbox', vmware: 'vmware_desktop', hyperv: 'hyperv' }[provider];
     const id = `${BOXES[os]}@${pv}`;
-    if (this.meta[id]?.cached) return { ok: true };
-    return this.addBox(os, pv);
+    if (!this.homes.length) return this.meta[id]?.cached ? { ok: true } : this.addBox(os, pv);
+    const home = await this.boxHome(BOXES[os], pv);
+    return home ? { ok: true, home } : this.addBox(os, pv);
   }
 
   async remove(id) {
@@ -524,9 +560,15 @@ export class ImageCache {
     if (id === UBUNTU_IMG.id) { await fs.rm(path.join(this.dir, UBUNTU_IMG.file), { force: true }); delete this.meta[id]; await this.#saveMeta(); return { ok: true }; }
     const [box, prov] = id.split('@');
     if (!Object.values(BOXES).includes(box)) return { ok: false, error: 'Unknown image.' };
-    const r = await run('vagrant', ['box', 'remove', box, '--provider', prov, '--all', '--force']);
+    let r = { code: 0, out: '' };
+    const homes = this.homes.length ? [] : [undefined];
+    for (const home of this.homes) if (await hasBox(home, box, prov)) homes.push(home);
+    for (const home of homes) {
+      const one = await run('vagrant', ['box', 'remove', box, '--provider', prov, '--all', '--force'], { env: vagrantEnv(home) });
+      if (one.code !== 0 && !/not installed/i.test(one.out)) r = one;
+    }
     delete this.meta[id]; await this.#saveMeta();
-    return { ok: r.code === 0 || /not installed/i.test(r.out), error: r.code === 0 ? undefined : r.out.slice(-200) };
+    return { ok: r.code === 0, error: r.code === 0 ? undefined : r.out.slice(-200) };
   }
 
   async size() {
@@ -572,8 +614,14 @@ export function toolDirs(platform = process.platform, env = process.env) {
   if (platform !== 'win32') return [];
   const pf = env.ProgramFiles || 'C:\\Program Files';
   const pf86 = env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
-  return [`${pf}\\Vagrant\\bin`, `${pf}\\Oracle\\VirtualBox`, `${pf}\\Multipass\\bin`, `${pf86}\\VMware\\VMware Workstation`];
+  return [`${pf}\\Vagrant\\bin`, `${pf}\\Oracle\\VirtualBox`, `${pf}\\Multipass\\bin`, `${pf}\\VMware\\VMware Workstation`, `${pf86}\\VMware\\VMware Workstation`];
 }
+
+/** Where VMware Workstation puts "vmrun": newer versions use the 64-bit program folder. */
+export function vmrunPaths(env = process.env) {
+  return [env.ProgramFiles || 'C:\\Program Files', env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)'].map((base) => `${base}\\VMware\\VMware Workstation\\vmrun.exe`);
+}
+const anyExists = async (files) => (await Promise.all(files.map(exists))).some(Boolean);
 
 export function addToPath(current, dirs, platform = process.platform) {
   const sep = platform === 'win32' ? ';' : ':';
@@ -607,6 +655,8 @@ export class MachineManager {
     this.machines = [];
     this.timer = null;
     this.tokenTried = new Map(); // machine id -> the saved token last tried there
+    this.procs = new Map(); // machine id -> the setup program running for it
+    this.deleting = new Set();
     if (images) images.inUse = (id) => this.machines.some((m) => m.iso === id && m.state === 'working');
   }
 
@@ -639,7 +689,7 @@ export class MachineManager {
     const win = process.platform === 'win32';
     const sandboxExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsSandbox.exe');
     const vbox = (await this.#has('VBoxManage', ['--version'])) || (win && (await exists('C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe')));
-    const vmware = (await this.#has('vmrun', [])) || (win && (await exists('C:\\Program Files (x86)\\VMware\\VMware Workstation\\vmrun.exe'))) || (process.platform === 'darwin' && (await exists('/Applications/VMware Fusion.app')));
+    const vmware = (await this.#has('vmrun', [])) || (win && (await anyExists(vmrunPaths()))) || (process.platform === 'darwin' && (await exists('/Applications/VMware Fusion.app')));
     return {
       multipass: await this.#has('multipass', ['version']),
       vagrant: await this.#has('vagrant', ['--version']),
@@ -677,20 +727,25 @@ export class MachineManager {
       if (!r.ok) throw new Error(`Could not install ${tool} automatically: ${r.out}`);
       if (!(await this.tools())[tool]) throw new Error(`${tool} is installed, but the app cannot run it yet. Restart your computer, then try again.`);
     }
-    if (provider === 'vmware') {
-      const plugins = (await run('vagrant', ['plugin', 'list'])).out;
-      if (!/vagrant-vmware-desktop/.test(plugins)) {
-        this.step(m, 'Installing the Vagrant VMware plugin');
-        await this.install('vmwareUtility');
-        const r = await run('vagrant', ['plugin', 'install', 'vagrant-vmware-desktop'], { timeout: 20 * 60_000 });
-        if (r.code !== 0) throw new Error(`Could not install the Vagrant VMware plugin: ${r.out.slice(-300)}`);
-      }
-    }
     if (provider === 'multipass' && process.platform === 'win32') await run('multipass', ['set', 'local.privileged-mounts=true']);
   }
 
   /** The sign-in of one machine, asked for only when the user wants to see it. */
   signIn(id) { const m = this.get(id); return m ? { ok: true, ...signInDetails(m) } : { ok: false, error: 'No such download machine.' }; }
+  // Vagrant keeps its plugins in the same folder as its boxes.
+  async #vmwarePlugin(m) {
+    const env = vagrantEnv(m.vagrantHome);
+    const plugins = (await run('vagrant', ['plugin', 'list'], { env })).out;
+    if (/vagrant-vmware-desktop/.test(plugins)) return;
+    this.step(m, 'Installing the Vagrant VMware plugin');
+    await this.install('vmwareUtility');
+    const r = await run('vagrant', ['plugin', 'install', 'vagrant-vmware-desktop'], { timeout: 20 * 60_000, env });
+    if (r.code !== 0) throw new Error(`Could not install the Vagrant VMware plugin: ${r.out.slice(-300)}`);
+  }
+
+  // False once the machine is deleted or being deleted: its setup must then stop.
+  #alive(m) { return this.machines.includes(m) && !this.deleting.has(m.id); }
+
   list() { return this.machines.map(({ password, guestPassword, login, log, ...m }) => ({ ...m, log: (log || []).slice(-8), steps: m.steps || [] })); }
   get(id) { return this.machines.find((x) => x.id === id) || null; }
 
@@ -712,12 +767,13 @@ export class MachineManager {
     const m = { id, name: name || `${kind === 'windows' ? 'Windows' : 'Ubuntu'} ${provider}`, os: kind, provider, disposable: provider === 'sandbox' ? true : !!disposable, nordvpn: !!nordvpn, purpose, outbox, username: 'mqb', password: crypto.randomBytes(12).toString('base64url'), url: null, state: 'working', message: 'Starting', createdAt: new Date().toISOString(), copied: 0, cpus, memoryGb, diskGb, ...(iso ? { iso, isoName: image.name } : {}), ...(openvpn ? { vpnMethod: 'openvpn' } : {}), ...(provider === 'sandbox' ? {} : { login: newLogin(kind, this.getLogin()) }) };
     this.machines.push(m);
     await this.save();
-    this.#build(m).catch((e) => this.step(m, e.message, 'failed'));
+    this.#build(m).catch((e) => { if (this.#alive(m)) this.step(m, e.message, 'failed'); });
     return { ok: true, id };
   }
 
   async #build(m) {
     await this.#ensure(m, m.provider);
+    if (!this.#alive(m)) return;
     if (m.iso) {
       this.step(m, 'Getting the installer ISO (downloaded once, then reused from the cache)');
       const r = await this.images.ensureIso(m.iso);
@@ -728,7 +784,10 @@ export class MachineManager {
       this.step(m, 'Getting the system image (downloaded once, then reused from the cache)');
       const r = await this.images.ensure(m.os, m.provider);
       if (!r.ok) throw new Error(`Could not get the system image: ${r.error}`);
+      if (r.home) m.vagrantHome = r.home;
     }
+    if (!this.#alive(m)) return;
+    if (m.provider === 'vmware') await this.#vmwarePlugin(m);
     if (m.provider === 'multipass') return this.#createMultipass(m);
     if (m.provider === 'sandbox') return this.#createSandbox(m);
     return this.#createVagrant(m);
@@ -851,9 +910,11 @@ export class MachineManager {
     if (m.dir) {
       const q = args.map((a) => `'${String(a).replace(/'/g, `'\\''`)}'`).join(' ');
       return new Promise((resolve) => {
-        const p = spawn('vagrant', ['ssh', '-c', `sudo ${q}`], { cwd: m.dir, windowsHide: true });
+        const p = spawn('vagrant', ['ssh', '-c', `sudo ${q}`], { cwd: m.dir, windowsHide: true, env: vagrantEnv(m.vagrantHome) });
+        p.stdin.on('error', () => {});
+        p.stdin.end();
         let out = ''; p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d));
-        const t = setTimeout(() => p.kill(), timeout);
+        const t = setTimeout(() => killTree(p), timeout);
         p.on('close', (code) => { clearTimeout(t); resolve({ code, out }); });
         p.on('error', (e) => resolve({ code: -1, out: e.message }));
       });
@@ -961,7 +1022,7 @@ export class MachineManager {
     if (m.iso) return { ok: false, error: 'Windows machines installed from an ISO cannot change server while running.' };
     if (m.provider === 'sandbox' || !m.dir) return { ok: false, error: 'Windows Sandbox machines cannot change server while running.' };
     const ps = `$d='C:\\Program Files\\OpenVPN\\config-auto'; $old=(Select-String -Path "$d\\nord.ovpn" -Pattern '^remote ' | Select-Object -First 1).Line; $f='filters[servers_groups][identifier]=legacy_p2p&limit=5'; $list=Invoke-RestMethod "https://api.nordvpn.com/v1/servers/recommendations?$f"; $srv=($list | Where-Object { $old -notmatch $_.station } | Select-Object -First 1).hostname; Invoke-WebRequest -UseBasicParsing -Uri "https://downloads.nordcdn.com/configs/files/ovpn_udp/servers/$srv.udp.ovpn" -OutFile "$d\\nord.ovpn"; (Get-Content "$d\\nord.ovpn") -replace '^auth-user-pass.*$','auth-user-pass nord.auth' | Set-Content "$d\\nord.ovpn"; Restart-Service OpenVPNService; Start-Sleep 12; Write-Output "SERVER=$srv"`;
-    const r = await new Promise((resolve) => { const p = spawn('vagrant', ['winrm', '-c', ps], { cwd: m.dir, windowsHide: true }); let out = ''; p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d)); p.on('close', (code) => resolve({ code, out })); p.on('error', (e) => resolve({ code: -1, out: e.message })); });
+    const r = await new Promise((resolve) => { const p = spawn('vagrant', ['winrm', '-c', ps], { cwd: m.dir, windowsHide: true, env: vagrantEnv(m.vagrantHome) }); let out = ''; p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d)); p.on('close', (code) => resolve({ code, out })); p.on('error', (e) => resolve({ code: -1, out: e.message })); });
     const server = /SERVER=(\S+)/.exec(r.out)?.[1];
     return server ? { ok: true, server } : { ok: false, error: r.out.trim().slice(-200) || 'The server change failed.' };
   }
@@ -1010,27 +1071,30 @@ export class MachineManager {
     }
     await fs.writeFile(path.join(dir, 'Vagrantfile'), vagrantfile({ os: m.os, provider: m.provider, cpus: m.cpus, memoryGb: m.memoryGb, outbox: m.outbox.replace(/\\/g, '/'), port, sshPort: m.os === 'ubuntu' ? port + 2000 : 0 }));
     if (m.os === 'ubuntu') m.sshPort = port + 2000;
+    if (!this.#alive(m)) return;
+    m.dir = dir;
     this.step(m, `Creating the ${m.os === 'windows' ? 'Windows 11' : 'Ubuntu'} download machine with ${m.provider} (the first one downloads the image, which can take a while)`);
     const pv = { virtualbox: 'virtualbox', vmware: 'vmware_desktop', hyperv: 'hyperv' }[m.provider];
     let told = 0;
     const say = (message) => { m.message = message; if (Date.now() - told > 500) { told = Date.now(); this.onEvent({ type: 'machine', id: m.id, state: 'working', message }); } };
     const up = () => new Promise((resolve) => {
-      const p = spawn('vagrant', ['up', '--provider', pv], { cwd: dir, windowsHide: true });
+      const p = spawn('vagrant', ['up', '--provider', pv], { cwd: dir, windowsHide: true, env: vagrantEnv(m.vagrantHome) });
       let out = '';
       const feed = (d) => { out = (out + d).slice(-20_000); const last = String(d).trim().split(/\r?\n/).pop(); if (last) say(last.replace(/^==> \S+: /, '').slice(0, 160)); };
       p.stdout.on('data', feed); p.stderr.on('data', feed);
+      this.procs.set(m.id, p);
       p.on('error', (e) => resolve({ code: -1, out: e.message }));
-      p.on('close', (code) => resolve({ code, out }));
+      p.on('close', (code) => { if (this.procs.get(m.id) === p) this.procs.delete(m.id); resolve({ code, out }); });
     });
     let r = await up();
     // "vagrant up" downloads a box that is missing; only such download trouble is tried again.
-    for (let attempt = 2; attempt <= 6 && r.code !== 0 && /downloading the remote file|other\s+Vagrant\s+processes/i.test(r.out) && this.machines.includes(m); attempt++) {
+    for (let attempt = 2; attempt <= 6 && r.code !== 0 && /downloading the remote file|other\s+Vagrant\s+processes/i.test(r.out) && this.#alive(m); attempt++) {
       say(`The box download was interrupted. Continuing it (try ${attempt}).`);
       await new Promise((res) => setTimeout(res, 30_000));
       r = await up();
     }
+    if (!this.#alive(m)) return;
     if (r.code !== 0) throw new Error(`The download machine could not start: ${r.out.trim().slice(-300)}`);
-    m.dir = dir;
     m.url = `http://127.0.0.1:${port}`;
     await this.#waitWebUi(m);
   }
@@ -1056,6 +1120,7 @@ export class MachineManager {
   async #waitWebUi(m) {
     this.step(m, 'Checking the download machine answers');
     for (let i = 0; i < 60; i++) {
+      if (!this.#alive(m)) return;
       try {
         const res = await fetch(`${m.url}/api/v2/app/version`, { signal: AbortSignal.timeout(4000) });
         if (res.status === 200 || res.status === 403) {
@@ -1104,9 +1169,25 @@ export class MachineManager {
   async destroy(id) {
     const m = this.get(id);
     if (!m) return { ok: false, error: 'No such download machine.' };
+    if (this.deleting.has(id)) return { ok: false, error: 'This download machine is already being deleted.' };
+    this.deleting.add(id);
+    try { return await this.#remove(m); } finally { this.deleting.delete(id); }
+  }
+
+  async #remove(m) {
+    const id = m.id;
     await this.copyOut();
     this.step(m, 'Deleting the download machine');
+    // A setup that is still running is stopped first, or it would carry on creating the machine.
+    const setup = this.procs.get(id);
+    if (setup) {
+      const ended = new Promise((res) => { const t = setTimeout(res, 30_000); setup.once('close', () => { clearTimeout(t); res(); }); });
+      killTree(setup);
+      await ended;
+    }
     let r = { code: 0, out: '' };
+    // Vagrant refuses even to delete a machine whose shared folder has gone missing.
+    if (m.dir) await fs.mkdir(m.outbox, { recursive: true });
     if (m.provider === 'multipass') r = await run('multipass', ['delete', '--purge', m.id]);
     if (m.iso && m.vm) {
       await run('VBoxManage', ['controlvm', m.vm, 'poweroff'], { timeout: 60_000 }); // fails when it is already off
@@ -1117,7 +1198,7 @@ export class MachineManager {
         await new Promise((res) => setTimeout(res, 2000));
       }
     }
-    if (m.provider !== 'sandbox' && m.dir) r = await new Promise((resolve) => { const p = spawn('vagrant', ['destroy', '-f'], { cwd: m.dir, windowsHide: true }); p.on('close', (code) => resolve({ code, out: '' })); p.on('error', (e) => resolve({ code: -1, out: e.message })); });
+    if (m.provider !== 'sandbox' && m.dir) r = await new Promise((resolve) => { const p = spawn('vagrant', ['destroy', '-f'], { cwd: m.dir, windowsHide: true, env: vagrantEnv(m.vagrantHome) }); p.on('close', (code) => resolve({ code, out: '' })); p.on('error', (e) => resolve({ code: -1, out: e.message })); });
     if (r.code !== 0 && !/does not exist/.test(r.out)) return { ok: false, error: r.out.trim().slice(-300) || 'The download machine could not be deleted.' };
     // A virtual machine program can hold a log file for a few seconds after the machine is gone.
     // The machine is already deleted, so a file that stays behind must not stop the clean-up.
@@ -1137,7 +1218,7 @@ export class MachineManager {
       ? await run('multipass', [on ? 'start' : 'stop', m.id])
       : m.iso
       ? await run('VBoxManage', on ? ['startvm', m.vm, '--type', 'headless'] : ['controlvm', m.vm, 'savestate'])
-      : await new Promise((resolve) => { const p = spawn('vagrant', [on ? 'up' : 'halt'], { cwd: m.dir, windowsHide: true }); p.on('close', (code) => resolve({ code, out: '' })); });
+      : await new Promise((resolve) => { const p = spawn('vagrant', [on ? 'up' : 'halt'], { cwd: m.dir, windowsHide: true, env: vagrantEnv(m.vagrantHome) }); p.on('close', (code) => resolve({ code, out: '' })); });
     this.step(m, on ? 'Ready' : 'Stopped', on ? 'ready' : 'stopped');
     return { ok: r.code === 0 };
   }

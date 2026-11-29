@@ -642,7 +642,7 @@ app.whenReady().then(async () => {
   await loadSettings();
   if (settings.magnetHandler && !SMOKE) registerMagnetHandler();
   createWindow();
-  images = new ImageCache({ dir: path.join(app.getPath('userData'), 'images'), onEvent: (e) => send('engine:event', e) });
+  images = new ImageCache({ vagrantHome: process.env.MQB_VAGRANT_HOME || path.join(app.getPath('home'), '.mqb-vagrant'), dir: path.join(app.getPath('userData'), 'images'), onEvent: (e) => send('engine:event', e) });
   await images.load();
   machines = new MachineManager({ images, dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e), getSavePath: () => settings.savePath,
     getLogin: () => ({ ubuntu: dec(settings.machineLogin?.ubuntuEnc), windows: dec(settings.machineLogin?.windowsEnc) }),
