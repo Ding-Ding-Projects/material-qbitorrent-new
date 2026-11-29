@@ -4,6 +4,7 @@ import { createShareHandlers } from './share/index.mjs';
 import { startHidden, busyReasons, loginItem, autostartDesktopEntry, CrashBudget, START_MODES } from './lifecycle.mjs';
 import { Automation } from '../core/automation.mjs';
 import { MachineManager, ImageCache } from './vm.mjs';
+import { checkOvpn, OVPN_MAX_BYTES } from './ovpn.mjs';
 import { MachinesEngine } from './engines/machines.mjs';
 import fs from 'node:fs/promises';
 import fssync from 'node:fs';
@@ -70,8 +71,8 @@ const DEFAULTS = () => ({
   confirmQuit: true,
   crashRecovery: true,
   trayHintShown: false,
-  machines: { mode: 'per-download', os: 'ubuntu', provider: 'multipass', disposable: true, nordvpn: false, prefetch: true },
-  machineVpn: { tokenEnc: '', serviceUserEnc: '', servicePassEnc: '', country: '' },
+  machines: { mode: 'per-download', os: 'ubuntu', provider: 'multipass', disposable: true, nordvpn: false, prefetch: true, iso: '' },
+  machineVpn: { method: 'app', tokenEnc: '', serviceUserEnc: '', servicePassEnc: '', country: '', ovpnEnc: '', ovpnName: '' },
 });
 
 async function loadSettings() {
@@ -92,7 +93,7 @@ async function saveSettings() {
 }
 function publicSettings() {
   const { qbt, machineVpn, ...rest } = settings;
-  return { ...rest, qbt: { url: qbt.url, username: qbt.username, hasPassword: !!qbt.passwordEnc }, machineVpn: { country: machineVpn.country, hasToken: !!machineVpn.tokenEnc, hasService: !!machineVpn.serviceUserEnc }, isMagnetHandler: isMagnetHandler() };
+  return { ...rest, qbt: { url: qbt.url, username: qbt.username, hasPassword: !!qbt.passwordEnc }, machineVpn: { country: machineVpn.country, method: machineVpn.method, hasOvpn: !!machineVpn.ovpnEnc, ovpnName: machineVpn.ovpnName, hasToken: !!machineVpn.tokenEnc, hasService: !!machineVpn.serviceUserEnc }, isMagnetHandler: isMagnetHandler() };
 }
 const dec = (enc) => {
   if (!enc) return '';
@@ -462,7 +463,7 @@ ipcMain.handle('machines:tools', () => machines.tools());
 ipcMain.handle('machines:install', (_e, tool) => (['multipass', 'vagrant', 'virtualbox', 'vmwareUtility'].includes(tool) ? machines.install(tool) : { ok: false }));
 ipcMain.handle('machines:create', (_e, o = {}) => machines.create({
   os: MACHINE_OPTS.os.includes(o.os) ? o.os : 'ubuntu', provider: MACHINE_OPTS.provider.includes(o.provider) ? o.provider : 'multipass',
-  disposable: o.disposable !== false, nordvpn: !!o.nordvpn, purpose: 'shared', name: String(o.name || '').slice(0, 60),
+  disposable: o.disposable !== false, nordvpn: !!o.nordvpn, purpose: 'shared', name: String(o.name || '').slice(0, 60), iso: o.provider === 'virtualbox' ? String(o.iso || '') : '',
   cpus: Math.min(16, Math.max(1, +o.cpus || 2)), memoryGb: Math.min(64, Math.max(1, +o.memoryGb || 2)), diskGb: Math.min(2000, Math.max(20, +o.diskGb || 40)),
 }));
 ipcMain.handle('machines:destroy', (_e, id) => machines.destroy(String(id)));
@@ -471,11 +472,12 @@ ipcMain.handle('machines:set-options', async (_e, o = {}) => {
   const m = settings.machines;
   for (const k of ['mode', 'os', 'provider']) if (MACHINE_OPTS[k].includes(o[k])) m[k] = o[k];
   for (const k of ['disposable', 'nordvpn']) if (typeof o[k] === 'boolean') m[k] = o[k];
+  if (o.iso === '' || images.isos().some((i) => i.id === o.iso)) m.iso = o.iso;
   if (m.provider === 'sandbox') { m.os = 'windows'; m.disposable = true; }
   if (m.provider === 'multipass') m.os = 'ubuntu';
   await saveSettings();
   // Automatic: fetch the image for the new choice in the background.
-  if (m.prefetch !== false) images.ensure(m.os, m.provider).catch(() => {});
+  if (m.prefetch !== false) prefetchImage();
   return publicSettings();
 });
 ipcMain.handle('machines:set-vpn', async (_e, o = {}) => {
@@ -484,9 +486,30 @@ ipcMain.handle('machines:set-vpn', async (_e, o = {}) => {
   if (typeof o.serviceUser === 'string' && o.serviceUser) v.serviceUserEnc = encryptPassword(o.serviceUser.trim());
   if (typeof o.servicePass === 'string' && o.servicePass) v.servicePassEnc = encryptPassword(o.servicePass);
   if (typeof o.country === 'string') v.country = o.country.replace(/[^A-Za-z_ ]/g, '').slice(0, 40);
-  if (o.clear) Object.assign(v, { tokenEnc: '', serviceUserEnc: '', servicePassEnc: '' });
+  if (['app', 'openvpn'].includes(o.method)) v.method = o.method;
+  if (o.clearOvpn) Object.assign(v, { ovpnEnc: '', ovpnName: '' });
+  if (o.clear) Object.assign(v, { tokenEnc: '', serviceUserEnc: '', servicePassEnc: '', ovpnEnc: '', ovpnName: '' });
   await saveSettings();
+  // Machines already waiting for NordVPN use the new token right away.
+  if (typeof o.token === 'string' && o.token.trim()) machines.useSavedLogin().catch(() => {});
   return publicSettings();
+});
+// Saves the user's OpenVPN profile (dropped on the window, or picked in a dialog), encrypted.
+ipcMain.handle('machines:vpn-file', async (_e, file) => {
+  let chosen = typeof file === 'string' ? file : '';
+  if (!chosen) {
+    const r = await dialog.showOpenDialog(win, { title: 'Add your OpenVPN file', properties: ['openFile'], filters: [{ name: 'OpenVPN files', extensions: ['ovpn'] }] });
+    if (r.canceled) return { ok: false, canceled: true };
+    [chosen] = r.filePaths;
+  }
+  if (!/\.ovpn$/i.test(chosen)) return { ok: false, error: 'Choose a file that ends in .ovpn.' };
+  const st = await fs.stat(chosen).catch(() => null);
+  if (!st?.isFile() || st.size > OVPN_MAX_BYTES) return { ok: false, error: 'That file cannot be read, or it is too large for an OpenVPN file.' };
+  const checked = checkOvpn(await fs.readFile(chosen, 'utf8'));
+  if (!checked.ok) return checked;
+  Object.assign(settings.machineVpn, { ovpnEnc: encryptPassword(checked.config), ovpnName: path.basename(chosen), method: 'openvpn' });
+  await saveSettings();
+  return { ok: true, name: settings.machineVpn.ovpnName };
 });
 ipcMain.handle('machines:vpn-signin', async (_e, id) => {
   const r = await machines.vpnSignInStart(String(id));
@@ -501,10 +524,26 @@ ipcMain.handle('machines:vpn-signin', async (_e, id) => {
 });
 ipcMain.handle('machines:vpn-callback', (_e, { id, callback } = {}) => machines.vpnSignInFinish(String(id), String(callback || '')));
 ipcMain.handle('images:list', () => images.list());
-ipcMain.handle('images:download', (_e, { os, provider } = {}) => (provider === 'multipass' || !provider ? images.downloadUbuntu() : images.addBox(os === 'windows' ? 'windows' : 'ubuntu', ['virtualbox', 'vmware_desktop', 'hyperv'].includes(provider) ? provider : 'virtualbox')));
-ipcMain.handle('images:remove', (_e, id) => images.remove(String(id)));
-ipcMain.handle('images:prefetch', async (_e, on) => { settings.machines.prefetch = !!on; await saveSettings(); if (on) images.ensure(settings.machines.os, settings.machines.provider).catch(() => {}); return { ok: true }; });
-ipcMain.handle('machines:use', async () => { settings.engine = 'machines'; await saveSettings(); await startEngine(); if (settings.machines.prefetch !== false) images.ensure(settings.machines.os, settings.machines.provider).catch(() => {}); return publicSettings(); });
+ipcMain.handle('images:download', (_e, { os, provider, iso } = {}) => (iso ? images.ensureIso(String(iso)) : provider === 'multipass' || !provider ? images.downloadUbuntu() : images.addBox(os === 'windows' ? 'windows' : 'ubuntu', ['virtualbox', 'vmware_desktop', 'hyperv'].includes(provider) ? provider : 'virtualbox')));
+// Adds the user's own ISO: the file dropped on the window, or one picked in a dialog.
+ipcMain.handle('images:add-iso', async (_e, file) => {
+  let chosen = typeof file === 'string' ? file : '';
+  if (!chosen) {
+    const r = await dialog.showOpenDialog(win, { title: 'Add an ISO for download machines', properties: ['openFile'], filters: [{ name: 'Disc images', extensions: ['iso'] }] });
+    if (r.canceled) return { ok: false, canceled: true };
+    [chosen] = r.filePaths;
+  }
+  return images.addIso(chosen);
+});
+ipcMain.handle('images:remove', async (_e, id) => {
+  const r = await images.remove(String(id));
+  // The Ubuntu installer can be downloaded again, so only a removed file of the user's own clears the choice.
+  if (r.ok && settings.machines.iso && !images.isos().some((i) => i.id === settings.machines.iso)) { settings.machines.iso = ''; await saveSettings(); }
+  return r;
+});
+ipcMain.handle('images:prefetch', async (_e, on) => { settings.machines.prefetch = !!on; await saveSettings(); if (on) prefetchImage(); return { ok: true }; });
+ipcMain.handle('machines:use', async () => { settings.engine = 'machines'; await saveSettings(); await startEngine(); if (settings.machines.prefetch !== false) prefetchImage(); return publicSettings(); });
+function prefetchImage() { const m = settings.machines; images.ensure(m.os, m.provider, m.iso).catch(() => {}); }
 
 // Feature modules (see src/renderer/features/README.md): main-process actions.
 const featureGroups = await Promise.all(['tools', 'personal', 'safety', 'system', 'docs'].map((g) => import(`../main/features/group-${g}.mjs`).then((m) => m.default).catch(() => ({}))));
@@ -573,10 +612,10 @@ app.whenReady().then(async () => {
   images = new ImageCache({ dir: path.join(app.getPath('userData'), 'images'), onEvent: (e) => send('engine:event', e) });
   await images.load();
   machines = new MachineManager({ images, dataDir: app.getPath('userData'), onEvent: (e) => send('engine:event', e), getSavePath: () => settings.savePath,
-    getVpn: () => ({ token: dec(settings.machineVpn.tokenEnc), serviceUser: dec(settings.machineVpn.serviceUserEnc), servicePass: dec(settings.machineVpn.servicePassEnc), country: settings.machineVpn.country }) });
+    getVpn: () => ({ method: settings.machineVpn.method, ovpn: dec(settings.machineVpn.ovpnEnc), token: dec(settings.machineVpn.tokenEnc), serviceUser: dec(settings.machineVpn.serviceUserEnc), servicePass: dec(settings.machineVpn.servicePassEnc), country: settings.machineVpn.country }) });
   await machines.load();
   // Download the images machines will need ahead of time, so the first download starts fast.
-  if (settings.machines.prefetch !== false && settings.engine === 'machines' && !SMOKE) images.ensure(settings.machines.os, settings.machines.provider).catch(() => {});
+  if (settings.machines.prefetch !== false && settings.engine === 'machines' && !SMOKE) prefetchImage();
   await startEngine();
   const { execFile } = await import('node:child_process');
   const listProcesses = () => new Promise((resolve) => {

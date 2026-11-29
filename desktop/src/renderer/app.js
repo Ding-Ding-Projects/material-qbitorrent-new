@@ -14,7 +14,7 @@ import { createMenu } from './shell/menu.js';
 import { createTabs } from './shell/tabs.js';
 import { createPalette } from './shell/palette.js';
 import { createA11yMenu, clampText, nextTextSize, TEXT_MAX } from './shell/a11y.js';
-import { checkVocabulary } from './shell/vocab.js';
+import { checkVocabulary, makeReplacer } from './shell/vocab.js';
 import { anyModalOpen } from './shell/dom.js';
 import { DESTINATIONS } from './shell/destinations.js';
 import { createSettingsUi, guardNumbers } from './shell/settings-ui.js';
@@ -572,6 +572,8 @@ addEventListener('drop', async (e) => {
   for (const f of e.dataTransfer.files) {
     if (/\.torrent$/i.test(f.name)) await addTorrentBlob(f);
     else if (/\.json$/i.test(f.name) || f.type === 'application/json') await applyVocabFile(f);
+    else if (/\.ovpn$/i.test(f.name) && api.machines?.vpnFile && api.pathForFile) { switchView('machines'); await MC.addVpnFile(api.pathForFile(f)); }
+    else if (/\.iso$/i.test(f.name) && api.images?.addIso && api.pathForFile) { switchView('machines'); await MC.addIso(api.pathForFile(f)); }
   }
 });
 
@@ -965,7 +967,7 @@ async function doRenderSettings() {
     <div class="setting"><span class="lbl">NordVPN inside the download machine</span><p class="help">Connects to a P2P server and turns on its kill switch.</p><div class="ctl">${sw('set-mc-vpn', mach.nordvpn, 'NordVPN inside the download machine')}</div></div>
     <div class="setting"><span class="lbl">Provider</span><p class="help">${provOk(mach.provider) ? 'Ready on this computer.' : 'This provider is not installed yet; some are installed for you.'}</p><div class="ctl">${segHtml('data-mc="provider"', mach.provider, PROVIDER_NAMES.map(([v, l]) => [v, l, provOk(v) ? '' : 'Not available on this computer']))}</div></div>
     <div class="setting"><span class="lbl">Download images automatically</span><p class="help">Fetches the system image in the background before your first download needs it.</p><div class="ctl">${sw('set-mc-prefetch', mach.prefetch !== false, 'Download images automatically')}</div></div>
-    <div class="setting"><label for="set-mc-token">NordVPN access token</label><p class="help">${s.machineVpn?.hasToken ? 'A token is saved. Type to replace it.' : 'Nord Account, NordVPN, Access token. Used by Ubuntu machines.'}</p><div class="ctl"><input class="field" id="set-mc-token" type="password" autocomplete="off" spellcheck="false"></div></div>
+    <div class="setting"><label for="set-mc-token">NordVPN access token</label><p class="help">${s.machineVpn?.hasToken ? 'A token is saved. Type to replace it.' : 'Nord Account, NordVPN, Access token. Used by every download machine, unless you choose an OpenVPN file in Download machines.'}</p><div class="ctl"><input class="field" id="set-mc-token" type="password" autocomplete="off" spellcheck="false"></div></div>
     <div class="setting" data-label="NordVPN service credentials"><span class="lbl">NordVPN service credentials</span><p class="help">${s.machineVpn?.hasService ? 'Saved. Type to replace them.' : 'Manual setup username and password. Used by Windows machines.'}</p><div class="ctl"><label class="sr-only" for="set-mc-suser">Service username</label><input class="field" id="set-mc-suser" autocomplete="off" placeholder="Username" style="min-width:150px"><label class="sr-only" for="set-mc-spass">Service password</label><input class="field" id="set-mc-spass" type="password" autocomplete="off" placeholder="Password" style="min-width:150px"></div></div>
     <div class="setting"><label for="set-mc-country">NordVPN country</label><p class="help">Optional. Empty uses the fastest P2P server.</p><div class="ctl"><input class="field" id="set-mc-country" value="${esc(s.machineVpn?.country || '')}" placeholder="Canada"><button class="btn primary" type="button" id="set-mc-save">Save</button></div></div>
   </div>` : '';
@@ -1159,7 +1161,7 @@ api.onEngineEvent((e) => {
   if (e.type === 'machine-vpn-signin') { notify('info', 'NordVPN sign-in needed', 'Open Download machines and press "Sign in with NordVPN". Your download starts once the VPN is on.'); }
   if (e.type === 'machine-vpn') notify(e.error ? 'bad' : 'ok', e.error ? 'NordVPN sign-in failed' : e.state === 'connected' ? 'NordVPN connected in the download machine' : 'Signed in, connecting', e.error || '', { burst: e.state === 'connected' });
   if (e.type === 'image' && e.state === 'done') notify('ok', 'System image ready', 'Saved in the cache for every new download machine.');
-  if (e.type === 'image' && e.state === 'failed') notify('bad', 'System image download failed', e.error || '');
+  if (e.type === 'image' && e.state === 'failed' && !e.verb) notify('bad', 'System image download failed', e.error || ''); // a failed copy of your own ISO is reported where you added it
   if (e.type === 'machine-ready') notify('ok', 'Download machine ready', e.id, { burst: true });
   if (e.type === 'machine-copied') notify('ok', 'Copied to your download folder', e.name, { burst: true });
   if (e.type === 'machine-finished') notify('ok', 'Download machine finished and deleted', e.name);
@@ -1218,35 +1220,34 @@ function renderAll(animate) {
 // ---------- personal wording file ----------
 let vocab = {};
 try { vocab = JSON.parse(localStorage.getItem('mqb.vocab') || '{}'); } catch { vocab = {}; }
-let vocabPairs = [];
+let wording = makeReplacer();
 vocabUi.kind = vocab.entries ? 'loaded' : 'none';
-function buildVocab() {
-  // Every entry also matches its plural (an ordinary final "s"), so "download machines"
-  // follows "download machine" even when the file only lists the singular.
-  const map = new Map();
-  for (const [k, v] of Object.entries(vocab.entries || {})) {
-    if (!k || typeof v !== 'string' || /\s{2,}/.test(k)) continue;
-    map.set(k.toLowerCase(), v);
-    if (!/s$/i.test(k) && !map.has(`${k.toLowerCase()}s`)) map.set(`${k.toLowerCase()}s`, `${v}s`);
-  }
-  vocabPairs = [...map.entries()].sort((a, b) => b[0].length - a[0].length)
-    .map(([k, v]) => [new RegExp(`(^|[^\\p{L}\\p{N}])(${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')})(?=$|[^\\p{L}\\p{N}])`, 'giu'), v]);
+function buildVocab() { wording = makeReplacer(vocab.entries); }
+const VOCAB_SKIP = 'input, textarea, script, style, .mono, #vocab-cele';
+const VOCAB_ATTRS = ['title', 'aria-label', 'placeholder'];
+// What was last written over each text, so the original is rewritten, never the replacement.
+const worded = new WeakMap();
+function reword(node, slot, current, write) {
+  const slots = worded.get(node) || {};
+  const from = slots[slot]?.to === current ? slots[slot].from : current;
+  const to = wording.text(from);
+  if (to === current) return;
+  worded.set(node, { ...slots, [slot]: { from, to } });
+  write(to);
 }
-const vocabText = (t) => { for (const [re, v] of vocabPairs) t = t.replace(re, (m, pre) => pre + v); return t; };
+const wordText = (n) => { if (!n.parentElement?.closest(VOCAB_SKIP)) reword(n, 'text', n.nodeValue, (t) => { n.nodeValue = t; }); };
+// Labels people see or hear outside text nodes: tooltips, screen-reader names, placeholders.
+const wordAttr = (el, a) => { const v = el.getAttribute?.(a); if (v) reword(el, a, v, (t) => el.setAttribute(a, t)); };
 function applyVocab(root = document.body) {
-  if (!vocabPairs.length) return;
-  if (root.nodeType === 3) root = root.parentElement || document.body;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement?.closest('input, textarea, script, style, .mono, #vocab-cele') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  if (!wording.size) return;
+  if (root.nodeType === 3) return wordText(root);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
-  for (const n of nodes) { const t = vocabText(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
-  // Labels people see or hear outside text nodes: tooltips, screen-reader names, placeholders.
-  const els = root.querySelectorAll ? [root, ...root.querySelectorAll('[title], [aria-label], [placeholder]')] : [];
-  for (const el of els) for (const a of ['title', 'aria-label', 'placeholder']) {
-    const v = el.getAttribute?.(a);
-    if (v) { const t = vocabText(v); if (t !== v) el.setAttribute(a, t); }
-  }
-  const dt = vocabText(document.title); if (dt !== document.title) document.title = dt;
+  nodes.forEach(wordText);
+  for (const el of [root, ...root.querySelectorAll(VOCAB_ATTRS.map((a) => `[${a}]`).join(', '))]) for (const a of VOCAB_ATTRS) wordAttr(el, a);
+  const title = document.querySelector('title')?.firstChild;
+  if (title) wordText(title);
 }
 async function applyVocabFile(file) {
   let text = '';
@@ -1284,13 +1285,16 @@ function commitVocab(r) {
   drawVocabCard();
 }
 buildVocab();
-new MutationObserver((muts) => {
-  if (!vocabPairs.length) return;
+const vocabWatch = new MutationObserver((muts) => {
+  if (!wording.size) return;
   for (const m of muts) {
-    if (m.type === 'characterData') { const t = vocabText(m.target.nodeValue); if (t !== m.target.nodeValue) m.target.nodeValue = t; continue; }
-    for (const n of m.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) applyVocab(n);
+    if (m.type === 'characterData') wordText(m.target);
+    else if (m.type === 'attributes') wordAttr(m.target, m.attributeName);
+    else for (const n of m.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) applyVocab(n);
   }
-}).observe(document.body, { childList: true, subtree: true, characterData: true });
+});
+vocabWatch.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: VOCAB_ATTRS });
+if (document.querySelector('title')) vocabWatch.observe(document.querySelector('title'), { childList: true, subtree: true, characterData: true });
 
 try { S.collapsed = JSON.parse(localStorage.getItem('mqb.collapsed') || '{}'); } catch { S.collapsed = {}; }
 

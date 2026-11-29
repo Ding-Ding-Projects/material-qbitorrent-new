@@ -198,6 +198,7 @@
 
   const BOXES = { ubuntu: 'bento/ubuntu-24.04', windows: 'gusztavvargadr/windows-11' };
   const UBUNTU_IMG = { id: 'ubuntu-24.04-cloud', name: 'Ubuntu 24.04 LTS cloud image', size: 597 * MB };
+  const UBUNTU_ISO = { id: 'ubuntu-24.04-server-iso', name: 'Ubuntu 24.04 LTS server installer (ISO)', size: 3.8 * GB };
 
   let S = store.get('state', null);
   if (!S || S.v !== 1 || !Array.isArray(S.torrents)) { S = fresh(); dirty = true; }
@@ -790,15 +791,16 @@
         out.push({ id, name: `${os === 'windows' ? 'Windows 11' : 'Ubuntu 24.04'} box for ${prov === 'vmware_desktop' ? 'VMware' : prov === 'hyperv' ? 'Hyper-V' : 'VirtualBox'}`, kind: 'box', os, provider: prov, cached: !!S.images[id], at: S.images[id]?.at || null, job: jobs.get(id) || null, available: true });
       }
     }
+    out.push({ id: UBUNTU_ISO.id, name: UBUNTU_ISO.name, kind: 'iso', custom: false, os: 'ubuntu', cached: !!S.images[UBUNTU_ISO.id], size: S.images[UBUNTU_ISO.id] ? UBUNTU_ISO.size : 0, at: S.images[UBUNTU_ISO.id]?.at || null, job: jobs.get(UBUNTU_ISO.id) || null });
     return out;
   }
   function imageJob(id) {
     if (S.images[id]) return Promise.resolve({ ok: true, cached: true });
     const running = jobs.get(id);
     if (running && running.promise && ['downloading', 'verifying'].includes(running.state)) return running.promise;
-    const isFile = id === UBUNTU_IMG.id;
-    const total = isFile ? UBUNTU_IMG.size : id.includes('windows') ? 6.4 * GB : 1.3 * GB;
-    const job = { state: 'downloading', pct: 0, error: null, bytes: 0, total: Math.round(total), startedAt: new Date().toISOString(), source: isFile ? 'cloud-images.ubuntu.com' : 'Vagrant Cloud' };
+    const isFile = id === UBUNTU_IMG.id || id === UBUNTU_ISO.id;
+    const total = isFile ? (id === UBUNTU_ISO.id ? UBUNTU_ISO.size : UBUNTU_IMG.size) : id.includes('windows') ? 6.4 * GB : 1.3 * GB;
+    const job = { state: 'downloading', pct: 0, error: null, bytes: 0, total: Math.round(total), startedAt: new Date().toISOString(), source: id === UBUNTU_ISO.id ? 'releases.ubuntu.com' : isFile ? 'cloud-images.ubuntu.com' : 'Vagrant Cloud' };
     jobs.set(id, job);
     const push = (patch) => { Object.assign(job, patch); event({ type: 'image', id, ...clone(job) }); };
     job.promise = (async () => {
@@ -1468,10 +1470,11 @@
         const OPTS = { mode: ['shared', 'per-download'], os: ['ubuntu', 'windows'], provider: ['multipass', 'virtualbox', 'vmware', 'hyperv', 'sandbox'] };
         for (const k of ['mode', 'os', 'provider']) if (OPTS[k].includes(o[k])) m[k] = o[k];
         for (const k of ['disposable', 'nordvpn']) if (typeof o[k] === 'boolean') m[k] = o[k];
+        if (o.iso === '' || o.iso === UBUNTU_ISO.id) m.iso = o.iso;
         if (m.provider === 'sandbox') { m.os = 'windows'; m.disposable = true; }
         if (m.provider === 'multipass') m.os = 'ubuntu';
         touch();
-        if (m.prefetch !== false) ensureImage(m.os, m.provider).catch(() => {});
+        if (m.prefetch !== false) (m.provider === 'virtualbox' && m.iso ? imageJob(m.iso) : ensureImage(m.os, m.provider)).catch(() => {});
         return publicSettings();
       }),
       setVpn: wrap((o = {}) => {
@@ -1479,7 +1482,17 @@
         if (typeof o.token === 'string' && o.token) v.hasToken = true;
         if (typeof o.serviceUser === 'string' && o.serviceUser) v.hasService = true;
         if (typeof o.country === 'string') v.country = o.country.replace(/[^A-Za-z_ ]/g, '').slice(0, 40);
-        if (o.clear) { v.hasToken = false; v.hasService = false; }
+        if (['app', 'openvpn'].includes(o.method)) v.method = o.method;
+        if (o.clearOvpn) { v.hasOvpn = false; v.ovpnName = ''; }
+        if (o.clear) { v.hasToken = false; v.hasService = false; v.hasOvpn = false; v.ovpnName = ''; }
+        // Like the app: machines waiting for NordVPN use a newly saved token right away.
+        if (typeof o.token === 'string' && o.token) setTimeout(() => {
+          for (const x of S.machines.filter((y) => y.nordvpn && y.os === 'ubuntu' && y.state === 'ready' && y.vpnState !== 'connected')) {
+            x.vpnState = 'connected'; x.vpnServer = pick(SERVERS);
+            step(x, 'Ready, NordVPN connected with the kill switch on (simulated)', 'ready');
+            event({ type: 'machine-vpn', id: x.id, state: 'connected' });
+          }
+        }, 1500);
         touch();
         return publicSettings();
       }),
@@ -1498,6 +1511,7 @@
         }, 4000);
         return { ok: true, autoCatch: true };
       }),
+      vpnFile: wrap(() => ({ ok: false, error: 'The browser demo cannot add files. Add your OpenVPN file in the desktop app.' })),
       vpnCallback: wrap(async ({ id, callback } = {}) => {
         const m = getM(String(id)); if (!m) return { ok: false, error: 'No such download machine.' };
         if (!/^nordvpn:\/\/login\?[A-Za-z0-9=&%._~-]{10,2000}$/.test(String(callback || ''))) return { ok: false, error: 'That is not the NordVPN Continue link. It starts with nordvpn://login?' };
@@ -1510,8 +1524,9 @@
     },
     images: {
       list: wrapThrow(() => imageList()),
-      download: wrap(({ os, provider } = {}) => { const id = provider === 'multipass' || !provider ? UBUNTU_IMG.id : `${BOXES[os === 'windows' ? 'windows' : 'ubuntu']}@${['virtualbox', 'vmware_desktop', 'hyperv'].includes(provider) ? provider : 'virtualbox'}`; imageJob(id); return { ok: true }; }),
+      download: wrap(({ os, provider, iso } = {}) => { const id = iso ? UBUNTU_ISO.id : provider === 'multipass' || !provider ? UBUNTU_IMG.id : `${BOXES[os === 'windows' ? 'windows' : 'ubuntu']}@${['virtualbox', 'vmware_desktop', 'hyperv'].includes(provider) ? provider : 'virtualbox'}`; imageJob(id); return { ok: true }; }),
       remove: wrap((id) => { delete S.images[String(id)]; jobs.delete(String(id)); touch(); return { ok: true }; }),
+      addIso: wrap(() => ({ ok: false, error: 'The browser demo cannot add files. Add an ISO in the desktop app.' })),
       prefetch: wrap((on) => { S.settings.machines.prefetch = !!on; touch(); if (on) ensureImage(S.settings.machines.os, S.settings.machines.provider).catch(() => {}); return { ok: true }; }),
     },
     feature: async (id, action, ...args) => {

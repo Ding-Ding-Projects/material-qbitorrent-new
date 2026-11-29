@@ -65,6 +65,7 @@ The **Download machines** tab runs each torrent inside its own Ubuntu or Windows
   - The Ubuntu cloud image is verified against `SHA256SUMS` and can resume an interrupted download.
   - Vagrant boxes are added ahead of time.
   - Progress shows bytes, speed, time left, elapsed time and the current step.
+- **Install from an ISO (VirtualBox):** the app downloads the Ubuntu server installer by itself, or takes your own Ubuntu, Debian, Windows 10 or Windows 11 ISO, and installs the machine from it with no questions. See [download machines](docs/features/download-machines.md).
 - **NordVPN inside a machine:** torrents wait until the VPN is connected.
   - Ubuntu machines sign in with your access token, or through your browser: press *Sign in with NordVPN*, and the `nordvpn://login` Continue link comes back to the app by itself, or you can paste it.
   - Windows machines get their OpenVPN service credentials from the access token automatically.

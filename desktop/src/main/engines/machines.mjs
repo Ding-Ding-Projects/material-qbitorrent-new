@@ -75,7 +75,7 @@ export class MachinesEngine {
       const shared = this.manager.machines.find((m) => m.purpose === 'shared' && m.state !== 'failed');
       if (shared) return shared.id;
     }
-    const r = await this.manager.create({ os: o.os, provider: o.provider, disposable: o.disposable, nordvpn: o.nordvpn, purpose: o.mode === 'per-download' ? 'per-download' : 'shared', name: o.mode === 'per-download' ? `For ${name}` : '' });
+    const r = await this.manager.create({ os: o.os, provider: o.provider, disposable: o.disposable, nordvpn: o.nordvpn, iso: o.provider === 'virtualbox' ? o.iso : '', purpose: o.mode === 'per-download' ? 'per-download' : 'shared', name: o.mode === 'per-download' ? `For ${name}` : '' });
     if (!r.ok) throw new Error(r.error);
     return r.id;
   }

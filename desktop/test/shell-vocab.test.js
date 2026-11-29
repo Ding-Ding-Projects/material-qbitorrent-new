@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkVocabulary, VOCAB_LIMITS } from '../src/renderer/shell/vocab.js';
+import { checkVocabulary, makeReplacer, VOCAB_LIMITS } from '../src/renderer/shell/vocab.js';
 
 const doc = (entries, extra = {}) => JSON.stringify({ schemaVersion: 1, entries, ...extra });
 
@@ -34,11 +34,31 @@ test('too deep is rejected without recursing forever', () => {
   assert.equal(checkVocabulary(edge(7)).ok, true);  // m is at depth 2; 7 arrays reach depth 8
   assert.equal(checkVocabulary(edge(8)).ok, false);
 });
-test('duplicate keys are found case-insensitively, including exact repeats', () => {
-  const a = checkVocabulary(doc({ Hello: 'a', hello: 'b' }));
-  assert.equal(a.ok, false); assert.match(a.reason, /Duplicate/); assert.equal(a.duplicates.length, 1);
-  const b = checkVocabulary('{"schemaVersion":1,"entries":{"x":"1","x":"2"}}');
-  assert.equal(b.ok, false); assert.match(b.reason, /appears twice/);
+test('an exact repeated phrase is refused', () => {
+  const r = checkVocabulary('{"schemaVersion":1,"entries":{"x":"1","x":"2"}}');
+  assert.equal(r.ok, false); assert.match(r.reason, /appears twice/); assert.equal(r.duplicates.length, 1);
+});
+test('phrases that differ only by capitals are accepted', () => {
+  const r = checkVocabulary(doc({ Hello: 'a', hello: 'b' }));
+  assert.equal(r.ok, true); assert.equal(r.count, 2);
+});
+test('the same capitals win, otherwise capitals are ignored', () => {
+  const w = makeReplacer({ 'Build failed': 'Red', 'build failed': 'red' });
+  assert.equal(w.text('Build failed, then build failed, BUILD FAILED'), 'Red, then red, red');
+});
+test('plurals, whole words and extra spaces', () => {
+  const w = makeReplacer({ box: 'case', 'download machine': 'helper', Issue: 'Snag', issue: 'snag' });
+  assert.equal(w.text('Download  machines in a box, not a boxer'), 'helpers in a case, not a boxer');
+  assert.equal(w.text('Issues and issues'), 'Snags and snags');
+  assert.equal(makeReplacer({ cat: 'dog', cats: 'pack' }).text('cats'), 'pack');
+});
+test('a replacement is never rewritten in the same pass', () => {
+  const w = makeReplacer({ app: 'tiny app', tiny: 'huge' });
+  assert.equal(w.text('an app'), 'an tiny app');
+});
+test('no entries leaves text alone', () => {
+  assert.equal(makeReplacer().size, 0);
+  assert.equal(makeReplacer({}).text('same'), 'same');
 });
 test('invalid shapes explain why', () => {
   assert.match(checkVocabulary('nope').reason, /JSON/);

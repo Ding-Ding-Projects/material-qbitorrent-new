@@ -83,14 +83,38 @@ export function checkVocabulary(text, byteLength) {
     const v = entries[k];
     if (typeof v !== 'string') return { ok: false, reason: `The replacement for "${k.slice(0, 40)}" must be text.` };
     if (cp(v) > L.maxValue) return { ok: false, reason: `The replacement for "${k.slice(0, 40)}" is longer than ${L.maxValue} characters.` };
-    const low = k.toLowerCase();
-    if (seen.has(low)) duplicates.push([seen.get(low), k]); else seen.set(low, k);
+    // "Problem" and "problem" are two phrases, each with its own replacement.
+    if (seen.has(k)) duplicates.push([k, k]); else seen.set(k, k);
   }
   if (duplicates.length) {
-    const shown = duplicates.slice(0, 3).map(([a, b]) => (a === b ? `"${a}" appears twice` : `"${a}" and "${b}" differ only by capitals`)).join('; ');
-    return { ok: false, reason: `Duplicate phrases (ignoring capitals): ${shown}${duplicates.length > 3 ? ` and ${duplicates.length - 3} more` : ''}.`, duplicates };
+    const shown = duplicates.slice(0, 3).map(([a]) => `"${a}" appears twice`).join('; ');
+    return { ok: false, reason: `Duplicate phrases: ${shown}${duplicates.length > 3 ? ` and ${duplicates.length - 3} more` : ''}.`, duplicates };
   }
   const clean = Object.create(null);
   for (const k of keys) clean[k] = entries[k];
   return { ok: true, entries: clean, count: keys.length };
+}
+
+// Turns the entries into a text rewriter. A phrase listed with the same capitals as the text
+// wins; otherwise capitals are ignored. Each phrase also matches its plural (an ordinary final
+// "s"). All phrases are replaced in one pass, so a replacement is never rewritten again.
+export function makeReplacer(entries) {
+  const spaced = (s) => s.replace(/\s+/g, ' ');
+  const list = Object.entries(entries || {}).filter(([k, v]) => k.trim() && typeof v === 'string' && !/\s{2,}/.test(k)).map(([k, v]) => [spaced(k), v]);
+  const exact = new Map();
+  const loose = new Map();
+  const add = (k, v) => {
+    if (exact.has(k)) return;
+    exact.set(k, v);
+    const low = k.toLowerCase();
+    if (!loose.has(low) || k === low) loose.set(low, v);
+  };
+  for (const [k, v] of list) add(k, v);
+  const listed = new Set(loose.keys());
+  // A plural written in the file always wins over a derived one.
+  for (const [k, v] of list) if (!/s$/i.test(k) && !listed.has(`${k.toLowerCase()}s`)) add(`${k}s`, `${v}s`);
+  if (!exact.size) return { size: 0, text: (t) => t };
+  const escaped = [...exact.keys()].sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+'));
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${escaped.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
+  return { size: exact.size, text: (t) => t.replace(re, (m) => exact.get(spaced(m)) ?? loose.get(spaced(m).toLowerCase()) ?? m) };
 }
