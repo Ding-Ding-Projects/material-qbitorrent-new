@@ -26,7 +26,7 @@ jobs:
       codename: ${{ steps.m.outputs.codename }}
       tag: ${{ steps.m.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: m
         run: |
           # Fixed list of dim-sum code names. The name is picked from the run number, so it is reproducible.
@@ -44,8 +44,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
       - run: npm ci --no-audit --no-fund
         working-directory: desktop
@@ -63,13 +63,13 @@ jobs:
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: meta
         run: echo "tag=0.1.0-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
         with:
           context: desktop
           push: true
@@ -80,7 +80,7 @@ jobs:
           tags: |
             ${{ env.WEB_IMAGE }}:${{ steps.meta.outputs.tag }}
             ${{ env.WEB_IMAGE }}:latest
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: desktop/vpn
           push: true
@@ -111,9 +111,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       # Full history and tags, so the in-app changelog has every commit and release code name.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
         working-directory: desktop
@@ -139,7 +139,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           if [ "$RUNNER_OS" = "Windows" ]; then npm run dist:win; else npm run dist:linux; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.os }}
           path: |
@@ -154,10 +154,10 @@ jobs:
     needs: images
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y libguestfs-tools qemu-utils && sudo chmod 0644 /boot/vmlinuz-*
       - run: sudo -E appliance/build-appliance.sh "${{ env.WEB_IMAGE }}:${{ needs.images.outputs.tag }}" "${{ env.VPN_IMAGE }}:${{ needs.images.outputs.tag }}" dist-appliance
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: appliance, path: dist-appliance/* }
 
   # Boots the finished appliance image in a VM (BIOS and UEFI) and checks that the web app and FTP
@@ -173,7 +173,7 @@ jobs:
         firmware: [bios, uefi]
         variant: [vpn, plain]
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: appliance, path: img }
       - name: Enable KVM and install QEMU
         run: |
@@ -213,7 +213,7 @@ jobs:
         run: |
           echo "--- appliance reports (mqb:) ---"; grep -a 'mqb:' serial.log | tail -n 150 || true
           echo "--- end of console ---"; tail -n 40 serial.log || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "appliance-boot-${{ matrix.firmware }}-${{ matrix.variant }}", path: serial.log, if-no-files-found: ignore }
 
@@ -221,12 +221,12 @@ jobs:
     needs: [meta, images, desktop, appliance]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Download only the release artifacts. docker/build-push-action also uploads build-record
       # artifacts (*.dockerbuild), which are not release assets and can fail to download.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { path: out, pattern: "desktop-*" }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { path: out, pattern: appliance }
       - name: Collect assets
         run: |
